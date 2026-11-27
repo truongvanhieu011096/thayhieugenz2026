@@ -1406,7 +1406,7 @@
 
         <div class="auth-tabs">
           <button type="button" id="tab-login-btn" class="auth-tab active" onclick="switchAuthTab('login')">Đăng nhập</button>
-          <button type="button" id="tab-register-btn" class="auth-tab" onclick="switchAuthTab('register')">Đăng ký học viên</button>
+          <button type="button" id="tab-register-btn" class="auth-tab" onclick="switchAuthTab('register')">Đăng ký tài khoản</button>
         </div>
 
         <!-- Form Đăng nhập -->
@@ -1432,7 +1432,7 @@
               <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
               <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
             </svg>
-            Đăng ký / Đăng nhập bằng Google
+            Tiếp tục với Google
           </button>
         </form>
 
@@ -1468,7 +1468,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
         <div>
           <h3 class="serif-title" style="color:var(--blue-deep); font-size:1.3rem;">Tiếp tục với Google</h3>
-          <p style="font-size:0.84rem; color:var(--ink-muted);">Chỉ cần nhập Gmail, hệ thống tự tạo tài khoản theo email</p>
+          <p style="font-size:0.84rem; color:var(--ink-muted);">Nhập Gmail để tiếp tục. Lần đầu sử dụng sẽ gửi hồ sơ về nhóm quản lý kiểm duyệt &amp; xếp lớp</p>
         </div>
         <button type="button" class="btn btn-outline btn-sm" onclick="closeGoogleModal()">✕</button>
       </div>
@@ -1603,7 +1603,7 @@
           <label class="form-label" for="det-password">Đặt lại mật khẩu <span style="font-weight:400; color:var(--ink-muted);">(để trống nếu giữ nguyên)</span></label>
           <input class="form-input" id="det-password" type="text" placeholder="Mật khẩu mới..." />
         </div>
-        <div id="det-note" style="font-size:0.82rem; color:var(--ink-muted);"></div>
+        <div id="det-permission-note" style="font-size:0.82rem; color:var(--ink-muted);"></div>
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
           <button type="button" class="btn btn-outline" onclick="closeUserDetailModal()">Đóng</button>
           <button type="submit" id="det-save-btn" class="btn btn-primary">Lưu thay đổi</button>
@@ -2024,7 +2024,7 @@
               <div class="panel-header">
                 <div>
                   <h2>Quản trị tài khoản &amp; Phân công lớp</h2>
-                  <p style="font-size:0.86rem; color:var(--ink-muted);">Xem hồ sơ chi tiết, phê duyệt tài khoản, cấp chức vụ/kiểm duyệt viên hoặc tạo tài khoản mới</p>
+                  <p style="font-size:0.86rem; color:var(--ink-muted);">Kiểm duyệt tài khoản đăng ký mới / đăng nhập Google lần đầu, xếp lớp theo danh sách hoặc gán chức vụ</p>
                 </div>
                 <button type="button" id="btn-open-create-user" class="btn btn-primary btn-sm hidden" onclick="openCreateUserModal()">+ Tạo tài khoản mới</button>
               </div>
@@ -2807,7 +2807,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         return;
       }
       if (found.provider === 'google') {
-        showAuthAlert('Tài khoản này đăng ký bằng Google. Vui lòng bấm nút "Đăng ký / Đăng nhập bằng Google".', 'info');
+        showAuthAlert('Tài khoản này sử dụng Google. Vui lòng bấm nút "Tiếp tục với Google".', 'info');
         return;
       }
 
@@ -2871,7 +2871,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       persistState();
       event.target.reset();
       switchAuthTab('login');
-      showAuthAlert('Đăng ký thành công! Tài khoản của bạn đang chờ thầy Hiếu phê duyệt.', 'success');
+      showAuthAlert('Đăng ký tài khoản thành công! Hồ sơ của bạn đang chờ nhóm quản lý kiểm duyệt và xếp lớp trước khi vào học.', 'success');
     }
 
     function openGoogleModal() {
@@ -2902,7 +2902,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (existing.status === 'approved') {
           enterApp(existing);
         } else if (existing.status === 'pending') {
-          showAuthAlert('Tài khoản Google này đã đăng ký và đang chờ thầy Hiếu phê duyệt.', 'info');
+          showAuthAlert('Tài khoản Google này đã ghi nhận và đang chờ nhóm quản lý kiểm duyệt, xếp lớp.', 'info');
         } else {
           showAuthAlert('Tài khoản Google này hiện đang bị từ chối hoặc tạm khóa.', 'error');
         }
@@ -2928,7 +2928,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         createdAt: new Date().toLocaleString('vi-VN')
       });
       persistState();
-      showAuthAlert('Đã đăng ký tài khoản theo email ' + email + '. Vui lòng chờ thầy Hiếu phê duyệt.', 'success');
+      showAuthAlert('Đã ghi nhận tài khoản Google (' + email + '). Hồ sơ đang chờ nhóm quản lý kiểm duyệt và xếp lớp trước khi đăng nhập.', 'success');
     }
 
     // Đăng nhập Google thật qua Supabase Auth (nếu đã bật Google provider); nếu chưa thì dùng khung nhập Gmail
@@ -2977,6 +2977,15 @@ grant select, insert, update, delete on public.app_backups to anon;
     window.addEventListener('load', handleOAuthReturn);
 
     function enterApp(user) {
+      if (user && user.id !== ADMIN_ACCOUNT.id && user.status !== 'approved') {
+        showAuthAlert(
+          user.status === 'pending'
+            ? 'Tài khoản của bạn đang chờ nhóm quản lý kiểm duyệt và xếp lớp. Vui lòng quay lại sau nhé!'
+            : 'Tài khoản của bạn chưa được duyệt hoặc đang tạm khóa.',
+          user.status === 'pending' ? 'info' : 'error'
+        );
+        return;
+      }
       currentUser = user;
       if (user.role === 'admin') setTimeout(checkCloudNewer, 1500);
       else markOwn(user.id);
@@ -3369,6 +3378,12 @@ grant select, insert, update, delete on public.app_backups to anon;
     function approveUser(id) {
       const user = appState.users.find(u => u.id === id);
       if (!user || !canModerateStatus(user)) { alert('Bạn không có quyền duyệt tài khoản này.'); return; }
+      const assignedGrade = prompt(
+        'Xếp lớp cho tài khoản "' + user.fullName + '" trước khi duyệt (có thể sửa hoặc để trống nếu xếp sau):',
+        user.grade || ''
+      );
+      if (assignedGrade === null) return;
+      user.grade = assignedGrade.trim();
       user.status = 'approved';
       user.rejectReason = '';
       persistState();
@@ -3489,7 +3504,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       else if (!editInfo) note = 'Kiểm duyệt viên chỉ được xem, không chỉnh sửa thông tin.';
       else if (!editSens) note = 'Bạn chỉnh được thông tin chung, nhưng không đổi được chức vụ, trạng thái hay mật khẩu của tài khoản cùng cấp hoặc cao hơn.';
       else if (u.provider === 'google') note = 'Tài khoản đăng nhập bằng Google nên không có mật khẩu.';
-      document.getElementById('det-note').textContent = note;
+      document.getElementById('det-permission-note').textContent = note;
       document.getElementById('user-detail-modal').classList.remove('hidden');
     }
 
