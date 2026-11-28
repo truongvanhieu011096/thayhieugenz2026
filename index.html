@@ -1519,9 +1519,11 @@
     .form-input.gr-in:hover { border-color: var(--blue-mid); }
     .form-input.gr-in:focus { border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(69,146,207,.30); outline: none; }
     .form-input.gr-in.gr-invalid { border-color: var(--danger-text); background: var(--danger-bg); }
-    .form-input.gr-note { width: 100%; min-width: 250px; resize: vertical; font-size: 0.95rem; background: #fff; border: 2px solid var(--border-blue); border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(24,54,84,.12); }
+    .form-input.gr-note { width: 100%; min-width: 300px; resize: vertical; font-size: 0.95rem; background: #fff; border: 2px solid var(--border-blue); border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(24,54,84,.12); }
     .form-input.gr-note:focus { border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(69,146,207,.30); outline: none; }
     .gr-avg { font-size: 1.08rem; }
+    .gr-auto-btn { display: inline-block; margin-top: 4px; padding: 2px 8px; font-size: 0.74rem; font-weight: 600; color: var(--blue-primary); background: transparent; border: 1px dashed var(--border-blue); border-radius: 999px; cursor: pointer; }
+    .gr-auto-btn:hover { background: var(--blue-pale); }
     .gr-avg { font-weight: 700; color: var(--blue-deep); }
     .gr-good { color: var(--success-text) !important; }
     .gr-bad { color: var(--danger-text) !important; }
@@ -5158,26 +5160,94 @@ grant select, insert, update, delete on public.app_backups to anon;
       return n >= 0 && n <= 10 ? n : null;
     }
     function grRound(x) { return Math.round(x * 10 + 1e-9) / 10; }
-    // ĐTB học kỳ: chỉ tính khi đủ 4 điểm TX + giữa kỳ + cuối kỳ
+    // ĐTB học kỳ: tự tính theo các cột ĐÃ nhập (mỗi cột nhân hệ số của nó, chia tổng hệ số của các cột có điểm)
     function grAvg(r) {
-      const tx = [];
-      for (let i = 0; i < GR_TX_COUNT; i++) tx.push(grNum(r.tx && r.tx[i]));
+      let sum = 0, w = 0;
+      for (let i = 0; i < GR_TX_COUNT; i++) { const v = grNum(r.tx && r.tx[i]); if (v !== null) { sum += v * GR_W.tx; w += GR_W.tx; } }
       const gk = grNum(r.gk), ck = grNum(r.ck);
-      if (tx.some(v => v === null) || gk === null || ck === null) return null;
-      const sum = tx.reduce((a, b) => a + b, 0) * GR_W.tx + gk * GR_W.gk + ck * GR_W.ck;
-      return grRound(sum / (GR_TX_COUNT * GR_W.tx + GR_W.gk + GR_W.ck));
+      if (gk !== null) { sum += gk * GR_W.gk; w += GR_W.gk; }
+      if (ck !== null) { sum += ck * GR_W.ck; w += GR_W.ck; }
+      return w ? grRound(sum / w) : null;
     }
+    function grIsFull(r) {
+      for (let i = 0; i < GR_TX_COUNT; i++) if (grNum(r.tx && r.tx[i]) === null) return false;
+      return grNum(r.gk) !== null && grNum(r.ck) !== null;
+    }
+    // ĐTB cả năm: tính theo học kỳ đã có điểm (HK1 × hệ số HK1, HK2 × hệ số HK2)
     function grYearAvg(a1, a2) {
-      if (a1 === null || a2 === null) return null;
-      return grRound((a1 * GR_W.hk1 + a2 * GR_W.hk2) / (GR_W.hk1 + GR_W.hk2));
+      let sum = 0, w = 0;
+      if (a1 !== null) { sum += a1 * GR_W.hk1; w += GR_W.hk1; }
+      if (a2 !== null) { sum += a2 * GR_W.hk2; w += GR_W.hk2; }
+      return w ? grRound(sum / w) : null;
+    }
+    // Ô nhập nhanh: gõ 78 -> 7,8 ; 10 -> 10 ; 7,5 / 7.5 giữ nguyên (tối đa 1 chữ số thập phân)
+    function grNormalize(raw) {
+      let t = String(raw).replace(/[^\d.,]/g, '').replace(/\./g, ',');
+      const i = t.indexOf(',');
+      if (i < 0) {
+        if (t.length < 2) return { text: t, done: false };
+        const text = t.slice(0, 2) === '10' ? '10' : t[0] + ',' + t[1];
+        return { text, done: true };
+      }
+      const ip = t.slice(0, i).slice(0, 2) || '0';
+      const dec = t.slice(i + 1).replace(/,/g, '').slice(0, 1);
+      return { text: ip + ',' + dec, done: dec.length === 1 };
+    }
+
+    /* ---- Nhận xét tự động theo năng lực môn Ngữ văn (CT GDPT 2018: năng lực ngôn ngữ - đọc, viết, nói và nghe; năng lực văn học) ---- */
+    const GR_LV_NAME = { 5: 'Tốt (xuất sắc)', 4: 'Tốt', 3: 'Khá', 2: 'Đạt', 1: 'Chưa đạt' };
+    const GR_LV_TEXT = {
+      5: ['Năng lực ngôn ngữ rất vững: đọc hiểu văn bản sâu, viết mạch lạc và lập luận chặt chẽ, nói và nghe tự tin; năng lực văn học thể hiện ở cảm thụ tinh tế, có cách nhìn riêng.',
+          'Em hãy tiếp tục phát huy, mạnh dạn thử sức với các đề đọc - viết nâng cao và chia sẻ cách học với các bạn.'],
+      4: ['Năng lực ngôn ngữ khá vững vàng: đọc hiểu đúng nội dung và nghệ thuật chính, viết đủ ý, diễn đạt rõ ràng, tham gia nói và nghe tích cực; cảm thụ văn học tốt.',
+          'Em cần rèn thêm cách lập luận sâu và chọn dẫn chứng tiêu biểu để bài viết thêm sức thuyết phục.'],
+      3: ['Em nắm được nội dung chính khi đọc hiểu và viết được bài đủ ý; còn hạn chế ở việc phân tích tác dụng của biện pháp nghệ thuật, diễn đạt chưa thật linh hoạt và cảm thụ văn học chưa sâu.',
+          'Em nên đọc kĩ văn bản trước khi trả lời, luyện viết đoạn văn mỗi tuần và tích cực phát biểu để tự tin hơn khi nói và nghe.'],
+      2: ['Em đáp ứng được yêu cầu cơ bản về đọc hiểu và viết, nhưng còn lúng túng khi phân tích, bài viết có lúc thiếu ý hoặc sai lỗi diễn đạt, chính tả.',
+          'Em cần ôn lại kiến thức trọng tâm, lập dàn ý trước khi viết và đọc thêm văn bản để mở rộng vốn từ, nâng cao cảm thụ văn học.'],
+      1: ['Em còn gặp nhiều khó khăn trong đọc hiểu văn bản, xác định ý chính và viết thành bài hoàn chỉnh; kĩ năng nói và nghe chưa tự tin.',
+          'Em cần được hỗ trợ thêm: đọc lại bài, ghi chép đầy đủ, hoàn thành bài tập về nhà và trao đổi với thầy khi chưa hiểu bài.']
+    };
+    function grLevel(a) { return a >= 9 ? 5 : a >= 8 ? 4 : a >= 6.5 ? 3 : a >= 5 ? 2 : 1; }
+    function grAutoNote(r, yearAvg) {
+      const avg = grAvg(r);
+      if (avg === null) return '';
+      const lv = grLevel(avg);
+      const txv = [];
+      for (let i = 0; i < GR_TX_COUNT; i++) { const v = grNum(r.tx && r.tx[i]); if (v !== null) txv.push(v); }
+      const gk = grNum(r.gk), ck = grNum(r.ck);
+      let out = (grIsFull(r) ? 'Điểm trung bình học kỳ ' : 'Điểm trung bình tạm tính ') + grFmt(avg) + ', ở mức ' + GR_LV_NAME[lv] + '. ' + GR_LV_TEXT[lv][0] + ' ';
+      // Một nhận xét rút ra từ chính các cột điểm đã nhập
+      let ds = '';
+      if (gk !== null && ck !== null && Math.abs(ck - gk) >= 1) {
+        ds = ck > gk ? 'Điểm cuối kỳ cao hơn giữa kỳ, cho thấy em đang tiến bộ.' : 'Điểm cuối kỳ thấp hơn giữa kỳ, em cần xem lại những phần kiến thức còn hổng.';
+      } else if (txv.length && (gk !== null || ck !== null)) {
+        const ex = [gk, ck].filter(v => v !== null);
+        const exAvg = ex.reduce((a, b) => a + b, 0) / ex.length;
+        const txAvg = txv.reduce((a, b) => a + b, 0) / txv.length;
+        if (txAvg - exAvg >= 1) ds = 'Điểm kiểm tra định kì thấp hơn điểm thường xuyên, em cần rèn kĩ năng làm bài tổng hợp và quản lí thời gian.';
+        else if (exAvg - txAvg >= 1) ds = 'Điểm kiểm tra định kì cao hơn điểm thường xuyên, em cần duy trì việc học và phát biểu đều đặn ở lớp.';
+      } else if (txv.length >= 2 && txv[txv.length - 1] - txv[0] >= 1) {
+        ds = 'Các điểm thường xuyên tăng dần, em đang có tiến bộ.';
+      }
+      if (ds) out += ds + ' ';
+      out += GR_LV_TEXT[lv][1];
+      if (yearAvg !== null && yearAvg !== undefined) out += ' Điểm trung bình cả năm học: ' + grFmt(yearAvg) + ' (' + GR_LV_NAME[grLevel(yearAvg)] + ').';
+      return out.trim();
+    }
+    // Nhận xét thầy tự gõ thì ưu tiên; chưa gõ thì dùng nhận xét tự động
+    function grNoteFor(r, yearAvg) { return r.noteManual && r.note && r.note.trim() ? r.note : grAutoNote(r, yearAvg); }
+    function grBothYear(classId, sid) {
+      const a1 = grAvg(grGet(classId, sid, 'hk1')), a2 = grAvg(grGet(classId, sid, 'hk2'));
+      return a1 !== null && a2 !== null ? grYearAvg(a1, a2) : null;
     }
     function grFmt(n) { return n === null || n === undefined ? '—' : n.toFixed(1).replace('.', ','); }
     function grShow(v) { return v === '' || v == null ? '—' : escapeHtml(String(v).replace('.', ',')); }
     function grTone(n) { return n === null ? '' : n >= 8 ? 'gr-good' : n < 5 ? 'gr-bad' : ''; }
     function grFormulaText() {
       const d = GR_TX_COUNT * GR_W.tx + GR_W.gk + GR_W.ck;
-      return `ĐTB học kỳ = (tổng ${GR_TX_COUNT} điểm thường xuyên${GR_W.tx > 1 ? ' × ' + GR_W.tx : ''} + Giữa kỳ × ${GR_W.gk} + Cuối kỳ × ${GR_W.ck}) ÷ ${d}. `
-        + `ĐTB cả năm = (ĐTB HK1 × ${GR_W.hk1} + ĐTB HK2 × ${GR_W.hk2}) ÷ ${GR_W.hk1 + GR_W.hk2}. Làm tròn đến 1 chữ số thập phân; chỉ tính khi đã đủ điểm.`;
+      return `ĐTB học kỳ tự tính theo các cột đã có điểm: tổng (điểm × hệ số) ÷ tổng hệ số của các cột đó; khi đủ ${GR_TX_COUNT} cột TX (hệ số ${GR_W.tx}), Giữa kỳ (hệ số ${GR_W.gk}), Cuối kỳ (hệ số ${GR_W.ck}) thì chia ${d}. `
+        + `ĐTB cả năm = (ĐTB HK1 × ${GR_W.hk1} + ĐTB HK2 × ${GR_W.hk2}) ÷ ${GR_W.hk1 + GR_W.hk2}. Làm tròn đến 1 chữ số thập phân.`;
     }
 
     function renderGrades() {
@@ -5210,14 +5280,16 @@ grant select, insert, update, delete on public.app_backups to anon;
 
       const avgs = cls.students.map(st => grAvg(grGet(cls.id, st.sid, hk)));
       const done = avgs.filter(a => a !== null);
+      const fullCount = cls.students.filter(st => grIsFull(grGet(cls.id, st.sid, hk))).length;
       const classAvg = done.length ? grRound(done.reduce((a, b) => a + b, 0) / done.length) : null;
 
       const rows = cls.students.map((st, i) => {
         const r = grGet(cls.id, st.sid, hk);
         const avg = avgs[i];
-        const inp = (f, val, label) => `<input class="form-input gr-in${val !== '' && val != null && grNum(val) === null ? ' gr-invalid' : ''}" inputmode="decimal" autocomplete="off" placeholder="–" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="${f}" value="${escapeHtml(val == null ? '' : String(val).replace('.', ','))}" oninput="grInput(this)" onchange="grFlush()" aria-label="${label} - ${escapeHtml(st.fullName)}">`;
+        const inp = (f, val, label) => `<input class="form-input gr-in${val !== '' && val != null && grNum(val) === null ? ' gr-invalid' : ''}" inputmode="decimal" autocomplete="off" placeholder="–" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="${f}" value="${escapeHtml(val == null ? '' : String(val).replace('.', ','))}" oninput="grInput(this,event)" onchange="grCommit(this)" onkeydown="grKey(event,this)" aria-label="${label} - ${escapeHtml(st.fullName)}">`;
         const a1 = isH2 ? grAvg(grGet(cls.id, st.sid, 'hk1')) : null;
         const yr = isH2 ? grYearAvg(a1, avg) : null;
+        const noteTxt = grNoteFor(r, isH2 ? grBothYear(cls.id, st.sid) : null);
         return `<tr>
           <td>${i + 1}</td>
           <td class="gr-left gr-name">${escapeHtml(st.fullName)}</td>
@@ -5226,7 +5298,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           <td>${inp('ck', r.ck, 'Cuối kỳ')}</td>
           <td class="gr-avg ${grTone(avg)}" data-avg="${escapeHtml(st.sid)}">${grFmt(avg)}</td>
           ${isH2 ? `<td class="gr-avg ${grTone(a1)}" data-h1="${escapeHtml(st.sid)}">${grFmt(a1)}</td><td class="gr-avg ${grTone(yr)}" data-yr="${escapeHtml(st.sid)}">${grFmt(yr)}</td>` : ''}
-          <td class="gr-left"><textarea class="form-input gr-note" rows="2" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="note" placeholder="Nhận xét cho em..." oninput="grInput(this)" onchange="grFlush()" aria-label="Nhận xét - ${escapeHtml(st.fullName)}">${escapeHtml(r.note || '')}</textarea></td>
+          <td class="gr-left"><textarea class="form-input gr-note" rows="3" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="note" data-note="${escapeHtml(st.sid)}" placeholder="Nhận xét tự động khi có điểm..." oninput="grInput(this,event)" onchange="grNoteChange(this)" aria-label="Nhận xét - ${escapeHtml(st.fullName)}">${escapeHtml(noteTxt)}</textarea><button type="button" class="gr-auto-btn" onclick="grNoteAuto('${escapeHtml(cls.id)}','${escapeHtml(st.sid)}')" title="Bỏ phần thầy đã sửa, dùng lại nhận xét tự động">↻ Nhận xét tự động</button></td>
         </tr>`;
       }).join('');
 
@@ -5251,7 +5323,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         </div>
         <div class="stats-row" style="margin-bottom:14px;">
           <div class="stat-box"><div class="stat-label">Học sinh</div><div class="stat-val">${cls.students.length}</div></div>
-          <div class="stat-box"><div class="stat-label">Đã đủ điểm ${isH2 ? 'HK2' : 'HK1'}</div><div class="stat-val">${done.length}/${cls.students.length}</div></div>
+          <div class="stat-box"><div class="stat-label">Đã đủ điểm ${isH2 ? 'HK2' : 'HK1'}</div><div class="stat-val">${fullCount}/${cls.students.length}</div></div>
           <div class="stat-box"><div class="stat-label">ĐTB lớp ${isH2 ? 'HK2' : 'HK1'}</div><div class="stat-val">${grFmt(classAvg)}</div></div>
         </div>
         ${cls.students.length ? `
@@ -5273,44 +5345,100 @@ grant select, insert, update, delete on public.app_backups to anon;
             <tbody>${rows}</tbody>
           </table>
         </div>
-        <p class="gr-formula">${grFormulaText()} Điểm nhập từ 0 đến 10 (dùng dấu phẩy hoặc dấu chấm). Dữ liệu tự lưu khi nhập.</p>`
+        <p class="gr-formula">${grFormulaText()} Nhập nhanh: gõ <b>78</b> → 7,8; gõ <b>10</b> → 10; ô tự chuyển xuống học sinh kế tiếp (Enter / ↑ / ↓ để di chuyển). Nhận xét tự động theo năng lực Ngữ văn; thầy sửa tay thì giữ nguyên bản sửa. Dữ liệu tự lưu.</p>`
         : '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Lớp này chưa có học sinh.</div>'}`;
     }
 
-    function grInput(el) {
+    function grInput(el, ev) {
       if (!grCanEdit()) return;
       const cls = cmFind(el.dataset.cls), sid = el.dataset.sid;
       if (!cls || !cls.students.some(s => s.sid === sid)) return;
       const f = el.dataset.f, hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
       const r = grRec(cls.id, sid, hk);
+      let advance = false;
       if (f === 'note') {
         r.note = el.value;
+        r.noteManual = !!el.value.trim();
       } else {
-        const v = el.value.trim().replace(',', '.');
+        const norm = grNormalize(el.value);
+        if (norm.text !== el.value) el.value = norm.text;
+        const v = norm.text.replace(',', '.');
         if (f.startsWith('tx')) r.tx[parseInt(f.slice(2), 10)] = v; else r[f] = v;
-        el.classList.toggle('gr-invalid', v !== '' && grNum(v) === null);
+        const incomplete = /[.,]$/.test(v);
+        const valid = v === '' || incomplete || grNum(v) !== null;
+        el.classList.toggle('gr-invalid', !valid);
+        advance = !!(norm.done && valid && v !== '' && ev && ev.inputType && ev.inputType.indexOf('insert') === 0);
         grUpdateRow(cls.id, sid);
       }
       clearTimeout(grSaveTimer);
       grSaveTimer = setTimeout(() => { grSaveTimer = null; persistState(); }, 600);
+      if (advance) grFocusNext(el);
+    }
+    function grCommit(el) {
+      if (/[,.]$/.test(el.value)) { el.value = el.value.replace(/[,.]+$/, ''); grInput(el, null); }
+      grFlush();
     }
     function grFlush() {
       if (grSaveTimer) { clearTimeout(grSaveTimer); grSaveTimer = null; persistState(); }
     }
-    // Cập nhật ô trung bình của một dòng ngay khi gõ (không vẽ lại bảng để giữ con trỏ)
+    // Xuống học sinh kế tiếp ở cùng cột; hết lớp thì sang cột đầu tiên của cột điểm kế tiếp
+    function grFocusNext(el) {
+      const root = document.getElementById('gr-root');
+      if (!root) return;
+      const fields = ['tx0', 'tx1', 'tx2', 'tx3', 'gk', 'ck'];
+      const col = [...root.querySelectorAll('input[data-f="' + el.dataset.f + '"]')];
+      let nxt = col[col.indexOf(el) + 1];
+      if (!nxt) {
+        const fi = fields.indexOf(el.dataset.f);
+        if (fi >= 0 && fi < fields.length - 1) nxt = root.querySelector('input[data-f="' + fields[fi + 1] + '"]');
+      }
+      if (nxt) { nxt.focus(); nxt.select(); } else el.blur();
+    }
+    function grKey(ev, el) {
+      const k = ev.key;
+      if (k !== 'Enter' && k !== 'ArrowDown' && k !== 'ArrowUp') return;
+      ev.preventDefault();
+      grCommit(el);
+      if (k === 'ArrowUp') {
+        const root = document.getElementById('gr-root');
+        const col = [...root.querySelectorAll('input[data-f="' + el.dataset.f + '"]')];
+        const prv = col[col.indexOf(el) - 1];
+        if (prv) { prv.focus(); prv.select(); }
+      } else grFocusNext(el);
+    }
+    function grNoteChange(el) {
+      const cls = cmFind(el.dataset.cls), sid = el.dataset.sid;
+      if (!cls || !grCanEdit()) return;
+      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
+      const r = grRec(cls.id, sid, hk);
+      if (!r.noteManual) { r.note = ''; el.value = grNoteFor(r, hk === 'hk2' ? grBothYear(cls.id, sid) : null); }
+      grFlush();
+    }
+    function grNoteAuto(classId, sid) {
+      if (!grCanEdit()) return;
+      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
+      const r = grRec(classId, sid, hk);
+      r.note = ''; r.noteManual = false;
+      grUpdateRow(classId, sid);
+      grFlush(); persistState();
+    }
+    // Cập nhật ô trung bình & nhận xét của một dòng ngay khi gõ (không vẽ lại bảng để giữ con trỏ)
     function grUpdateRow(classId, sid) {
       const root = document.getElementById('gr-root');
       if (!root) return;
       const q = k => root.querySelector('[data-' + k + '="' + sid + '"]');
       const set = (cell, n) => { if (cell) { cell.textContent = grFmt(n); cell.classList.remove('gr-good', 'gr-bad'); const t = grTone(n); if (t) cell.classList.add(t); } };
       const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
-      const avg = grAvg(grGet(classId, sid, hk));
+      const rec = grGet(classId, sid, hk);
+      const avg = grAvg(rec);
       set(q('avg'), avg);
       if (hk === 'hk2') {
         const a1 = grAvg(grGet(classId, sid, 'hk1'));
         set(q('h1'), a1);
         set(q('yr'), grYearAvg(a1, avg));
       }
+      const ta = q('note');
+      if (ta && !rec.noteManual) ta.value = grAutoNote(rec, hk === 'hk2' ? grBothYear(classId, sid) : null);
     }
 
     /* ---------- Giao diện của chính mình (Kiểm duyệt viên trở xuống) ---------- */
@@ -5350,7 +5478,7 @@ grant select, insert, update, delete on public.app_backups to anon;
                 </tr></tbody>
               </table>
             </div>
-            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${r.note && r.note.trim() ? escapeHtml(r.note) : 'Chưa có nhận xét.'}</div>
+            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${(() => { const t = grNoteFor(r, isH2 ? grBothYear(cls.id, st.sid) : null); return t ? escapeHtml(t) : 'Chưa có nhận xét.'; })()}</div>
           </div>`;
       }).join('');
       return `${note}<div style="margin-bottom:14px;">${grSemTabs()}</div>${cards}<p class="gr-formula">${grFormulaText()}</p>`;
