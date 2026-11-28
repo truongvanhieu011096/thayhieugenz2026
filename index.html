@@ -1500,6 +1500,25 @@
     .cm-pick-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 6px; border-bottom: 1px dashed var(--border-vintage); }
     .cm-extra { grid-column: 1 / -1; }
     .cm-extra > summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); padding: 6px 2px; }
+
+    /* ===== Kết quả học tập ===== */
+    .gr-table { min-width: 900px; }
+    .gr-table th, .gr-table td { padding: 8px 8px; text-align: center; }
+    .gr-table th.gr-left, .gr-table td.gr-left { text-align: left; }
+    .gr-table td.gr-name { position: sticky; left: 0; background: #FFFDF9; z-index: 1; min-width: 170px; font-weight: 600; color: var(--blue-deep); }
+    .gr-table th.gr-name { position: sticky; left: 0; z-index: 2; min-width: 170px; }
+    .form-input.gr-in { width: 60px; padding: 6px 4px; text-align: center; }
+    .form-input.gr-in.gr-invalid { border-color: var(--danger-text); background: var(--danger-bg); }
+    .form-input.gr-note { width: 100%; min-width: 230px; resize: vertical; font-size: 0.86rem; }
+    .gr-avg { font-weight: 700; color: var(--blue-deep); }
+    .gr-good { color: var(--success-text) !important; }
+    .gr-bad { color: var(--danger-text) !important; }
+    .gr-sub { display: block; font-size: 0.7rem; font-weight: 600; color: var(--ink-muted); }
+    .gr-formula { font-size: 0.8rem; color: var(--ink-muted); margin-top: 10px; }
+    .gr-own { margin-bottom: 18px; }
+    .gr-own-head { font-weight: 700; color: var(--blue-deep); font-size: 1.02rem; margin-bottom: 8px; }
+    .gr-comment { margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--gold-vintage); background: var(--gold-soft); border-radius: var(--radius-sm); font-size: 0.92rem; white-space: pre-wrap; }
+    .gr-comment b { display: block; font-size: 0.74rem; letter-spacing: .4px; color: var(--gold-vintage); margin-bottom: 2px; }
   </style>
 </head>
 <body>
@@ -1623,6 +1642,30 @@
       <div id="cm-pick-list" style="max-height:46vh; overflow:auto;"></div>
       <div style="display:flex; justify-content:flex-end; margin-top:12px;">
         <button type="button" class="btn btn-outline" onclick="cmClosePick()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CHUYỂN NĂM HỌC / LÊN LỚP ==================== -->
+  <div id="cm-promo-modal" class="modal-backdrop hidden">
+    <div class="vintage-card vintage-double-border modal-card" style="max-width:820px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
+        <div>
+          <h3 class="serif-title" style="color:var(--blue-deep); font-size:1.3rem;">Chuyển sang năm học mới</h3>
+          <p style="font-size:0.84rem; color:var(--ink-muted);">Học sinh được đưa lên lớp kế tiếp (6/10 → 7/10), giữ nguyên ID, mật khẩu và hồ sơ. Lớp năm cũ được lưu trữ. Học sinh bị đình chỉ/khóa không được chuyển.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="cmClosePromo()">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+        <div class="form-group"><label class="form-label" for="cm-promo-from">Từ năm học</label><select class="form-select" id="cm-promo-from" onchange="cmPromoFromChange()"></select></div>
+        <div class="form-group"><label class="form-label" for="cm-promo-to">Sang năm học</label><select class="form-select" id="cm-promo-to" onchange="cmPromoBuild()"></select></div>
+        <div class="form-group"><label class="form-label" for="cm-promo-max">Khối cuối cấp</label><input class="form-input" id="cm-promo-max" type="number" min="1" max="12" value="9" onchange="cmPromoBuild()" /></div>
+      </div>
+      <div id="cm-promo-table"></div>
+      <div id="cm-promo-result" class="hidden" style="margin-top:12px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="cmClosePromo()">Đóng</button>
+        <button type="button" id="cm-promo-confirm" class="btn btn-primary" onclick="cmPromoConfirm()">Chuyển lớp</button>
       </div>
     </div>
   </div>
@@ -2571,6 +2614,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         'games': `<svg class="${sizeClass}" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="6" y1="12" x2="10" y2="12"/><circle cx="15.5" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>`,
         'assignments': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
         'tests': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+        'grades': `<svg class="${sizeClass}" viewBox="0 0 24 24"><line x1="3" y1="20" x2="21" y2="20"/><rect x="5" y="11" width="3.5" height="9" rx="0.6"/><rect x="10.3" y="5" width="3.5" height="15" rx="0.6"/><rect x="15.6" y="13" width="3.5" height="7" rx="0.6"/></svg>`,
         'lit-kingdom': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M3 18l1.5-10L9 12l3-6 3 6 4.5-4L21 18H3z"/><line x1="3" y1="21" x2="21" y2="21"/></svg>`,
         'references': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
         'exam-bank': `<svg class="${sizeClass}" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="18" height="9" rx="1.5"/><line x1="10" y1="15.5" x2="14" y2="15.5"/></svg>`,
@@ -2641,6 +2685,13 @@ grant select, insert, update, delete on public.app_backups to anon;
           { name: 'Bài kiểm tra 45 phút tổng hợp', detail: 'Kiểm tra toàn diện kỹ năng đọc hiểu kết hợp viết bài nghị luận.' },
           { name: 'Phiếu tự đánh giá & rút kinh nghiệm', detail: 'Ghi lại lỗi diễn đạt, lỗi lập luận cần khắc phục sau mỗi bài kiểm tra.' }
         ]
+      },
+      {
+        id: 'grades',
+        title: 'Kết quả học tập',
+        shortDesc: 'Bảng điểm thường xuyên, giữa kỳ, cuối kỳ, điểm trung bình học kỳ - năm học và lời nhận xét của thầy Hiếu.',
+        tag: 'ĐIỂM SỐ & NHẬN XÉT',
+        items: []
       },
       {
         id: 'lit-kingdom',
@@ -2755,6 +2806,8 @@ grant select, insert, update, delete on public.app_backups to anon;
         announcements: [],
         // Danh sách lớp học theo năm học (mục Quản lý lớp học); đồng bộ cùng cài đặt lên Supabase
         classes: [],
+        // Kết quả học tập: { [classId]: { [sid]: { hk1: {tx:[4], gk, ck, note}, hk2: {...} } } }; đồng bộ cùng cài đặt
+        grades: {},
         // Bài viết hiển thị ở Trang chủ (pinned = bài ghim, featured = bài nổi bật); nằm trong settings để đồng bộ Supabase
         posts: [
           { id: 'p-001', title: 'Tản văn: Một ngày sống chậm lại', excerpt: 'Những trang viết nhỏ ghi lại cảm xúc chân thật từ đời sống quanh ta.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-27', pinned: false, featured: true },
@@ -2774,6 +2827,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           'games': true,
           'assignments': true,
           'tests': true,
+          'grades': true,
           'lit-kingdom': true,
           'references': true,
           'exam-bank': true,
@@ -3081,6 +3135,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
+      const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
       skipPopupInSession = false;
       closeWelcomePopup();
       document.getElementById('login-form').reset();
@@ -3664,6 +3719,8 @@ grant select, insert, update, delete on public.app_backups to anon;
       renderUsersTable();
       updateAutoSaveUI();
       if (document.getElementById('cm-root') && typeof renderClassManager === 'function') renderClassManager();
+      const grRoot = document.getElementById('gr-root');
+      if (grRoot && typeof renderGrades === 'function' && !grRoot.contains(document.activeElement)) renderGrades();
     }
 
     function setUserFilter(filter) {
@@ -4430,6 +4487,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1) {
         interactiveArea.innerHTML = '<div id="cm-root"></div>';
         renderClassManager();
+      } else if (moduleId === 'grades' && currentUser) {
+        interactiveArea.innerHTML = '<div id="gr-root"></div>';
+        renderGrades();
       } else {
         interactiveArea.innerHTML = `
           <div class="alert-box alert-info" style="margin-bottom:0;">
@@ -4438,6 +4498,10 @@ grant select, insert, update, delete on public.app_backups to anon;
         `;
       }
 
+      const studentCM = moduleId === 'class-management' && currentUser && rankOf(currentUser) === 0;
+      if (studentCM) {
+        interactiveArea.innerHTML = `<div class="alert-box alert-info" style="margin-bottom:0;">Lớp hiện tại của em: <strong>${escapeHtml(currentUser.grade || 'Chưa xếp lớp')}</strong>. Em chỉ xem được thông tin của chính mình; danh sách lớp do thầy Hiếu quản lý.</div>`;
+      }
       const itemsGrid = document.getElementById('mod-items-grid');
       const itemsHTML = mod.items.map((it, idx) => `
         <div class="workspace-box">
@@ -4447,6 +4511,8 @@ grant select, insert, update, delete on public.app_backups to anon;
         </div>
       `).join('');
       const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
+      if (studentCM) { itemsGrid.innerHTML = ''; return; }
+      if (moduleId === 'grades') { itemsGrid.innerHTML = ''; return; }
       itemsGrid.innerHTML = staffManager
         ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
         : itemsHTML;
@@ -4819,6 +4885,114 @@ grant select, insert, update, delete on public.app_backups to anon;
       cmRefresh();
     }
 
+    /* ---------- Chuyển năm học: lên lớp, giữ nguyên ID, lưu trữ lớp cũ ---------- */
+    let cmPromo = null;
+    function cmNextYear(y) { const s = cmYearStart(y); return (s + 1) + '-' + (s + 2); }
+    // 6/10 -> 7/10, 9A1 -> 10A1. Khối cuối cấp (mặc định 9) thì tốt nghiệp. Tên không bắt đầu bằng số thì để thầy tự nhập.
+    function cmNextName(name, maxGrade) {
+      const m = String(name).trim().match(/^(\d+)(.*)$/);
+      if (!m) return { next: '', grad: false };
+      const g = parseInt(m[1], 10);
+      if (g >= maxGrade) return { next: '', grad: true };
+      return { next: (g + 1) + m[2], grad: false };
+    }
+    // Năm học gần nhất (trước năm học hiện tại) còn lớp chưa được chuyển
+    function cmPendingPromoYear() {
+      const cur = cmYearStart(cmCurrentYear());
+      const ys = cmClasses().filter(c => !c.archived && cmYearStart(c.schoolYear) < cur).map(c => c.schoolYear);
+      return ys.length ? ys.sort((a, b) => cmYearStart(b) - cmYearStart(a))[0] : '';
+    }
+    function cmOpenPromo(fromYear) {
+      if (!cmCanManage()) return;
+      const years = [...new Set(cmClasses().map(c => c.schoolYear))].sort((a, b) => cmYearStart(b) - cmYearStart(a));
+      if (!years.length) { alert('Chưa có lớp nào để chuyển.'); return; }
+      const from = fromYear || cmPendingPromoYear() || years[0];
+      cmPromo = { from, to: cmNextYear(from), maxGrade: 9, rows: [] };
+      document.getElementById('cm-promo-from').innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('cm-promo-from').value = from;
+      document.getElementById('cm-promo-max').value = 9;
+      cmPromoFillTo();
+      document.getElementById('cm-promo-result').className = 'hidden';
+      document.getElementById('cm-promo-confirm').classList.remove('hidden');
+      document.getElementById('cm-promo-modal').classList.remove('hidden');
+      cmPromoBuild();
+    }
+    function cmPromoFillTo() {
+      const sel = document.getElementById('cm-promo-to');
+      const opts = cmYearOptions();
+      if (!opts.includes(cmPromo.to)) opts.unshift(cmPromo.to);
+      sel.innerHTML = opts.map(y => `<option value="${y}">${y}</option>`).join('');
+      sel.value = cmPromo.to;
+    }
+    function cmClosePromo() { document.getElementById('cm-promo-modal').classList.add('hidden'); cmPromo = null; }
+    function cmPromoFromChange() {
+      cmPromo.from = document.getElementById('cm-promo-from').value;
+      cmPromo.to = cmNextYear(cmPromo.from);
+      cmPromoFillTo(); cmPromoBuild();
+    }
+    function cmPromoBuild() {
+      if (!cmPromo) return;
+      cmPromo.to = document.getElementById('cm-promo-to').value;
+      cmPromo.maxGrade = parseInt(document.getElementById('cm-promo-max').value, 10) || 9;
+      cmPromo.rows = cmClasses().filter(c => c.schoolYear === cmPromo.from)
+        .sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }))
+        .map(c => {
+          const n = cmNextName(c.name, cmPromo.maxGrade);
+          const live = c.students.filter(s => { const u = appState.users.find(x => x.id === s.userId); return u && u.status !== 'rejected'; }).length;
+          return { id: c.id, name: c.name, total: c.students.length, live, susp: c.students.length - live, next: n.next, mode: c.archived ? 'skip' : n.grad ? 'grad' : n.next ? 'up' : 'skip', archived: !!c.archived };
+        });
+      cmPromoRender();
+    }
+    function cmPromoRender() {
+      const out = document.getElementById('cm-promo-table');
+      if (!cmPromo.rows.length) { out.innerHTML = '<div class="alert-box alert-info">Năm học này chưa có lớp.</div>'; return; }
+      out.innerHTML = `<div class="table-wrap" style="max-height:340px; overflow:auto;"><table>
+        <thead><tr><th>Lớp cũ (${escapeHtml(cmPromo.from)})</th><th>Học sinh</th><th>Xử lý</th><th>Lớp mới (${escapeHtml(cmPromo.to)})</th></tr></thead><tbody>
+        ${cmPromo.rows.map((r, i) => `<tr>
+          <td style="font-weight:700; color:var(--blue-deep);">${escapeHtml(r.name)}${r.archived ? ' <span class="cm-chip cm-chip-soft">Đã lưu trữ</span>' : ''}</td>
+          <td>${r.live} lên lớp${r.susp ? ` <span style="color:var(--danger-text);">• ${r.susp} bị đình chỉ/khóa (giữ lại lớp cũ)</span>` : ''}</td>
+          <td><select class="form-select" onchange="cmPromo.rows[${i}].mode=this.value; cmPromoRender()">
+            <option value="up" ${r.mode === 'up' ? 'selected' : ''}>Lên lớp</option>
+            <option value="grad" ${r.mode === 'grad' ? 'selected' : ''}>Tốt nghiệp (chỉ lưu trữ)</option>
+            <option value="skip" ${r.mode === 'skip' ? 'selected' : ''}>Bỏ qua</option></select></td>
+          <td>${r.mode === 'up' ? `<input class="form-input" style="max-width:120px;" value="${escapeHtml(r.next)}" oninput="cmPromo.rows[${i}].next=this.value" />` : '—'}</td>
+        </tr>`).join('')}</tbody></table></div>`;
+    }
+    function cmPromoConfirm() {
+      if (!cmCanManage() || !cmPromo) return;
+      const to = document.getElementById('cm-promo-to').value;
+      if (to === cmPromo.from) { alert('Năm học mới phải khác năm học cũ.'); return; }
+      const todo = cmPromo.rows.filter(r => r.mode === 'up');
+      if (todo.some(r => !r.next.trim())) { alert('Hãy nhập tên lớp mới cho các lớp "Lên lớp".'); return; }
+      let moved = 0, kept = 0, newClasses = 0, graduated = 0;
+      cmPromo.rows.forEach(r => {
+        const src = cmFind(r.id);
+        if (!src || r.mode === 'skip') return;
+        if (r.mode === 'grad') { src.archived = true; graduated += src.students.length; return; }
+        const nm = r.next.trim();
+        let dst = cmClasses().find(c => c.schoolYear === to && slugVN(c.name).replace(/\s+/g, '') === slugVN(nm).replace(/\s+/g, ''));
+        if (!dst) {
+          dst = { id: 'c-' + Date.now() + '-' + Math.floor(Math.random() * 1e4), name: nm, schoolYear: to, createdAt: new Date().toLocaleString('vi-VN'), students: [] };
+          cmClasses().push(dst); newClasses++;
+        }
+        src.students.forEach(s => {
+          const u = appState.users.find(x => x.id === s.userId);
+          if (!u || u.status === 'rejected') { kept++; return; }          // bị đình chỉ / tài khoản đã xóa: ở lại lớp cũ
+          if (!dst.students.some(x => x.userId === s.userId)) { cmAddEntry(dst, s.fullName, s.userId, false); moved++; }
+          cmSyncGrade(s.userId);                                            // ID, mật khẩu, hồ sơ giữ nguyên; chỉ đổi "Lớp"
+        });
+        src.archived = true; src.promotedTo = dst.id;
+        cmOpenState.set('c:' + dst.id, false);
+      });
+      cmOpenState.set('y:' + to, true);
+      cmYearFilter = 'all';
+      cmRefresh();
+      const res = document.getElementById('cm-promo-result');
+      res.className = 'alert-box alert-success';
+      res.innerHTML = `Đã chuyển <strong>${moved}</strong> học sinh lên lớp mới (${newClasses} lớp mới tạo) trong năm học ${escapeHtml(to)}. ID và mật khẩu giữ nguyên.${graduated ? ` ${graduated} học sinh tốt nghiệp được lưu trữ.` : ''}${kept ? ` ${kept} học sinh bị đình chỉ/khóa ở lại lớp cũ.` : ''} Lớp năm cũ được giữ làm lưu trữ.`;
+      document.getElementById('cm-promo-confirm').classList.add('hidden');
+    }
+
     /* ---------- Hiển thị theo năm học ---------- */
     function cmSetYearFilter(v) { cmYearFilter = v; renderClassManager(); }
     function cmSetAll(open) {
@@ -4866,7 +5040,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       }).join('') : `<tr><td colspan="${manage ? 6 : 5}" style="text-align:center; color:var(--ink-muted); padding:14px;">Lớp chưa có học sinh.</td></tr>`;
       return `
         <details class="cm-class" data-key="${key}" ${open ? 'open' : ''} ontoggle="cmOpenState.set(this.dataset.key, this.open)">
-          <summary class="cm-class-head"><span>Lớp ${escapeHtml(c.name)}</span><span class="cm-meta">${c.students.length} học sinh</span></summary>
+          <summary class="cm-class-head"><span>Lớp ${escapeHtml(c.name)}${c.archived ? ' <span class="cm-chip cm-chip-soft">Đã lưu trữ</span>' : ''}</span><span class="cm-meta">${c.students.length} học sinh</span></summary>
           ${actions}
           <div class="table-wrap" style="margin:0 12px 12px;">
             <table>
@@ -4923,16 +5097,246 @@ grant select, insert, update, delete on public.app_backups to anon;
             <button type="button" class="btn btn-outline btn-sm" onclick="cmSetAll(false)">Thu gọn tất cả</button>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            ${manage ? '<button type="button" class="btn btn-primary btn-sm" onclick="cmOpenClassModal()">+ Tạo lớp mới</button>' : ''}
+            ${manage ? '<button type="button" class="btn btn-primary btn-sm" onclick="cmOpenClassModal()">+ Tạo lớp mới</button><button type="button" class="btn btn-gold btn-sm" onclick="cmOpenPromo()">Chuyển năm học mới</button>' : ''}
             <button type="button" class="btn btn-secondary btn-sm" onclick="switchMainView('admin')">Quản lý tài khoản &amp; phân công</button>
           </div>
         </div>
+        ${manage && cmPendingPromoYear() ? `<div class="alert-box alert-info" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;"><span>Đã sang năm học <strong>${cur}</strong>. Các lớp năm học <strong>${escapeHtml(cmPendingPromoYear())}</strong> chưa được chuyển lên lớp mới.</span><button type="button" class="btn btn-primary btn-sm" onclick="cmOpenPromo('${cmPendingPromoYear()}')">Lên lớp cho học sinh</button></div>` : ''}
         ${manage ? `<p style="font-size:0.82rem; color:var(--ink-muted); margin:-4px 0 12px;">Tạo lớp sẽ tự tạo tài khoản cho từng học sinh: ID = viết tắt họ tên + lớp (vd. Nguyễn Văn An lớp 6/10 → <strong>nvan610</strong>), mật khẩu mặc định <strong>${CLASS_DEFAULT_PASS}</strong>. Học sinh đăng nhập rồi tự đổi mật khẩu trong Thẻ thành viên.</p>`
           : '<div class="alert-box alert-info" style="font-size:0.84rem;">Bạn chỉ có quyền xem danh sách lớp. Việc tạo lớp, thêm học sinh và gán tài khoản do Quản trị viên thực hiện.</div>'}
         ${yearsHTML || '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Chưa có lớp nào.' + (manage ? ' Bấm <strong>+ Tạo lớp mới</strong> để bắt đầu.' : '') + '</div>'}`;
 
       Object.keys(typed).forEach(id => { const el = document.getElementById(id); if (el) el.value = typed[id]; });
       if (focusId) { const el = document.getElementById(focusId); if (el && el.tagName === 'INPUT') el.focus(); }
+    }
+
+    /* ================= KẾT QUẢ HỌC TẬP =================
+       Dữ liệu: appState.settings.grades[classId][sid][hk] = { tx: [4 ô], gk, ck, note }  (hk = 'hk1' | 'hk2')
+       - Quản trị viên & Trợ lý quản trị viên (rank >= 2): nhập và xem toàn bộ điểm.
+       - Kiểm duyệt viên trở xuống: chỉ xem điểm + nhận xét của chính mình (tìm theo tài khoản gắn với học sinh trong lớp). */
+    const GR_W = { tx: 1, gk: 2, ck: 3, hk1: 1, hk2: 2 };   // hệ số: TX, giữa kỳ, cuối kỳ; HK1, HK2 khi tính điểm cả năm
+    const GR_TX_COUNT = 4;
+    let grYearSel = '', grClassSel = '', grSemSel = 'hk1', grSaveTimer = null;
+
+    function grStore() {
+      const g = appState.settings.grades;
+      if (!g || typeof g !== 'object' || Array.isArray(g)) appState.settings.grades = {};
+      return appState.settings.grades;
+    }
+    function grCanEdit() { return myRank() >= 2; }
+    function grGet(classId, sid, hk) {
+      const c = grStore()[classId], s = c && c[sid], r = s && s[hk];
+      return r || { tx: [], gk: '', ck: '', note: '' };
+    }
+    function grRec(classId, sid, hk) {
+      const st = grStore();
+      if (!st[classId]) st[classId] = {};
+      if (!st[classId][sid]) st[classId][sid] = {};
+      if (!st[classId][sid][hk]) st[classId][sid][hk] = { tx: ['', '', '', ''], gk: '', ck: '', note: '' };
+      const r = st[classId][sid][hk];
+      if (!Array.isArray(r.tx)) r.tx = ['', '', '', ''];
+      while (r.tx.length < GR_TX_COUNT) r.tx.push('');
+      return r;
+    }
+    function grNum(v) {
+      if (v === '' || v == null) return null;
+      const t = String(v).trim();
+      if (!/^\d{1,2}([.,]\d{1,2})?$/.test(t)) return null;
+      const n = parseFloat(t.replace(',', '.'));
+      return n >= 0 && n <= 10 ? n : null;
+    }
+    function grRound(x) { return Math.round(x * 10 + 1e-9) / 10; }
+    // ĐTB học kỳ: chỉ tính khi đủ 4 điểm TX + giữa kỳ + cuối kỳ
+    function grAvg(r) {
+      const tx = [];
+      for (let i = 0; i < GR_TX_COUNT; i++) tx.push(grNum(r.tx && r.tx[i]));
+      const gk = grNum(r.gk), ck = grNum(r.ck);
+      if (tx.some(v => v === null) || gk === null || ck === null) return null;
+      const sum = tx.reduce((a, b) => a + b, 0) * GR_W.tx + gk * GR_W.gk + ck * GR_W.ck;
+      return grRound(sum / (GR_TX_COUNT * GR_W.tx + GR_W.gk + GR_W.ck));
+    }
+    function grYearAvg(a1, a2) {
+      if (a1 === null || a2 === null) return null;
+      return grRound((a1 * GR_W.hk1 + a2 * GR_W.hk2) / (GR_W.hk1 + GR_W.hk2));
+    }
+    function grFmt(n) { return n === null || n === undefined ? '—' : n.toFixed(1).replace('.', ','); }
+    function grShow(v) { return v === '' || v == null ? '—' : escapeHtml(String(v).replace('.', ',')); }
+    function grTone(n) { return n === null ? '' : n >= 8 ? 'gr-good' : n < 5 ? 'gr-bad' : ''; }
+    function grFormulaText() {
+      const d = GR_TX_COUNT * GR_W.tx + GR_W.gk + GR_W.ck;
+      return `ĐTB học kỳ = (tổng ${GR_TX_COUNT} điểm thường xuyên${GR_W.tx > 1 ? ' × ' + GR_W.tx : ''} + Giữa kỳ × ${GR_W.gk} + Cuối kỳ × ${GR_W.ck}) ÷ ${d}. `
+        + `ĐTB cả năm = (ĐTB HK1 × ${GR_W.hk1} + ĐTB HK2 × ${GR_W.hk2}) ÷ ${GR_W.hk1 + GR_W.hk2}. Làm tròn đến 1 chữ số thập phân; chỉ tính khi đã đủ điểm.`;
+    }
+
+    function renderGrades() {
+      const root = document.getElementById('gr-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      root.innerHTML = grCanEdit() ? grStaffHTML() : grOwnHTML();
+    }
+    function grSemTabs() {
+      return `<div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm ${grSemSel === 'hk1' ? 'btn-primary' : 'btn-outline'}" onclick="grSetSem('hk1')">Học kỳ 1</button>
+        <button type="button" class="btn btn-sm ${grSemSel === 'hk2' ? 'btn-primary' : 'btn-outline'}" onclick="grSetSem('hk2')">Học kỳ 2 &amp; cả năm</button>
+      </div>`;
+    }
+    function grSetSem(hk) { grSemSel = hk === 'hk2' ? 'hk2' : 'hk1'; renderGrades(); }
+    function grSetYear(v) { grYearSel = v; grClassSel = ''; renderGrades(); }
+    function grSetClass(v) { grClassSel = v; renderGrades(); }
+
+    /* ---------- Giao diện nhập & xem toàn bộ (Quản trị viên / Trợ lý) ---------- */
+    function grStaffHTML() {
+      const classes = cmClasses();
+      if (!classes.length) return '<div class="alert-box alert-info">Chưa có lớp nào. Hãy tạo lớp ở mục <strong>Quản lý lớp học</strong> trước, rồi quay lại đây để nhập điểm.</div>';
+      const years = [...new Set(classes.map(c => c.schoolYear))].sort((a, b) => cmYearStart(b) - cmYearStart(a));
+      if (!years.includes(grYearSel)) grYearSel = years.includes(cmCurrentYear()) ? cmCurrentYear() : years[0];
+      const cs = classes.filter(c => c.schoolYear === grYearSel).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
+      if (!cs.some(c => c.id === grClassSel)) grClassSel = cs[0].id;
+      const cls = cs.find(c => c.id === grClassSel);
+      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
+      const isH2 = hk === 'hk2';
+
+      const avgs = cls.students.map(st => grAvg(grGet(cls.id, st.sid, hk)));
+      const done = avgs.filter(a => a !== null);
+      const classAvg = done.length ? grRound(done.reduce((a, b) => a + b, 0) / done.length) : null;
+
+      const rows = cls.students.map((st, i) => {
+        const r = grGet(cls.id, st.sid, hk);
+        const avg = avgs[i];
+        const inp = (f, val, label) => `<input class="form-input gr-in${val !== '' && val != null && grNum(val) === null ? ' gr-invalid' : ''}" inputmode="decimal" autocomplete="off" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="${f}" value="${escapeHtml(val == null ? '' : String(val).replace('.', ','))}" oninput="grInput(this)" onchange="grFlush()" aria-label="${label} - ${escapeHtml(st.fullName)}">`;
+        const a1 = isH2 ? grAvg(grGet(cls.id, st.sid, 'hk1')) : null;
+        const yr = isH2 ? grYearAvg(a1, avg) : null;
+        return `<tr>
+          <td>${i + 1}</td>
+          <td class="gr-left gr-name">${escapeHtml(st.fullName)}</td>
+          ${[0, 1, 2, 3].map(k => `<td>${inp('tx' + k, r.tx && r.tx[k], 'Thường xuyên ' + (k + 1))}</td>`).join('')}
+          <td>${inp('gk', r.gk, 'Giữa kỳ')}</td>
+          <td>${inp('ck', r.ck, 'Cuối kỳ')}</td>
+          <td class="gr-avg ${grTone(avg)}" data-avg="${escapeHtml(st.sid)}">${grFmt(avg)}</td>
+          ${isH2 ? `<td class="gr-avg ${grTone(a1)}" data-h1="${escapeHtml(st.sid)}">${grFmt(a1)}</td><td class="gr-avg ${grTone(yr)}" data-yr="${escapeHtml(st.sid)}">${grFmt(yr)}</td>` : ''}
+          <td class="gr-left"><textarea class="form-input gr-note" rows="2" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="note" placeholder="Nhận xét cho em..." oninput="grInput(this)" onchange="grFlush()" aria-label="Nhận xét - ${escapeHtml(st.fullName)}">${escapeHtml(r.note || '')}</textarea></td>
+        </tr>`;
+      }).join('');
+
+      return `
+        <div class="toolbar-row">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label for="gr-year" class="form-label" style="margin:0;">Năm học</label>
+            <select id="gr-year" class="form-select" style="max-width:160px;" onchange="grSetYear(this.value)">
+              ${years.map(y => `<option value="${escapeHtml(y)}" ${y === grYearSel ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}
+            </select>
+            <label for="gr-class" class="form-label" style="margin:0;">Lớp</label>
+            <select id="gr-class" class="form-select" style="max-width:160px;" onchange="grSetClass(this.value)">
+              ${cs.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === grClassSel ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          ${grSemTabs()}
+        </div>
+        <div class="stats-row" style="margin-bottom:14px;">
+          <div class="stat-box"><div class="stat-label">Học sinh</div><div class="stat-val">${cls.students.length}</div></div>
+          <div class="stat-box"><div class="stat-label">Đã đủ điểm ${isH2 ? 'HK2' : 'HK1'}</div><div class="stat-val">${done.length}/${cls.students.length}</div></div>
+          <div class="stat-box"><div class="stat-label">ĐTB lớp ${isH2 ? 'HK2' : 'HK1'}</div><div class="stat-val">${grFmt(classAvg)}</div></div>
+        </div>
+        ${cls.students.length ? `
+        <div class="table-wrap">
+          <table class="gr-table">
+            <thead>
+              <tr>
+                <th rowspan="2">STT</th>
+                <th rowspan="2" class="gr-left gr-name">Họ và tên</th>
+                <th colspan="4">Thường xuyên <span class="gr-sub">hệ số ${GR_W.tx}</span></th>
+                <th rowspan="2">Giữa kỳ <span class="gr-sub">hệ số ${GR_W.gk}</span></th>
+                <th rowspan="2">Cuối kỳ <span class="gr-sub">hệ số ${GR_W.ck}</span></th>
+                <th rowspan="2">ĐTB ${isH2 ? 'HK2' : 'HK1'}</th>
+                ${isH2 ? '<th rowspan="2">ĐTB HK1</th><th rowspan="2">TB năm học</th>' : ''}
+                <th rowspan="2" class="gr-left">Nhận xét</th>
+              </tr>
+              <tr><th>TX1</th><th>TX2</th><th>TX3</th><th>TX4</th></tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <p class="gr-formula">${grFormulaText()} Điểm nhập từ 0 đến 10 (dùng dấu phẩy hoặc dấu chấm). Dữ liệu tự lưu khi nhập.</p>`
+        : '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Lớp này chưa có học sinh.</div>'}`;
+    }
+
+    function grInput(el) {
+      if (!grCanEdit()) return;
+      const cls = cmFind(el.dataset.cls), sid = el.dataset.sid;
+      if (!cls || !cls.students.some(s => s.sid === sid)) return;
+      const f = el.dataset.f, hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
+      const r = grRec(cls.id, sid, hk);
+      if (f === 'note') {
+        r.note = el.value;
+      } else {
+        const v = el.value.trim().replace(',', '.');
+        if (f.startsWith('tx')) r.tx[parseInt(f.slice(2), 10)] = v; else r[f] = v;
+        el.classList.toggle('gr-invalid', v !== '' && grNum(v) === null);
+        grUpdateRow(cls.id, sid);
+      }
+      clearTimeout(grSaveTimer);
+      grSaveTimer = setTimeout(() => { grSaveTimer = null; persistState(); }, 600);
+    }
+    function grFlush() {
+      if (grSaveTimer) { clearTimeout(grSaveTimer); grSaveTimer = null; persistState(); }
+    }
+    // Cập nhật ô trung bình của một dòng ngay khi gõ (không vẽ lại bảng để giữ con trỏ)
+    function grUpdateRow(classId, sid) {
+      const root = document.getElementById('gr-root');
+      if (!root) return;
+      const q = k => root.querySelector('[data-' + k + '="' + sid + '"]');
+      const set = (cell, n) => { if (cell) { cell.textContent = grFmt(n); cell.classList.remove('gr-good', 'gr-bad'); const t = grTone(n); if (t) cell.classList.add(t); } };
+      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
+      const avg = grAvg(grGet(classId, sid, hk));
+      set(q('avg'), avg);
+      if (hk === 'hk2') {
+        const a1 = grAvg(grGet(classId, sid, 'hk1'));
+        set(q('h1'), a1);
+        set(q('yr'), grYearAvg(a1, avg));
+      }
+    }
+
+    /* ---------- Giao diện của chính mình (Kiểm duyệt viên trở xuống) ---------- */
+    function grOwnHTML() {
+      const mine = [];
+      cmClasses().forEach(c => c.students.forEach(s => { if (s.userId && currentUser && s.userId === currentUser.id) mine.push({ cls: c, st: s }); }));
+      mine.sort((a, b) => cmYearStart(b.cls.schoolYear) - cmYearStart(a.cls.schoolYear));
+      const note = '<div class="alert-box alert-info" style="font-size:0.86rem;">Em chỉ xem được điểm và lời nhận xét của chính mình.</div>';
+      if (!mine.length) return note + '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Em chưa được xếp vào lớp nào nên chưa có kết quả học tập.</div>';
+      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
+      const isH2 = hk === 'hk2';
+      const cards = mine.map(({ cls, st }) => {
+        const r = grGet(cls.id, st.sid, hk);
+        const avg = grAvg(r);
+        const a1 = isH2 ? grAvg(grGet(cls.id, st.sid, 'hk1')) : null;
+        const yr = isH2 ? grYearAvg(a1, avg) : null;
+        return `
+          <div class="gr-own">
+            <div class="gr-own-head">Năm học ${escapeHtml(cls.schoolYear)} • Lớp ${escapeHtml(cls.name)}</div>
+            <div class="table-wrap">
+              <table class="gr-table" style="min-width:560px;">
+                <thead>
+                  <tr>
+                    <th colspan="4">Thường xuyên <span class="gr-sub">hệ số ${GR_W.tx}</span></th>
+                    <th rowspan="2">Giữa kỳ <span class="gr-sub">hệ số ${GR_W.gk}</span></th>
+                    <th rowspan="2">Cuối kỳ <span class="gr-sub">hệ số ${GR_W.ck}</span></th>
+                    <th rowspan="2">ĐTB ${isH2 ? 'HK2' : 'HK1'}</th>
+                    ${isH2 ? '<th rowspan="2">ĐTB HK1</th><th rowspan="2">TB năm học</th>' : ''}
+                  </tr>
+                  <tr><th>TX1</th><th>TX2</th><th>TX3</th><th>TX4</th></tr>
+                </thead>
+                <tbody><tr>
+                  ${[0, 1, 2, 3].map(k => `<td>${grShow(r.tx && r.tx[k])}</td>`).join('')}
+                  <td>${grShow(r.gk)}</td><td>${grShow(r.ck)}</td>
+                  <td class="gr-avg ${grTone(avg)}">${grFmt(avg)}</td>
+                  ${isH2 ? `<td class="gr-avg ${grTone(a1)}">${grFmt(a1)}</td><td class="gr-avg ${grTone(yr)}">${grFmt(yr)}</td>` : ''}
+                </tr></tbody>
+              </table>
+            </div>
+            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${r.note && r.note.trim() ? escapeHtml(r.note) : 'Chưa có nhận xét.'}</div>
+          </div>`;
+      }).join('');
+      return `${note}<div style="margin-bottom:14px;">${grSemTabs()}</div>${cards}<p class="gr-formula">${grFormulaText()}</p>`;
     }
 
     /* ================= SETTINGS, BACKUP, EXPORT & IMPORT ================= */
@@ -5469,7 +5873,7 @@ grant select, insert, update, delete on public.app_backups to anon;
               const keepSb = appState.settings.supabase || {};
               appState.settings = {
                 ...appState.settings,
-                ...d.settings,
+                ...(({ classes, ...rest }) => rest)(d.settings),
                 welcomePopup: { ...appState.settings.welcomePopup, ...(d.settings.welcomePopup || {}) },
                 featureFlags: { ...appState.settings.featureFlags, ...(d.settings.featureFlags || {}) },
                 supabase: { ...keepSb, lastCloudAt: row.updated_at }
