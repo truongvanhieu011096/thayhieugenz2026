@@ -3190,6 +3190,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       refreshAdminViews();
       switchMainView('home');
       maybeShowWelcomePopup();
+      if (user.id !== ADMIN_ACCOUNT.id && myRank() >= 1) refreshFromCloudSilent(false);   // Trợ lý / Kiểm duyệt viên: nạp danh sách lớp, điểm, huy chương
     }
 
     function handleLogout() {
@@ -4777,7 +4778,14 @@ grant select, insert, update, delete on public.app_backups to anon;
       else if (removedName && u.grade === removedName) u.grade = '';
     }
     function cmRefresh() {
-      persistState();
+      persistState(true);   // Quản lý lớp học luôn tự lưu trên máy, không phụ thuộc nút "tự lưu" chung
+      // Đẩy lên Supabase sớm hơn thường lệ (khoảng 1 giây) để danh sách lớp, tài khoản học sinh được đồng bộ ngay
+      try {
+        if (currentUser && currentUser.role === 'admin' && cloudCfg() && autoSyncEnabled() && !cloudBusy) {
+          clearTimeout(cloudTimer);
+          cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 1000);
+        }
+      } catch (e) {}
       refreshAdminViews();   // đã gồm vẽ lại bảng quản lý lớp nếu đang mở
     }
 
@@ -5250,7 +5258,14 @@ grant select, insert, update, delete on public.app_backups to anon;
           </details>`;
       }).join('');
 
+      const cmSync = !cloudCfg()
+        ? '<div class="alert-box alert-info" style="font-size:0.86rem;">Mọi thay đổi ở đây <b>tự động lưu</b> trên máy này. Chưa kết nối Supabase nên chưa đồng bộ cho học sinh — hãy nhập Supabase URL + Anon Key ở mục Cài đặt &amp; Đồng bộ dữ liệu.</div>'
+        : (autoSyncEnabled()
+          ? '<div class="alert-box alert-success" style="font-size:0.86rem;">Mọi thay đổi ở đây <b>tự động lưu và đồng bộ lên Supabase</b> sau khoảng 1 giây. Lần lưu gần nhất: ' + escapeHtml(appState.settings.lastSavedAt || 'vừa xong') + '.</div>'
+          : '<div class="alert-box alert-error" style="font-size:0.86rem;">Mọi thay đổi tự động lưu trên máy, nhưng <b>tự động đồng bộ Supabase đang tắt</b> nên học sinh chưa thấy. Bật lại ở mục Cài đặt &amp; Đồng bộ dữ liệu.</div>');
+
       root.innerHTML = `
+        ${cmSync}
         <div class="stats-row" style="margin-bottom:14px;">
           <div class="stat-box"><div class="stat-label">Năm học</div><div class="stat-val">${years.length}</div></div>
           <div class="stat-box"><div class="stat-label">Số lớp</div><div class="stat-val">${classes.length}</div></div>
@@ -6314,7 +6329,48 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (enabled) pushBackupToCloud({ silent: false }); else renderSyncStatus();
     }
 
+    /* Trợ lý nhập điểm / huy chương: chỉ đẩy riêng hai phần này lên bản 'main' (không ghi đè phần cài đặt khác của Quản trị viên) */
+    let staffSig = '', staffTimer = null, staffPushing = false;
+    function staffDataSig() { return JSON.stringify([appState.settings.grades || {}, appState.settings.kingdom || {}]); }
+    function scheduleStaffPush() {
+      if (myRank() < 2 || cloudBusy || staffPushing || !cloudCfg() || staffSig === '') return;   // chưa kéo dữ liệu về lần nào thì không đẩy
+      if (staffDataSig() === staffSig) return;
+      clearTimeout(staffTimer);
+      staffTimer = setTimeout(pushStaffData, 1500);
+    }
+    async function pushStaffData() {
+      const sb = cloudCfg();
+      if (!sb || myRank() < 2 || staffPushing || staffSig === '') return;
+      staffPushing = true;
+      let retry = false;
+      try {
+        const sig = staffDataSig();
+        const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.main&select=data,user_count,device`, { headers: cloudHeaders(sb) });
+        if (!res.ok) throw new Error(String(res.status));
+        const rows = await res.json();
+        if (!rows.length || !rows[0].data || !rows[0].data.settings) return;
+        const data = rows[0].data;
+        data.settings.grades = JSON.parse(JSON.stringify(appState.settings.grades || {}));
+        data.settings.kingdom = JSON.parse(JSON.stringify(appState.settings.kingdom || {}));
+        const now = new Date().toISOString();
+        const up = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
+          method: 'POST',
+          headers: cloudHeaders(sb, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: JSON.stringify([{ id: 'main', data, user_count: rows[0].user_count, device: rows[0].device, updated_at: now }])
+        });
+        if (!up.ok) throw new Error(up.status + ': ' + await up.text());
+        staffSig = sig;
+        appState.settings.supabase.lastCloudAt = now;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
+      } catch (e) {
+        console.warn('Chưa đẩy được điểm/huy chương lên Supabase, sẽ thử lại:', e);
+        retry = true;
+        clearTimeout(staffTimer); staffTimer = setTimeout(() => { staffPushing = false; pushStaffData(); }, 30000);
+      } finally { if (!retry) { staffPushing = false; scheduleStaffPush(); } }
+    }
+
     function scheduleAutoCloudSync() {
+      if (currentUser && currentUser.role !== 'admin') { scheduleStaffPush(); return; }
       if (!currentUser || currentUser.role !== 'admin') return;
       if (cloudBusy) { if (cloudPushing) cloudDirty = true; return; } // đang kéo dữ liệu về thì bỏ qua; đang gửi lên thì ghi nhớ để gửi tiếp
       if (!cloudCfg() || !autoSyncEnabled()) { renderSyncStatus(); return; }
@@ -6373,12 +6429,21 @@ grant select, insert, update, delete on public.app_backups to anon;
             const row = rows[0];
             grCloudSnap = { kingdom: (row.data.settings.kingdom && typeof row.data.settings.kingdom === 'object') ? row.data.settings.kingdom : {}, classes: Array.isArray(row.data.settings.classes) ? row.data.settings.classes : [], grades: (row.data.settings.grades && typeof row.data.settings.grades === 'object') ? row.data.settings.grades : {} };   // chỉ giữ trong bộ nhớ để rút điểm của chính người đăng nhập
             const isNew = !(appState.settings.supabase || {}).lastCloudAt || new Date(row.updated_at) > new Date(appState.settings.supabase.lastCloudAt);
-            if (!onlyIfNewer || isNew) {
+            // Trợ lý (và Kiểm duyệt viên) cần danh sách lớp để hiện ở Quản lý lớp học; trước đây chỉ Quản trị viên nhận
+            if (myRank() >= 2) staffSig = JSON.stringify([row.data.settings.grades || {}, row.data.settings.kingdom || {}]);
+            const needClasses = myRank() >= 1 && !cmClasses().length && Array.isArray(row.data.settings.classes) && row.data.settings.classes.length > 0;
+            if (!onlyIfNewer || isNew || needClasses) {
               const d = row.data;
               const keepSb = appState.settings.supabase || {};
               appState.settings = {
                 ...appState.settings,
-                ...(({ classes, grades, kingdom, ...rest }) => rest)(d.settings),
+                ...(() => {
+                  const rest = { ...d.settings };
+                  const rk = myRank();
+                  if (rk < 2) { delete rest.grades; delete rest.kingdom; }   // điểm & huy chương chỉ nạp xuống máy từ Trợ lý trở lên
+                  if (rk < 1) delete rest.classes;                           // học sinh không lưu danh sách lớp xuống máy
+                  return rest;
+                })(),
                 welcomePopup: { ...appState.settings.welcomePopup, ...(d.settings.welcomePopup || {}) },
                 featureFlags: { ...appState.settings.featureFlags, ...(d.settings.featureFlags || {}) },
                 supabase: { ...keepSb, lastCloudAt: row.updated_at }
@@ -6645,7 +6710,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     // Người dùng đang mở trang: cứ 30 giây (và khi quay lại tab) kiểm tra, có bản mới thì tự cập nhật
     function pollCloudUpdates() {
       if (document.hidden || !cloudCfg()) return;
-      if (myRank() >= 1) { syncProfiles(); return; } // ban quản lý: nhận đăng ký mới của học sinh
+      if (myRank() >= 1) { if (currentUser && currentUser.role === 'admin') syncProfiles(); else refreshFromCloudSilent(false, true); return; } // ban quản lý: nhận đăng ký mới + dữ liệu lớp
       refreshFromCloudSilent(false, true);
     }
     setInterval(pollCloudUpdates, 30000);
