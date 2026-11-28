@@ -1465,6 +1465,18 @@
     .ann-row-title { font-weight: 700; color: var(--blue-deep); word-break: break-word; }
     .ann-row-meta { font-size: 0.82rem; color: var(--ink-muted); margin-top: 2px; }
     .ann-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ann-aud { display: inline-block; font-size: 0.72rem; font-weight: 700; color: var(--teal-accent); border: 1px solid var(--teal-accent); border-radius: 999px; padding: 0 8px; }
+    .ann-aud-box { border: 1px dashed var(--border-blue); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 12px; background: var(--bg-card-tint); }
+    .ann-aud-box:empty { display: none; }
+    .ann-aud-year { font-size: 0.8rem; font-weight: 700; color: var(--ink-muted); margin: 6px 0 4px; }
+    .ann-aud-opts { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .ann-aud-opts label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.92rem; cursor: pointer; }
+    .ann-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .ann-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--blue-pale); border: 1px solid var(--border-blue); color: var(--blue-deep); border-radius: 999px; padding: 2px 6px 2px 10px; font-size: 0.84rem; font-weight: 600; }
+    .ann-chip button { border: 0; background: transparent; color: var(--blue-deep); font-size: 1rem; line-height: 1; cursor: pointer; }
+    .ann-pick { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .ann-pick button { text-align: left; padding: 6px 10px; border: 1px solid var(--border-vintage); border-radius: var(--radius-sm); background: #fff; cursor: pointer; font-size: 0.9rem; }
+    .ann-pick button:hover { background: var(--blue-pale); }
 
     @keyframes heroIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: no-preference) {
@@ -1519,11 +1531,9 @@
     .form-input.gr-in:hover { border-color: var(--blue-mid); }
     .form-input.gr-in:focus { border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(69,146,207,.30); outline: none; }
     .form-input.gr-in.gr-invalid { border-color: var(--danger-text); background: var(--danger-bg); }
-    .form-input.gr-note { width: 100%; min-width: 300px; resize: vertical; font-size: 0.95rem; background: #fff; border: 2px solid var(--border-blue); border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(24,54,84,.12); }
+    .form-input.gr-note { width: 100%; min-width: 260px; resize: vertical; font-size: 0.95rem; background: #fff; border: 2px solid var(--border-blue); border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(24,54,84,.12); }
     .form-input.gr-note:focus { border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(69,146,207,.30); outline: none; }
     .gr-avg { font-size: 1.08rem; }
-    .gr-auto-btn { display: inline-block; margin-top: 4px; padding: 2px 8px; font-size: 0.74rem; font-weight: 600; color: var(--blue-primary); background: transparent; border: 1px dashed var(--border-blue); border-radius: 999px; cursor: pointer; }
-    .gr-auto-btn:hover { background: var(--blue-pale); }
     .gr-avg { font-weight: 700; color: var(--blue-deep); }
     .gr-good { color: var(--success-text) !important; }
     .gr-bad { color: var(--danger-text) !important; }
@@ -2377,7 +2387,7 @@
                 <!-- Thông báo gửi tới người dùng (chỉ Quản trị viên) -->
                 <div class="setting-card" style="grid-column: 1 / -1;">
                   <h3>Thông báo gửi tới người dùng</h3>
-                  <p>Soạn thông báo hiển thị ở đầu Trang chủ của mọi người dùng. Người dùng bấm "Đã đọc" để ẩn thông báo trên máy của họ. Người dùng sẽ thấy thông báo mới khi đăng nhập hoặc tải lại trang.</p>
+                  <p>Soạn thông báo hiển thị ở đầu Trang chủ của người nhận: mọi người, một hoặc nhiều lớp, theo chức vụ, hoặc từng cá nhân. Người dùng bấm "Đã đọc" để ẩn thông báo trên máy của họ. Người dùng sẽ thấy thông báo mới khi đăng nhập hoặc tải lại trang.</p>
                   <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px;">
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" for="ann-title">Tiêu đề</label>
@@ -2392,10 +2402,20 @@
                       </select>
                     </div>
                     <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" for="ann-aud-type">Gửi tới</label>
+                      <select class="form-input" id="ann-aud-type" onchange="annSetAudType(this.value)">
+                        <option value="all">Mọi người</option>
+                        <option value="class">Tập thể: theo lớp</option>
+                        <option value="role">Tập thể: theo chức vụ</option>
+                        <option value="users">Cá nhân (chọn từng người)</option>
+                      </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" for="ann-until">Hiển thị đến ngày <span style="font-weight:400; color:var(--ink-muted);">(để trống nếu không giới hạn)</span></label>
                       <input class="form-input" id="ann-until" type="date" />
                     </div>
                   </div>
+                  <div id="ann-aud-box" class="ann-aud-box"></div>
                   <div class="form-group" style="margin-bottom:12px;">
                     <label class="form-label" for="ann-body">Nội dung</label>
                     <textarea class="form-input" id="ann-body" rows="3" maxlength="1000" style="resize:vertical;" placeholder="Nhập nội dung thông báo..."></textarea>
@@ -3274,18 +3294,107 @@ grant select, insert, update, delete on public.app_backups to anon;
     function annDismissed() { try { return new Set(JSON.parse(localStorage.getItem(ANN_DISMISS_KEY) || '[]')); } catch (e) { return new Set(); } }
     function annExpired(a) { return !!a.until && a.until < new Date().toISOString().slice(0, 10); }
     function fmtAnnDate(iso) { try { return new Date(iso).toLocaleDateString('vi-VN'); } catch (e) { return ''; } }
+    /* ===== Đối tượng nhận thông báo: mọi người | tập thể (lớp, chức vụ) | cá nhân ===== */
+    // a.audience = { type: 'all' | 'class' | 'role' | 'users', classes: [tên lớp], roles: ['student'|'moderator'|'assistant'], userIds: [id tài khoản] }
+    // Thông báo cũ chưa có audience được hiểu là gửi mọi người.
+    let annAud = { type: 'all', classes: [], roles: [], userIds: [] };
+    function annNormAud(a) {
+      const x = (a && a.audience) || {};
+      const type = ['class', 'role', 'users'].includes(x.type) ? x.type : 'all';
+      return { type, classes: Array.isArray(x.classes) ? x.classes : [], roles: Array.isArray(x.roles) ? x.roles : [], userIds: Array.isArray(x.userIds) ? x.userIds : [] };
+    }
+    function annVisibleTo(a, user) {
+      if (!user) return false;
+      if (user.role === 'admin') return true;    // Quản trị viên luôn thấy mọi thông báo để quản lý
+      const au = annNormAud(a);
+      if (au.type === 'all') return true;
+      if (au.type === 'class') return !!user.grade && au.classes.includes(String(user.grade).trim());
+      if (au.type === 'role') return au.roles.includes(normRole(user.role));
+      return au.userIds.includes(user.id);
+    }
+    function annAudLabel(a) {
+      const au = annNormAud(a);
+      if (au.type === 'class') return au.classes.length ? 'Lớp ' + au.classes.join(', ') : 'Lớp (chưa chọn)';
+      if (au.type === 'role') return au.roles.length ? au.roles.map(r => ROLE_LABEL[r] || r).join(', ') : 'Chức vụ (chưa chọn)';
+      if (au.type === 'users') {
+        const names = au.userIds.map(id => { const u = findAccount(id); return u ? u.fullName : null; }).filter(Boolean);
+        return names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? ' và ' + (names.length - 3) + ' người khác' : '') : 'Cá nhân (chưa chọn)';
+      }
+      return 'Mọi người';
+    }
+    function annAudChip(a) {
+      const au = annNormAud(a);
+      if (au.type === 'all') return '';
+      const isAdmin = currentUser && currentUser.role === 'admin';
+      const txt = isAdmin ? 'Gửi tới: ' + annAudLabel(a) : (au.type === 'users' ? 'Dành riêng cho bạn' : annAudLabel(a));
+      return `<span class="ann-aud">${escapeHtml(txt)}</span>`;
+    }
+    function annSetAudType(v) { annAud.type = ['class', 'role', 'users'].includes(v) ? v : 'all'; renderAnnAudience(); }
+    function renderAnnAudience() {
+      const box = document.getElementById('ann-aud-box');
+      const sel = document.getElementById('ann-aud-type');
+      if (!box) return;
+      if (sel) sel.value = annAud.type;
+      if (annAud.type === 'class') {
+        const classes = cmClasses();
+        if (!classes.length) { box.innerHTML = '<div style="font-size:0.88rem; color:var(--ink-muted);">Chưa có lớp nào. Hãy tạo lớp ở mục Quản lý lớp học trước.</div>'; return; }
+        const years = [...new Set(classes.map(c => c.schoolYear))].sort((x, y) => cmYearStart(y) - cmYearStart(x));
+        box.innerHTML = '<div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:2px;">Chọn một hoặc nhiều lớp (gửi tới học sinh có Lớp trùng tên):</div>' + years.map(y => {
+          const names = [...new Set(classes.filter(c => c.schoolYear === y).map(c => c.name))].sort((x, z) => x.localeCompare(z, 'vi', { numeric: true }));
+          return `<div class="ann-aud-year">Năm học ${escapeHtml(y)}</div><div class="ann-aud-opts">${names.map(n => `<label><input type="checkbox" ${annAud.classes.includes(n) ? 'checked' : ''} onchange="annToggleAud('classes', this.dataset.v, this.checked)" data-v="${escapeHtml(n)}"> ${escapeHtml(n)}</label>`).join('')}</div>`;
+        }).join('');
+      } else if (annAud.type === 'role') {
+        box.innerHTML = '<div class="ann-aud-opts">' + ['student', 'moderator', 'assistant'].map(r =>
+          `<label><input type="checkbox" ${annAud.roles.includes(r) ? 'checked' : ''} onchange="annToggleAud('roles', this.dataset.v, this.checked)" data-v="${r}"> ${escapeHtml(ROLE_LABEL[r])}</label>`).join('') + '</div>';
+      } else if (annAud.type === 'users') {
+        box.innerHTML = `<input class="form-input" id="ann-user-q" type="text" autocomplete="off" placeholder="Gõ tên hoặc ID để tìm người nhận..." oninput="annRenderUsers()" />
+          <div id="ann-user-res" class="ann-pick"></div>
+          <div id="ann-user-chips" class="ann-chips"></div>`;
+        annRenderUsers();
+      } else {
+        box.innerHTML = '';
+      }
+    }
+    function annToggleAud(key, v, on) {
+      const arr = annAud[key];
+      const i = arr.indexOf(v);
+      if (on && i < 0) arr.push(v);
+      if (!on && i >= 0) arr.splice(i, 1);
+    }
+    function annRenderUsers() {
+      const resBox = document.getElementById('ann-user-res'), chips = document.getElementById('ann-user-chips');
+      if (!resBox || !chips) return;
+      const q = slugVN(document.getElementById('ann-user-q')?.value || '');
+      chips.innerHTML = annAud.userIds.map(id => {
+        const u = findAccount(id);
+        return `<span class="ann-chip">${escapeHtml(u ? u.fullName : id)}<button type="button" title="Bỏ" onclick="annPickUser('${escapeHtml(id)}', false)">×</button></span>`;
+      }).join('');
+      if (!q) { resBox.innerHTML = ''; return; }
+      const found = appState.users.filter(u => u.status !== 'rejected' && !annAud.userIds.includes(u.id) &&
+        (slugVN(u.fullName).includes(q) || slugVN(u.username).includes(q))).slice(0, 8);
+      resBox.innerHTML = found.length
+        ? found.map(u => `<button type="button" onclick="annPickUser('${escapeHtml(u.id)}', true)">${escapeHtml(u.fullName)} <span style="color:var(--ink-muted);">• ${escapeHtml(u.username)}${u.grade ? ' • ' + escapeHtml(u.grade) : ''}</span></button>`).join('')
+        : '<div style="font-size:0.86rem; color:var(--ink-muted);">Không tìm thấy tài khoản phù hợp.</div>';
+    }
+    function annPickUser(id, on) {
+      const i = annAud.userIds.indexOf(id);
+      if (on && i < 0) annAud.userIds.push(id);
+      if (!on && i >= 0) annAud.userIds.splice(i, 1);
+      if (on) { const q = document.getElementById('ann-user-q'); if (q) { q.value = ''; q.focus(); } }
+      annRenderUsers();
+    }
     function renderAnnouncements() {
       const box = document.getElementById('home-announcements');
       if (!box) return;
       const dis = annDismissed();
       const list = getAnnouncements()
-        .filter(a => a.active !== false && !annExpired(a) && !dis.has(annKey(a)))
+        .filter(a => a.active !== false && !annExpired(a) && !dis.has(annKey(a)) && annVisibleTo(a, currentUser))
         .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
       box.classList.toggle('hidden', !list.length);
       box.innerHTML = list.map(a => `
         <div class="ann-item ann-${escapeHtml(a.level in ANN_LEVELS ? a.level : 'info')}" role="status">
           <div class="ann-main">
-            <div class="ann-head"><span class="ann-level">${ANN_LEVELS[a.level] || ANN_LEVELS.info}</span><span class="ann-date">${escapeHtml(fmtAnnDate(a.createdAt))}</span></div>
+            <div class="ann-head"><span class="ann-level">${ANN_LEVELS[a.level] || ANN_LEVELS.info}</span><span class="ann-date">${escapeHtml(fmtAnnDate(a.createdAt))}</span>${annAudChip(a)}</div>
             <div class="ann-title">${escapeHtml(a.title)}</div>
             ${a.body ? `<p class="ann-body">${escapeHtml(a.body)}</p>` : ''}
           </div>
@@ -3311,7 +3420,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         <div class="ann-row">
           <div class="ann-row-main">
             <div class="ann-row-title">${escapeHtml(a.title)}</div>
-            <div class="ann-row-meta">${ANN_LEVELS[a.level] || ANN_LEVELS.info} • ${escapeHtml(fmtAnnDate(a.createdAt))}${a.until ? ' • đến ' + escapeHtml(fmtAnnDate(a.until)) : ''} • <strong>${state}</strong></div>
+            <div class="ann-row-meta">${ANN_LEVELS[a.level] || ANN_LEVELS.info} • Gửi tới: <strong>${escapeHtml(annAudLabel(a))}</strong> • ${escapeHtml(fmtAnnDate(a.createdAt))}${a.until ? ' • đến ' + escapeHtml(fmtAnnDate(a.until)) : ''} • <strong>${state}</strong></div>
           </div>
           <div class="ann-row-actions">
             <button type="button" class="btn btn-outline btn-sm" onclick="toggleAnnouncement('${escapeHtml(a.id)}')">${a.active === false ? 'Hiện' : 'Ẩn'}</button>
@@ -3331,13 +3440,17 @@ grant select, insert, update, delete on public.app_backups to anon;
       const g = id => (document.getElementById(id)?.value || '').trim();
       const title = g('ann-title'), body = g('ann-body'), level = g('ann-level') || 'info', until = g('ann-until');
       if (!title) { showSettingsFeedback('Thông báo cần có tiêu đề.', 'error'); return; }
+      const audience = { type: annAud.type, classes: [...annAud.classes], roles: [...annAud.roles], userIds: [...annAud.userIds] };
+      if (audience.type === 'class' && !audience.classes.length) { showSettingsFeedback('Hãy chọn ít nhất một lớp nhận thông báo.', 'error'); return; }
+      if (audience.type === 'role' && !audience.roles.length) { showSettingsFeedback('Hãy chọn ít nhất một chức vụ nhận thông báo.', 'error'); return; }
+      if (audience.type === 'users' && !audience.userIds.length) { showSettingsFeedback('Hãy chọn ít nhất một người nhận thông báo.', 'error'); return; }
       const list = getAnnouncements().slice();
       const now = new Date().toISOString();
       if (annEditingId) {
         const a = list.find(x => x.id === annEditingId);
-        if (a) Object.assign(a, { title, body, level, until, updatedAt: now });
+        if (a) Object.assign(a, { title, body, level, until, audience, updatedAt: now });
       } else {
-        list.push({ id: 'a-' + Date.now().toString(36), title, body, level, until, active: true, createdAt: now });
+        list.push({ id: 'a-' + Date.now().toString(36), title, body, level, until, audience, active: true, createdAt: now });
       }
       appState.settings.announcements = list;
       persistState(true);
@@ -3355,6 +3468,8 @@ grant select, insert, update, delete on public.app_backups to anon;
       document.getElementById('ann-body').value = a.body || '';
       document.getElementById('ann-level').value = a.level in ANN_LEVELS ? a.level : 'info';
       document.getElementById('ann-until').value = a.until || '';
+      annAud = annNormAud(a); annAud = { type: annAud.type, classes: [...annAud.classes], roles: [...annAud.roles], userIds: [...annAud.userIds] };
+      renderAnnAudience();
       document.getElementById('ann-save-btn').textContent = 'Lưu chỉnh sửa';
       document.getElementById('ann-cancel-btn').classList.remove('hidden');
       document.getElementById('ann-title').focus();
@@ -3363,6 +3478,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       annEditingId = null;
       ['ann-title', 'ann-body', 'ann-until'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; });
       const lv = document.getElementById('ann-level'); if (lv) lv.value = 'info';
+      annAud = { type: 'all', classes: [], roles: [], userIds: [] }; renderAnnAudience();
       const sb = document.getElementById('ann-save-btn'); if (sb) sb.textContent = 'Đăng thông báo';
       const cb = document.getElementById('ann-cancel-btn'); if (cb) cb.classList.add('hidden');
     }
@@ -3685,7 +3801,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (tab) tab.classList.toggle('hidden', k !== subtab);
         if (btn) btn.classList.toggle('active', k === subtab);
       });
-      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); }
+      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
@@ -5196,53 +5312,6 @@ grant select, insert, update, delete on public.app_backups to anon;
       return { text: ip + ',' + dec, done: dec.length === 1 };
     }
 
-    /* ---- Nhận xét tự động theo năng lực môn Ngữ văn (CT GDPT 2018: năng lực ngôn ngữ - đọc, viết, nói và nghe; năng lực văn học) ---- */
-    const GR_LV_NAME = { 5: 'Tốt (xuất sắc)', 4: 'Tốt', 3: 'Khá', 2: 'Đạt', 1: 'Chưa đạt' };
-    const GR_LV_TEXT = {
-      5: ['Năng lực ngôn ngữ rất vững: đọc hiểu văn bản sâu, viết mạch lạc và lập luận chặt chẽ, nói và nghe tự tin; năng lực văn học thể hiện ở cảm thụ tinh tế, có cách nhìn riêng.',
-          'Em hãy tiếp tục phát huy, mạnh dạn thử sức với các đề đọc - viết nâng cao và chia sẻ cách học với các bạn.'],
-      4: ['Năng lực ngôn ngữ khá vững vàng: đọc hiểu đúng nội dung và nghệ thuật chính, viết đủ ý, diễn đạt rõ ràng, tham gia nói và nghe tích cực; cảm thụ văn học tốt.',
-          'Em cần rèn thêm cách lập luận sâu và chọn dẫn chứng tiêu biểu để bài viết thêm sức thuyết phục.'],
-      3: ['Em nắm được nội dung chính khi đọc hiểu và viết được bài đủ ý; còn hạn chế ở việc phân tích tác dụng của biện pháp nghệ thuật, diễn đạt chưa thật linh hoạt và cảm thụ văn học chưa sâu.',
-          'Em nên đọc kĩ văn bản trước khi trả lời, luyện viết đoạn văn mỗi tuần và tích cực phát biểu để tự tin hơn khi nói và nghe.'],
-      2: ['Em đáp ứng được yêu cầu cơ bản về đọc hiểu và viết, nhưng còn lúng túng khi phân tích, bài viết có lúc thiếu ý hoặc sai lỗi diễn đạt, chính tả.',
-          'Em cần ôn lại kiến thức trọng tâm, lập dàn ý trước khi viết và đọc thêm văn bản để mở rộng vốn từ, nâng cao cảm thụ văn học.'],
-      1: ['Em còn gặp nhiều khó khăn trong đọc hiểu văn bản, xác định ý chính và viết thành bài hoàn chỉnh; kĩ năng nói và nghe chưa tự tin.',
-          'Em cần được hỗ trợ thêm: đọc lại bài, ghi chép đầy đủ, hoàn thành bài tập về nhà và trao đổi với thầy khi chưa hiểu bài.']
-    };
-    function grLevel(a) { return a >= 9 ? 5 : a >= 8 ? 4 : a >= 6.5 ? 3 : a >= 5 ? 2 : 1; }
-    function grAutoNote(r, yearAvg) {
-      const avg = grAvg(r);
-      if (avg === null) return '';
-      const lv = grLevel(avg);
-      const txv = [];
-      for (let i = 0; i < GR_TX_COUNT; i++) { const v = grNum(r.tx && r.tx[i]); if (v !== null) txv.push(v); }
-      const gk = grNum(r.gk), ck = grNum(r.ck);
-      let out = (grIsFull(r) ? 'Điểm trung bình học kỳ ' : 'Điểm trung bình tạm tính ') + grFmt(avg) + ', ở mức ' + GR_LV_NAME[lv] + '. ' + GR_LV_TEXT[lv][0] + ' ';
-      // Một nhận xét rút ra từ chính các cột điểm đã nhập
-      let ds = '';
-      if (gk !== null && ck !== null && Math.abs(ck - gk) >= 1) {
-        ds = ck > gk ? 'Điểm cuối kỳ cao hơn giữa kỳ, cho thấy em đang tiến bộ.' : 'Điểm cuối kỳ thấp hơn giữa kỳ, em cần xem lại những phần kiến thức còn hổng.';
-      } else if (txv.length && (gk !== null || ck !== null)) {
-        const ex = [gk, ck].filter(v => v !== null);
-        const exAvg = ex.reduce((a, b) => a + b, 0) / ex.length;
-        const txAvg = txv.reduce((a, b) => a + b, 0) / txv.length;
-        if (txAvg - exAvg >= 1) ds = 'Điểm kiểm tra định kì thấp hơn điểm thường xuyên, em cần rèn kĩ năng làm bài tổng hợp và quản lí thời gian.';
-        else if (exAvg - txAvg >= 1) ds = 'Điểm kiểm tra định kì cao hơn điểm thường xuyên, em cần duy trì việc học và phát biểu đều đặn ở lớp.';
-      } else if (txv.length >= 2 && txv[txv.length - 1] - txv[0] >= 1) {
-        ds = 'Các điểm thường xuyên tăng dần, em đang có tiến bộ.';
-      }
-      if (ds) out += ds + ' ';
-      out += GR_LV_TEXT[lv][1];
-      if (yearAvg !== null && yearAvg !== undefined) out += ' Điểm trung bình cả năm học: ' + grFmt(yearAvg) + ' (' + GR_LV_NAME[grLevel(yearAvg)] + ').';
-      return out.trim();
-    }
-    // Nhận xét thầy tự gõ thì ưu tiên; chưa gõ thì dùng nhận xét tự động
-    function grNoteFor(r, yearAvg) { return r.noteManual && r.note && r.note.trim() ? r.note : grAutoNote(r, yearAvg); }
-    function grBothYear(classId, sid) {
-      const a1 = grAvg(grGet(classId, sid, 'hk1')), a2 = grAvg(grGet(classId, sid, 'hk2'));
-      return a1 !== null && a2 !== null ? grYearAvg(a1, a2) : null;
-    }
     function grFmt(n) { return n === null || n === undefined ? '—' : n.toFixed(1).replace('.', ','); }
     function grShow(v) { return v === '' || v == null ? '—' : escapeHtml(String(v).replace('.', ',')); }
     function grTone(n) { return n === null ? '' : n >= 8 ? 'gr-good' : n < 5 ? 'gr-bad' : ''; }
@@ -5291,7 +5360,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         const inp = (f, val, label) => `<input class="form-input gr-in${val !== '' && val != null && grNum(val) === null ? ' gr-invalid' : ''}" inputmode="decimal" autocomplete="off" placeholder="–" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="${f}" value="${escapeHtml(val == null ? '' : String(val).replace('.', ','))}" oninput="grInput(this,event)" onchange="grCommit(this)" onkeydown="grKey(event,this)" aria-label="${label} - ${escapeHtml(st.fullName)}">`;
         const a1 = isH2 ? grAvg(grGet(cls.id, st.sid, 'hk1')) : null;
         const yr = isH2 ? grYearAvg(a1, avg) : null;
-        const noteTxt = grNoteFor(r, isH2 ? grBothYear(cls.id, st.sid) : null);
+        const noteTxt = r.note || '';
         return `<tr>
           <td>${i + 1}</td>
           <td class="gr-left gr-name">${escapeHtml(st.fullName)}</td>
@@ -5300,7 +5369,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           <td>${inp('ck', r.ck, 'Cuối kỳ')}</td>
           <td class="gr-avg ${grTone(avg)}" data-avg="${escapeHtml(st.sid)}">${grFmt(avg)}</td>
           ${isH2 ? `<td class="gr-avg ${grTone(a1)}" data-h1="${escapeHtml(st.sid)}">${grFmt(a1)}</td><td class="gr-avg ${grTone(yr)}" data-yr="${escapeHtml(st.sid)}">${grFmt(yr)}</td>` : ''}
-          <td class="gr-left"><textarea class="form-input gr-note" rows="3" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="note" data-note="${escapeHtml(st.sid)}" placeholder="Nhận xét tự động khi có điểm..." oninput="grInput(this,event)" onchange="grNoteChange(this)" aria-label="Nhận xét - ${escapeHtml(st.fullName)}">${escapeHtml(noteTxt)}</textarea><button type="button" class="gr-auto-btn" onclick="grNoteAuto('${escapeHtml(cls.id)}','${escapeHtml(st.sid)}')" title="Bỏ phần thầy đã sửa, dùng lại nhận xét tự động">↻ Nhận xét tự động</button></td>
+          <td class="gr-left"><textarea class="form-input gr-note" rows="3" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="note" placeholder="Nhận xét cho em..." oninput="grInput(this,event)" onchange="grFlush()" aria-label="Nhận xét - ${escapeHtml(st.fullName)}">${escapeHtml(noteTxt)}</textarea></td>
         </tr>`;
       }).join('');
 
@@ -5347,7 +5416,7 @@ grant select, insert, update, delete on public.app_backups to anon;
             <tbody>${rows}</tbody>
           </table>
         </div>
-        <p class="gr-formula">${grFormulaText()} Nhập nhanh: gõ <b>78</b> → 7,8; gõ <b>10</b> → 10; ô tự chuyển xuống học sinh kế tiếp (Enter / ↑ / ↓ để di chuyển). Nhận xét tự động theo năng lực Ngữ văn; thầy sửa tay thì giữ nguyên bản sửa. Dữ liệu tự lưu.</p>`
+        <p class="gr-formula">${grFormulaText()} Nhập nhanh: gõ <b>78</b> → 7,8; gõ <b>10</b> → 10; ô tự chuyển xuống học sinh kế tiếp (Enter / ↑ / ↓ để di chuyển). Nhận xét do thầy tự nhập. Dữ liệu tự lưu.</p>`
         : '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Lớp này chưa có học sinh.</div>'}`;
     }
 
@@ -5360,7 +5429,6 @@ grant select, insert, update, delete on public.app_backups to anon;
       let advance = false;
       if (f === 'note') {
         r.note = el.value;
-        r.noteManual = !!el.value.trim();
       } else {
         const norm = grNormalize(el.value);
         if (norm.text !== el.value) el.value = norm.text;
@@ -5408,23 +5476,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (prv) { prv.focus(); prv.select(); }
       } else grFocusNext(el);
     }
-    function grNoteChange(el) {
-      const cls = cmFind(el.dataset.cls), sid = el.dataset.sid;
-      if (!cls || !grCanEdit()) return;
-      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
-      const r = grRec(cls.id, sid, hk);
-      if (!r.noteManual) { r.note = ''; el.value = grNoteFor(r, hk === 'hk2' ? grBothYear(cls.id, sid) : null); }
-      grFlush();
-    }
-    function grNoteAuto(classId, sid) {
-      if (!grCanEdit()) return;
-      const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
-      const r = grRec(classId, sid, hk);
-      r.note = ''; r.noteManual = false;
-      grUpdateRow(classId, sid);
-      grFlush(); persistState();
-    }
-    // Cập nhật ô trung bình & nhận xét của một dòng ngay khi gõ (không vẽ lại bảng để giữ con trỏ)
+    // Cập nhật ô trung bình của một dòng ngay khi gõ (không vẽ lại bảng để giữ con trỏ)
     function grUpdateRow(classId, sid) {
       const root = document.getElementById('gr-root');
       if (!root) return;
@@ -5439,8 +5491,6 @@ grant select, insert, update, delete on public.app_backups to anon;
         set(q('h1'), a1);
         set(q('yr'), grYearAvg(a1, avg));
       }
-      const ta = q('note');
-      if (ta && !rec.noteManual) ta.value = grAutoNote(rec, hk === 'hk2' ? grBothYear(classId, sid) : null);
     }
 
     /* ---------- Giao diện của chính mình (Kiểm duyệt viên trở xuống) ---------- */
@@ -5472,7 +5522,6 @@ grant select, insert, update, delete on public.app_backups to anon;
         const avg = grAvg(r);
         const a1 = isH2 ? grAvg(grPick(rec, 'hk1')) : null;
         const yr = isH2 ? grYearAvg(a1, avg) : null;
-        const both = isH2 && a1 !== null && avg !== null ? yr : null;
         return `
           <div class="gr-own">
             <div class="gr-own-head">Năm học ${escapeHtml(schoolYear)} • Lớp ${escapeHtml(name)}</div>
@@ -5496,7 +5545,7 @@ grant select, insert, update, delete on public.app_backups to anon;
                 </tr></tbody>
               </table>
             </div>
-            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${(() => { const t = grNoteFor(r, both); return t ? escapeHtml(t) : 'Chưa có nhận xét.'; })()}</div>
+            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${(() => { const t = r.note && r.note.trim() ? r.note : ''; return t ? escapeHtml(t) : 'Chưa có nhận xét.'; })()}</div>
           </div>`;
       }).join('');
       return `${note}<div style="margin-bottom:14px;">${grSemTabs()}</div>${cards}<p class="gr-formula">${grFormulaText()}</p>`;
