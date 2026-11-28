@@ -3095,6 +3095,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         return;
       }
       currentUser = user;
+      grBuildMine();
       if (user.role === 'admin') setTimeout(checkCloudNewer, 1500);
       else markOwn(user.id);
       window.__adminTabChosen = false;
@@ -3149,6 +3150,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
+      grMine = null; grCloudSnap = null;
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
       skipPopupInSession = false;
       closeWelcomePopup();
@@ -5442,22 +5444,38 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     /* ---------- Giao diện của chính mình (Kiểm duyệt viên trở xuống) ---------- */
+    // Điểm của chính người đang đăng nhập: lấy từ bản trên Supabase (đã nạp lúc đăng nhập) hoặc từ dữ liệu trên máy nếu có
+    let grCloudSnap = null;   // { classes, grades } - chỉ nằm trong bộ nhớ, không lưu xuống máy học sinh
+    let grMine = null;        // [{ schoolYear, name, rec: { hk1, hk2 } }] - chỉ của người đang đăng nhập
+    function grBuildMine() {
+      if (!currentUser) { grMine = null; return; }
+      const hasSnap = grCloudSnap && Array.isArray(grCloudSnap.classes) && grCloudSnap.classes.length;
+      const classes = hasSnap ? grCloudSnap.classes : cmClasses();
+      const grades = hasSnap ? (grCloudSnap.grades || {}) : grStore();
+      const out = [];
+      classes.forEach(c => (c.students || []).forEach(st => {
+        if (st.userId && st.userId === currentUser.id) out.push({ schoolYear: c.schoolYear, name: c.name, rec: (grades[c.id] && grades[c.id][st.sid]) || {} });
+      }));
+      out.sort((x, y) => cmYearStart(y.schoolYear) - cmYearStart(x.schoolYear));
+      grMine = out;
+    }
+    function grPick(rec, hk) { return (rec && rec[hk]) || { tx: [], gk: '', ck: '', note: '' }; }
     function grOwnHTML() {
-      const mine = [];
-      cmClasses().forEach(c => c.students.forEach(s => { if (s.userId && currentUser && s.userId === currentUser.id) mine.push({ cls: c, st: s }); }));
-      mine.sort((a, b) => cmYearStart(b.cls.schoolYear) - cmYearStart(a.cls.schoolYear));
+      if (!grMine) grBuildMine();
+      const mine = grMine || [];
       const note = '<div class="alert-box alert-info" style="font-size:0.86rem;">Em chỉ xem được điểm và lời nhận xét của chính mình.</div>';
-      if (!mine.length) return note + '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Em chưa được xếp vào lớp nào nên chưa có kết quả học tập.</div>';
+      if (!mine.length) return note + '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Chưa có kết quả học tập của em. Nếu em đã được xếp lớp, hãy nhờ thầy kiểm tra tài khoản của em đã được gắn với tên em trong danh sách lớp chưa, rồi đăng nhập lại.</div>';
       const hk = grSemSel === 'hk2' ? 'hk2' : 'hk1';
       const isH2 = hk === 'hk2';
-      const cards = mine.map(({ cls, st }) => {
-        const r = grGet(cls.id, st.sid, hk);
+      const cards = mine.map(({ schoolYear, name, rec }) => {
+        const r = grPick(rec, hk);
         const avg = grAvg(r);
-        const a1 = isH2 ? grAvg(grGet(cls.id, st.sid, 'hk1')) : null;
+        const a1 = isH2 ? grAvg(grPick(rec, 'hk1')) : null;
         const yr = isH2 ? grYearAvg(a1, avg) : null;
+        const both = isH2 && a1 !== null && avg !== null ? yr : null;
         return `
           <div class="gr-own">
-            <div class="gr-own-head">Năm học ${escapeHtml(cls.schoolYear)} • Lớp ${escapeHtml(cls.name)}</div>
+            <div class="gr-own-head">Năm học ${escapeHtml(schoolYear)} • Lớp ${escapeHtml(name)}</div>
             <div class="table-wrap">
               <table class="gr-table" style="min-width:560px;">
                 <thead>
@@ -5478,7 +5496,7 @@ grant select, insert, update, delete on public.app_backups to anon;
                 </tr></tbody>
               </table>
             </div>
-            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${(() => { const t = grNoteFor(r, isH2 ? grBothYear(cls.id, st.sid) : null); return t ? escapeHtml(t) : 'Chưa có nhận xét.'; })()}</div>
+            <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${(() => { const t = grNoteFor(r, both); return t ? escapeHtml(t) : 'Chưa có nhận xét.'; })()}</div>
           </div>`;
       }).join('');
       return `${note}<div style="margin-bottom:14px;">${grSemTabs()}</div>${cards}<p class="gr-formula">${grFormulaText()}</p>`;
@@ -6012,13 +6030,14 @@ grant select, insert, update, delete on public.app_backups to anon;
           const rows = await res.json();
           if (rows.length && rows[0].data && rows[0].data.settings) {
             const row = rows[0];
+            grCloudSnap = { classes: Array.isArray(row.data.settings.classes) ? row.data.settings.classes : [], grades: (row.data.settings.grades && typeof row.data.settings.grades === 'object') ? row.data.settings.grades : {} };   // chỉ giữ trong bộ nhớ để rút điểm của chính người đăng nhập
             const isNew = !(appState.settings.supabase || {}).lastCloudAt || new Date(row.updated_at) > new Date(appState.settings.supabase.lastCloudAt);
             if (!onlyIfNewer || isNew) {
               const d = row.data;
               const keepSb = appState.settings.supabase || {};
               appState.settings = {
                 ...appState.settings,
-                ...(({ classes, ...rest }) => rest)(d.settings),
+                ...(({ classes, grades, ...rest }) => rest)(d.settings),
                 welcomePopup: { ...appState.settings.welcomePopup, ...(d.settings.welcomePopup || {}) },
                 featureFlags: { ...appState.settings.featureFlags, ...(d.settings.featureFlags || {}) },
                 supabase: { ...keepSb, lastCloudAt: row.updated_at }
@@ -6033,6 +6052,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (typeof applyFeatureVisibility === 'function') applyFeatureVisibility();
         if (typeof renderClassModulesUI === 'function') { try { renderClassModulesUI(); } catch (e) {} }
         try { renderHomeOverview(); renderAnnouncements(); renderHomePosts(); } catch (e) {}
+        try { if (currentUser) { grBuildMine(); const g = document.getElementById('gr-root'); if (g && !g.contains(document.activeElement)) renderGrades(); } } catch (e) {}
         if (myRank() >= 1 && typeof refreshAdminViews === 'function') { try { refreshAdminViews(); } catch (e) {} }
         if (showStatus) setLoginSyncStatus(r.ok ? 'Đã cập nhật dữ liệu lúc ' + new Date().toLocaleTimeString('vi-VN') + '.' : 'Đã tải cài đặt mới; hồ sơ chưa đồng bộ được (' + r.error + ').', !r.ok);
         return true;
