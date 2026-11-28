@@ -2109,6 +2109,9 @@
             <button type="button" id="subtab-features-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('features')">
               <span>Bật / tắt chức năng</span>
             </button>
+            <button type="button" id="subtab-kingdom-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('kingdom')">
+              <span>Chức vụ &amp; Huy chương</span>
+            </button>
             <button type="button" id="subtab-settings-btn" class="admin-menu-btn" onclick="switchAdminSubtab('settings')">
               <span>Cài đặt & Đồng bộ dữ liệu</span>
             </button>
@@ -2315,6 +2318,18 @@
                 <p>Khi tắt chức năng nào, chức năng đó sẽ được ẩn khỏi giao diện người dùng và ngăn truy cập trực tiếp.</p>
                 <div id="feature-flags-list" class="feature-toggle-grid"></div>
               </div>
+            </div>
+
+            <!-- SUBTAB: CHỨC VỤ & HUY CHƯƠNG (Quản trị viên / Trợ lý) -->
+            <div id="admin-subtab-kingdom" class="vintage-card section-panel hidden">
+              <div class="panel-header">
+                <div>
+                  <h2>Chức vụ &amp; Huy chương (Vương quốc Văn học)</h2>
+                  <p style="font-size:0.86rem; color:var(--ink-muted);">Đặt tên các chức vụ và số huy chương học sinh cần đạt để giữ chức vụ đó. Chức vụ chỉ dành cho học sinh trong lớp, tự cập nhật khi thầy nhập huy chương ở chuyên mục Vương quốc Văn học.</p>
+                </div>
+              </div>
+              <div id="kg-cfg-feedback" class="alert-box hidden"></div>
+              <div id="kg-cfg-root"></div>
             </div>
 
             <!-- SUBTAB 2: CÀI ĐẶT, SAO LƯU, XUẤT/NHẬP FILE & ĐỒNG BỘ SUPABASE -->
@@ -2740,7 +2755,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       {
         id: 'lit-kingdom',
         title: 'Vương quốc Văn học',
-        shortDesc: 'Điểm Vương quốc và cấp bậc của riêng em, cùng Triều đình – danh sách những người có chức vụ trong lớp.',
+        shortDesc: 'Huy chương và chức vụ của riêng em, cùng bảng các bạn đang giữ chức vụ trong lớp.',
         tag: 'KHÁM PHÁ VĂN CHƯƠNG',
         items: [
           { name: 'Vùng đất Văn học dân gian & Trung đại', detail: 'Khám phá ca dao, truyện truyền kỳ và vẻ đẹp chiều sâu truyền thống.' },
@@ -3808,8 +3823,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       if ((subtab === 'settings' || subtab === 'features') && (!currentUser || currentUser.role !== 'admin')) {
         subtab = 'accounts';
       }
+      if (subtab === 'kingdom' && myRank() < 2) subtab = 'users';
       if ((subtab === 'accounts' || subtab === 'users') && myRank() < 1) subtab = 'users';
-      const ids = ['accounts', 'users', 'features', 'settings'];
+      const ids = ['accounts', 'users', 'features', 'kingdom', 'settings'];
       ids.forEach(k => {
         const tab = document.getElementById('admin-subtab-' + k);
         const btn = document.getElementById('subtab-' + k + '-btn');
@@ -3818,6 +3834,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       });
       if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
+      else if (subtab === 'kingdom') { renderKgConfigEditor(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
     }
@@ -3834,6 +3851,9 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (currentUser && currentUser.role === 'admin') btnFeaturesSub.classList.remove('hidden');
         else btnFeaturesSub.classList.add('hidden');
       }
+
+      const btnKgSub = document.getElementById('subtab-kingdom-btn');
+      if (btnKgSub) btnKgSub.classList.toggle('hidden', myRank() < 2);
 
       const createBtn = document.getElementById('btn-open-create-user');
       if (createBtn) createBtn.classList.toggle('hidden', !canCreateAccounts());
@@ -5573,17 +5593,18 @@ grant select, insert, update, delete on public.app_backups to anon;
 
 
     /* ================= VƯƠNG QUỐC VĂN HỌC =================
-       Dữ liệu: appState.settings.kingdom[classId][sid] = { points, note }
-       Danh sách học sinh lấy trực tiếp từ Quản lý lớp học (appState.settings.classes) nên luôn tự đồng bộ:
-       thêm / xóa / chuyển lớp ở Quản lý lớp học thì Vương quốc đổi theo.
-       Học sinh chỉ thấy kết quả của chính mình và danh sách người có chức vụ (Triều đình). */
-    const KG_RANKS = [
-      { min: 0, name: 'Lữ khách' },
-      { min: 30, name: 'Học đồ' },
-      { min: 80, name: 'Thi sĩ' },
-      { min: 150, name: 'Văn sĩ' },
-      { min: 250, name: 'Hiệp sĩ Văn chương' },
-      { min: 400, name: 'Đại văn hào' }
+       Dữ liệu huy chương: appState.settings.kingdom[classId][sid] = { medals, note }
+       Danh sách chức vụ + số huy chương cần đạt: appState.settings.kingdomRanks = [{ id, name, medals }]
+         (Quản trị viên / Trợ lý chỉnh ở Quản lý chung → "Chức vụ & Huy chương").
+       Chức vụ chỉ dành cho học sinh trong lớp (không áp dụng cho nhóm quản lý) và tự tính theo số huy chương.
+       Danh sách học sinh lấy trực tiếp từ Quản lý lớp học nên luôn tự đồng bộ.
+       Học sinh chỉ thấy kết quả của chính mình và danh sách các bạn đang giữ chức vụ. */
+    const KG_DEFAULT_RANKS = [
+      { name: 'Học đồ', medals: 3 },
+      { name: 'Thi sĩ', medals: 8 },
+      { name: 'Văn sĩ', medals: 15 },
+      { name: 'Hiệp sĩ Văn chương', medals: 25 },
+      { name: 'Đại văn hào', medals: 40 }
     ];
     let kgYearSel = '', kgClassSel = '', kgSaveTimer = null;
     let kgMine = null;   // [{ schoolYear, name, rec }] - chỉ của người đang đăng nhập
@@ -5594,27 +5615,44 @@ grant select, insert, update, delete on public.app_backups to anon;
       return appState.settings.kingdom;
     }
     function kgCanEdit() { return myRank() >= 2; }
-    function kgGet(classId, sid) { const c = kgStore()[classId]; return (c && c[sid]) || { points: '', note: '' }; }
+    function kgGet(classId, sid) { const c = kgStore()[classId]; return (c && c[sid]) || { medals: '', note: '' }; }
     function kgRec(classId, sid) {
       const st = kgStore();
       if (!st[classId]) st[classId] = {};
-      if (!st[classId][sid]) st[classId][sid] = { points: '', note: '' };
+      if (!st[classId][sid]) st[classId][sid] = { medals: '', note: '' };
       return st[classId][sid];
     }
-    function kgPts(r) { const n = parseInt(r && r.points, 10); return isFinite(n) && n > 0 ? n : 0; }
-    function kgRankInfo(pts) {
-      let i = 0;
-      KG_RANKS.forEach((r, k) => { if (pts >= r.min) i = k; });
-      const cur = KG_RANKS[i], next = KG_RANKS[i + 1] || null;
-      const pct = next ? Math.min(100, Math.round((pts - cur.min) / (next.min - cur.min) * 100)) : 100;
+    function kgMedals(r) {
+      const n = parseInt(r && (r.medals !== undefined && r.medals !== '' ? r.medals : r.points), 10);
+      return isFinite(n) && n > 0 ? n : 0;
+    }
+    // Danh sách chức vụ đang áp dụng (đã sắp theo số huy chương tăng dần)
+    function kgRanks() {
+      const raw = Array.isArray(appState.settings.kingdomRanks) ? appState.settings.kingdomRanks : KG_DEFAULT_RANKS;
+      return raw.map(r => ({ name: String(r.name || '').trim(), medals: Math.max(1, parseInt(r.medals, 10) || 1) }))
+        .filter(r => r.name).sort((x, y) => x.medals - y.medals);
+    }
+    function kgRankInfo(m) {
+      const list = kgRanks();
+      let cur = null, next = null;
+      list.forEach(r => { if (m >= r.medals) cur = r; });
+      next = list.find(r => r.medals > m) || null;
+      const from = cur ? cur.medals : 0;
+      const pct = next ? Math.min(100, Math.round((m - from) / (next.medals - from) * 100)) : 100;
       return { cur, next, pct };
     }
+    function kgPosBadge(info) {
+      return `<span class="kg-rank">${info.cur ? escapeHtml(info.cur.name) : 'Chưa có chức vụ'}</span>`;
+    }
 
+    // Nguồn dữ liệu lớp + huy chương: bản trên Supabase (đã nạp lúc đăng nhập, chỉ nằm trong bộ nhớ) hoặc dữ liệu trên máy
+    function kgSource() {
+      const hasSnap = grCloudSnap && Array.isArray(grCloudSnap.classes) && grCloudSnap.classes.length;
+      return { classes: hasSnap ? grCloudSnap.classes : cmClasses(), data: hasSnap ? (grCloudSnap.kingdom || {}) : kgStore() };
+    }
     function kgBuildMine() {
       if (!currentUser) { kgMine = null; return; }
-      const hasSnap = grCloudSnap && Array.isArray(grCloudSnap.classes) && grCloudSnap.classes.length;
-      const classes = hasSnap ? grCloudSnap.classes : cmClasses();
-      const data = hasSnap ? (grCloudSnap.kingdom || {}) : kgStore();
+      const { classes, data } = kgSource();
       const out = [];
       classes.forEach(c => (c.students || []).forEach(st => {
         if (st.userId && st.userId === currentUser.id) out.push({ schoolYear: c.schoolYear, name: c.name, rec: (data[c.id] && data[c.id][st.sid]) || {} });
@@ -5623,27 +5661,40 @@ grant select, insert, update, delete on public.app_backups to anon;
       kgMine = out;
     }
 
-    // Triều đình: những người có chức vụ (Kiểm duyệt viên trở lên) - chỉ hiện tên, vai trò và chức vụ
-    function kgCourtHTML() {
-      const seen = new Set();
-      const list = [ADMIN_ACCOUNT, ...appState.users.filter(u => rankOf(u) >= 1 && (u.status || 'approved') === 'approved')]
-        .filter(u => { if (!u || seen.has(u.id)) return false; seen.add(u.id); return true; })
-        .sort((a, b) => rankOf(b) - rankOf(a) || String(a.fullName).localeCompare(String(b.fullName), 'vi'));
-      const cards = list.map(u => {
-        const role = normRole(u.role);
-        const pos = u.classPosition ? ' • ' + escapeHtml(u.classPosition) : '';
-        return `<div class="kg-member">${MEMBER_EMBLEM[role] || MEMBER_EMBLEM.student}
-          <div style="min-width:0;"><div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(u.fullName || u.username)}</div>
-          <div style="font-size:0.82rem; color:var(--ink-muted);">${escapeHtml(ROLE_LABEL[role])}${pos}</div></div></div>`;
+    // Bảng chức vụ: các bạn học sinh đang giữ chức vụ (năm học hiện tại, hoặc năm mới nhất có dữ liệu). Không hiện số huy chương.
+    function kgHoldersHTML() {
+      const { classes, data } = kgSource();
+      const years = [...new Set(classes.map(c => c.schoolYear))].sort((a, b) => cmYearStart(b) - cmYearStart(a));
+      const yr = years.includes(cmCurrentYear()) ? cmCurrentYear() : years[0];
+      const holders = [];
+      classes.filter(c => c.schoolYear === yr).forEach(c => (c.students || []).forEach(st => {
+        const info = kgRankInfo(kgMedals(data[c.id] && data[c.id][st.sid]));
+        if (info.cur) holders.push({ name: st.fullName, cls: c.name, pos: info.cur });
+      }));
+      const ranks = kgRanks().slice().reverse();
+      const blocks = ranks.map(rk => {
+        const list = holders.filter(h => h.pos.name === rk.name && h.pos.medals === rk.medals)
+          .sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+        if (!list.length) return '';
+        return `<div style="margin-bottom:12px;"><span class="kg-rank">${escapeHtml(rk.name)}</span>
+          <div class="kg-court" style="margin-top:8px;">${list.map(h => `<div class="kg-member"><div style="min-width:0;"><div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(h.name)}</div><div style="font-size:0.82rem; color:var(--ink-muted);">Lớp ${escapeHtml(h.cls)}</div></div></div>`).join('')}</div></div>`;
       }).join('');
-      return `<div class="kg-section-title">Triều đình – những người có chức vụ</div><div class="kg-court">${cards}</div>`;
+      return `<div class="kg-section-title">Bảng chức vụ – các bạn đang giữ chức vụ${yr ? ' (năm học ' + escapeHtml(yr) + ')' : ''}</div>${blocks || '<div style="color:var(--ink-muted); font-size:0.9rem;">Chưa có bạn nào đạt chức vụ.</div>'}`;
+    }
+    // Bảng các chức vụ và số huy chương cần đạt (ai cũng xem được)
+    function kgRanksTableHTML() {
+      const list = kgRanks();
+      if (!list.length) return '';
+      return `<div class="kg-section-title">Các chức vụ và số huy chương cần đạt</div>
+        <div class="table-wrap"><table class="gr-table" style="min-width:320px;"><thead><tr><th>Chức vụ</th><th>Huy chương cần đạt</th></tr></thead>
+        <tbody>${list.map(r => `<tr><td class="gr-left">${escapeHtml(r.name)}</td><td>${r.medals}</td></tr>`).join('')}</tbody></table></div>`;
     }
 
     function renderKingdom() {
       const root = document.getElementById('kg-root');
       if (!root) return;
       if (!currentUser) { root.innerHTML = ''; return; }
-      root.innerHTML = (kgCanEdit() ? kgStaffHTML() : kgOwnHTML()) + kgCourtHTML();
+      root.innerHTML = (kgCanEdit() ? kgStaffHTML() : kgOwnHTML()) + kgRanksTableHTML() + kgHoldersHTML();
     }
     function kgSetYear(v) { kgYearSel = v; kgClassSel = ''; renderKingdom(); }
     function kgSetClass(v) { kgClassSel = v; renderKingdom(); }
@@ -5652,19 +5703,19 @@ grant select, insert, update, delete on public.app_backups to anon;
     function kgOwnHTML() {
       if (!kgMine) kgBuildMine();
       const mine = kgMine || [];
-      const note = '<div class="alert-box alert-info" style="font-size:0.86rem;">Em chỉ xem được kết quả Vương quốc của chính mình và danh sách những người có chức vụ.</div>';
+      const note = '<div class="alert-box alert-info" style="font-size:0.86rem;">Em chỉ xem được huy chương của chính mình và danh sách các bạn đang giữ chức vụ.</div>';
       if (!mine.length) return note + '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Chưa có kết quả Vương quốc của em. Nếu em đã được xếp lớp, hãy nhờ thầy kiểm tra tài khoản của em.</div>';
       const cards = mine.map(({ schoolYear, name, rec }) => {
-        const pts = kgPts(rec), info = kgRankInfo(pts);
-        const nextTxt = info.next ? `Còn <b>${info.next.min - pts}</b> điểm nữa để lên <b>${escapeHtml(info.next.name)}</b>.` : 'Em đã đạt cấp bậc cao nhất của Vương quốc!';
+        const m = kgMedals(rec), info = kgRankInfo(m);
+        const nextTxt = info.next ? `Còn <b>${info.next.medals - m}</b> huy chương nữa để đạt chức vụ <b>${escapeHtml(info.next.name)}</b>.` : (info.cur ? 'Em đã đạt chức vụ cao nhất của Vương quốc!' : '');
         const msg = rec && rec.note && rec.note.trim() ? escapeHtml(rec.note) : 'Chưa có lời nhắn.';
         return `<div class="kg-card">
           <div class="gr-own-head">Năm học ${escapeHtml(schoolYear)} • Lớp ${escapeHtml(name)}</div>
           <div style="display:flex; gap:16px; align-items:center; flex-wrap:wrap;">
-            <div><div class="kg-points">${pts}</div><div style="font-size:0.8rem; color:var(--ink-muted);">điểm Vương quốc</div></div>
-            <span class="kg-rank">${escapeHtml(info.cur.name)}</span>
+            <div><div class="kg-points">${m}</div><div style="font-size:0.8rem; color:var(--ink-muted);">huy chương</div></div>
+            ${kgPosBadge(info)}
           </div>
-          <div class="kg-bar"><i style="width:${info.pct}%"></i></div>
+          ${info.next ? `<div class="kg-bar"><i style="width:${info.pct}%"></i></div>` : ''}
           <div style="font-size:0.86rem; color:var(--ink-muted);">${nextTxt}</div>
           <div class="gr-comment"><b>LỜI NHẮN CỦA THẦY</b>${msg}</div>
         </div>`;
@@ -5672,7 +5723,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       return note + cards;
     }
 
-    /* ---------- Quản trị viên / Trợ lý: nhập điểm cho cả lớp (danh sách tự lấy từ Quản lý lớp học) ---------- */
+    /* ---------- Quản trị viên / Trợ lý: nhập huy chương cho cả lớp (danh sách tự lấy từ Quản lý lớp học) ---------- */
     function kgStaffHTML() {
       const classes = cmClasses();
       if (!classes.length) return '<div class="alert-box alert-info">Chưa có lớp nào. Hãy tạo lớp ở mục <strong>Quản lý lớp học</strong>; danh sách học sinh sẽ tự xuất hiện ở đây.</div>';
@@ -5681,19 +5732,21 @@ grant select, insert, update, delete on public.app_backups to anon;
       const cs = classes.filter(c => c.schoolYear === kgYearSel).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
       if (!cs.some(c => c.id === kgClassSel)) kgClassSel = cs[0].id;
       const cls = cs.find(c => c.id === kgClassSel);
-      const total = cls.students.reduce((a, st) => a + kgPts(kgGet(cls.id, st.sid)), 0);
+      const total = cls.students.reduce((a, st) => a + kgMedals(kgGet(cls.id, st.sid)), 0);
+      const holders = cls.students.filter(st => kgRankInfo(kgMedals(kgGet(cls.id, st.sid))).cur).length;
       const rows = cls.students.map((st, i) => {
-        const r = kgGet(cls.id, st.sid), pts = kgPts(r), info = kgRankInfo(pts);
+        const r = kgGet(cls.id, st.sid), m = kgMedals(r), info = kgRankInfo(m);
+        const val = r.medals !== '' && r.medals != null ? r.medals : (r.points !== undefined && r.points !== '' ? r.points : '');
         return `<tr>
           <td>${i + 1}</td>
           <td class="gr-left gr-name">${escapeHtml(st.fullName)}</td>
-          <td><input class="form-input kg-in" type="number" min="0" max="99999" step="1" inputmode="numeric" placeholder="0" value="${r.points === '' || r.points == null ? '' : escapeHtml(String(r.points))}" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="points" oninput="kgInput(this)" onchange="kgFlush()" aria-label="Điểm Vương quốc của ${escapeHtml(st.fullName)}" /></td>
-          <td data-rank="${escapeHtml(st.sid)}"><span class="kg-rank">${escapeHtml(info.cur.name)}</span></td>
+          <td><input class="form-input kg-in" type="number" min="0" max="9999" step="1" inputmode="numeric" placeholder="0" value="${escapeHtml(String(val))}" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="medals" oninput="kgInput(this)" onchange="kgFlush()" aria-label="Huy chương của ${escapeHtml(st.fullName)}" /></td>
+          <td data-rank="${escapeHtml(st.sid)}">${kgPosBadge(info)}</td>
           <td class="gr-left"><textarea class="form-input gr-note" rows="2" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="note" placeholder="Lời nhắn cho em..." oninput="kgInput(this)" onchange="kgFlush()">${escapeHtml(r.note || '')}</textarea></td>
         </tr>`;
       }).join('');
       return `
-        <div class="alert-box alert-info" style="font-size:0.86rem;">Danh sách học sinh được <b>đồng bộ tự động</b> từ mục Quản lý lớp học. Điểm tự lưu khi nhập; học sinh chỉ thấy điểm của chính mình.</div>
+        <div class="alert-box alert-info" style="font-size:0.86rem;">Danh sách học sinh được <b>đồng bộ tự động</b> từ mục Quản lý lớp học. Huy chương tự lưu khi nhập; chức vụ tự tính theo bảng chức vụ (chỉnh ở Quản lý chung → <b>Chức vụ &amp; Huy chương</b>). Học sinh chỉ thấy huy chương của chính mình.</div>
         <div class="gr-filters">
           <div class="gr-fgroup"><label for="kg-year" class="form-label">Năm học</label>
             <select id="kg-year" class="form-select" onchange="kgSetYear(this.value)">${years.map(y => `<option value="${escapeHtml(y)}" ${y === kgYearSel ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}</select></div>
@@ -5702,23 +5755,24 @@ grant select, insert, update, delete on public.app_backups to anon;
         </div>
         <div class="stats-row" style="margin-bottom:14px;">
           <div class="stat-box"><div class="stat-label">Học sinh</div><div class="stat-val">${cls.students.length}</div></div>
-          <div class="stat-box"><div class="stat-label">Tổng điểm lớp</div><div class="stat-val">${total}</div></div>
+          <div class="stat-box"><div class="stat-label">Tổng huy chương</div><div class="stat-val">${total}</div></div>
+          <div class="stat-box"><div class="stat-label">Đang giữ chức vụ</div><div class="stat-val">${holders}</div></div>
         </div>
         ${cls.students.length ? `<div class="table-wrap"><table class="gr-table" style="min-width:560px;">
-          <thead><tr><th>#</th><th>Họ và tên</th><th>Điểm</th><th>Cấp bậc</th><th>Lời nhắn</th></tr></thead>
-          <tbody>${rows}</tbody></table></div>
-          <p class="gr-formula">Cấp bậc tự tính theo điểm: ${KG_RANKS.map(r => `${escapeHtml(r.name)} (từ ${r.min})`).join(' • ')}.</p>`
+          <thead><tr><th>#</th><th>Họ và tên</th><th>Huy chương</th><th>Chức vụ</th><th>Lời nhắn</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`
         : '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Lớp này chưa có học sinh.</div>'}`;
     }
     function kgInput(el) {
       const cls = el.dataset.cls, sid = el.dataset.sid, f = el.dataset.f;
       if (!cls || !sid) return;
       const r = kgRec(cls, sid);
-      if (f === 'points') {
+      if (f === 'medals') {
         const n = parseInt(el.value, 10);
-        r.points = isFinite(n) && n >= 0 ? Math.min(n, 99999) : '';
+        r.medals = isFinite(n) && n >= 0 ? Math.min(n, 9999) : '';
+        delete r.points;
         const cell = document.querySelector('#kg-root [data-rank="' + sid + '"]');
-        if (cell) cell.innerHTML = '<span class="kg-rank">' + escapeHtml(kgRankInfo(kgPts(r)).cur.name) + '</span>';
+        if (cell) cell.innerHTML = kgPosBadge(kgRankInfo(kgMedals(r)));
       } else if (f === 'note') {
         r.note = el.value;
       }
@@ -5726,6 +5780,70 @@ grant select, insert, update, delete on public.app_backups to anon;
       kgSaveTimer = setTimeout(() => { kgSaveTimer = null; persistState(); }, 600);
     }
     function kgFlush() { if (kgSaveTimer) { clearTimeout(kgSaveTimer); kgSaveTimer = null; persistState(); } }
+
+    /* ---------- Cài đặt riêng: danh sách chức vụ & số huy chương cần đạt (Quản trị viên / Trợ lý) ---------- */
+    function kgCfgList() {
+      if (!Array.isArray(appState.settings.kingdomRanks)) {
+        appState.settings.kingdomRanks = KG_DEFAULT_RANKS.map((r, i) => ({ id: 'kr-' + (i + 1), name: r.name, medals: r.medals }));
+      }
+      appState.settings.kingdomRanks.forEach((r, i) => { if (!r.id) r.id = 'kr-' + Date.now() + '-' + i; });
+      return appState.settings.kingdomRanks;
+    }
+    function kgCfgFeedback(msg, type) {
+      const el = document.getElementById('kg-cfg-feedback'); if (!el) return;
+      el.className = 'alert-box ' + (type === 'error' ? 'alert-error' : 'alert-success');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+    function renderKgConfigEditor() {
+      const root = document.getElementById('kg-cfg-root'); if (!root) return;
+      if (myRank() < 2) { root.innerHTML = ''; return; }
+      const list = kgCfgList().slice().sort((a, b) => (parseInt(a.medals, 10) || 0) - (parseInt(b.medals, 10) || 0));
+      root.innerHTML = `
+        <div class="table-wrap"><table class="gr-table" style="min-width:420px;">
+          <thead><tr><th>Tên chức vụ</th><th>Huy chương cần đạt</th><th></th></tr></thead>
+          <tbody>${list.map(r => `<tr>
+            <td class="gr-left"><input class="form-input" type="text" maxlength="40" value="${escapeHtml(r.name)}" onchange="kgCfgSet('${escapeHtml(r.id)}','name',this.value)" aria-label="Tên chức vụ" /></td>
+            <td><input class="form-input kg-in" type="number" min="1" max="9999" step="1" value="${escapeHtml(String(r.medals))}" onchange="kgCfgSet('${escapeHtml(r.id)}','medals',this.value)" aria-label="Số huy chương cần đạt" /></td>
+            <td><button type="button" class="btn btn-outline btn-sm" onclick="kgCfgDel('${escapeHtml(r.id)}')">Xóa</button></td>
+          </tr>`).join('') || '<tr><td colspan="3" style="color:var(--ink-muted);">Chưa có chức vụ nào.</td></tr>'}</tbody>
+        </table></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="kgCfgAdd()">+ Thêm chức vụ</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="kgCfgReset()">Khôi phục mặc định</button>
+        </div>`;
+    }
+    function kgCfgSet(id, field, value) {
+      const r = kgCfgList().find(x => x.id === id); if (!r) return;
+      if (field === 'name') {
+        const v = String(value).trim();
+        if (!v) { kgCfgFeedback('Tên chức vụ không được để trống.', 'error'); renderKgConfigEditor(); return; }
+        r.name = v;
+      } else {
+        const n = parseInt(value, 10);
+        if (!isFinite(n) || n < 1) { kgCfgFeedback('Số huy chương phải là số nguyên từ 1 trở lên.', 'error'); renderKgConfigEditor(); return; }
+        r.medals = Math.min(n, 9999);
+      }
+      persistState(true); renderKgConfigEditor(); kgCfgFeedback('Đã lưu danh sách chức vụ.');
+      if (document.getElementById('kg-root')) renderKingdom();
+    }
+    function kgCfgAdd() {
+      const list = kgCfgList();
+      const max = list.reduce((a, r) => Math.max(a, parseInt(r.medals, 10) || 0), 0);
+      list.push({ id: 'kr-' + Date.now(), name: 'Chức vụ mới', medals: max + 5 });
+      persistState(true); renderKgConfigEditor(); kgCfgFeedback('Đã thêm chức vụ mới, hãy đổi tên và số huy chương.');
+    }
+    function kgCfgDel(id) {
+      const r = kgCfgList().find(x => x.id === id); if (!r) return;
+      if (!confirm('Xóa chức vụ "' + r.name + '"? Học sinh đang giữ chức vụ này sẽ tự chuyển về chức vụ thấp hơn theo số huy chương.')) return;
+      appState.settings.kingdomRanks = kgCfgList().filter(x => x.id !== id);
+      persistState(true); renderKgConfigEditor(); kgCfgFeedback('Đã xóa chức vụ.');
+    }
+    function kgCfgReset() {
+      if (!confirm('Khôi phục danh sách chức vụ về mặc định?')) return;
+      delete appState.settings.kingdomRanks;
+      kgCfgList(); persistState(true); renderKgConfigEditor(); kgCfgFeedback('Đã khôi phục mặc định.');
+    }
 
     /* ================= SETTINGS, BACKUP, EXPORT & IMPORT ================= */
     function syncNote() {
