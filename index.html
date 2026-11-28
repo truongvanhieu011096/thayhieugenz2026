@@ -1417,6 +1417,11 @@
     .bl-chip { border: 1px solid var(--border-blue); background: #fff; color: var(--blue-deep); font-family: inherit; font-size: 0.84rem; font-weight: 600; padding: 5px 13px; border-radius: 999px; cursor: pointer; }
     .bl-chip:hover { background: var(--blue-pale); }
     .bl-chip.on { background: var(--blue-primary); border-color: var(--blue-primary); color: #fff; }
+    .bl-body .bl-h { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 800; line-height: 1.4; color: var(--blue-deep); margin: 14px 0 4px; white-space: pre-wrap; }
+    .bl-body .bl-q { border-left: 4px solid var(--gold-vintage); background: #FFF9EC; padding: 8px 16px; margin: 8px 0; font-style: italic; border-radius: 0 8px 8px 0; white-space: pre-wrap; }
+    .bl-toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 6px; }
+    .bl-toolbar .btn { min-width: 38px; }
+    .bl-preview { border: 1px dashed var(--border-blue); border-radius: 10px; padding: 14px 16px; background: #fff; min-height: 120px; }
     .bl-inline { display: block; max-width: 100%; max-height: 560px; height: auto; margin: 14px auto; object-fit: contain; background: #F3F0E8; border-radius: 10px; border: 1px solid var(--border-vintage); cursor: zoom-in; }
     .bl-inline.full { max-height: none; cursor: zoom-out; }
     .bl-inline-ph { margin: 14px 0; padding: 22px; text-align: center; color: var(--ink-muted); font-size: 0.86rem; background: #F3F0E8; border-radius: 10px; }
@@ -9187,7 +9192,26 @@ grant select, insert, update, delete on public.app_backups to anon;
     function blAttr(u) { return String(u).replace(/&/g, '&amp;'); }
     // Ảnh chèn giữa bài: viết [[ảnh 1]], [[ảnh 2]]… trên một dòng; số là thứ tự ảnh trong danh sách ảnh của bài
     const BL_TOKEN_SRC = '\\[\\[(?:ảnh|anh)\\s*(\\d+)\\]\\]';
-    function blPlain(body) { return String(body || '').replace(new RegExp(BL_TOKEN_SRC, 'gi'), ' '); }
+    function blPlain(body) { return String(body || '').replace(new RegExp(BL_TOKEN_SRC, 'gi'), ' ').replace(/^(##\s+|>\s?)/gm, '').replace(/\*+|__/g, ''); }
+    // Định dạng chữ trong bài (lưu dạng văn bản thuần, hiển thị an toàn vì luôn escape HTML trước):
+    //   **đậm**   *nghiêng*   __gạch chân__   dòng bắt đầu bằng "## " = tiêu đề   dòng bắt đầu bằng "> " = trích dẫn
+    function blInline(esc) {
+      return esc
+        .replace(/\*\*([^\s*](?:[^*\n]*?[^\s*])?)\*\*/g, '<strong>$1</strong>')
+        .replace(/__([^\s_](?:[^_\n]*?[^\s_])?)__/g, '<u>$1</u>')
+        .replace(/\*([^\s*](?:[^*\n]*?[^\s*])?)\*/g, '<em>$1</em>');
+    }
+    function blRichText(t) {
+      const lines = String(t).split('\n');
+      const kind = ln => /^##\s+\S/.test(ln) ? 'h' : /^>(\s|$)/.test(ln) ? 'q' : '';
+      return lines.map((ln, i) => {
+        const k = kind(ln);
+        if (k === 'h') return '<div class="bl-h">' + blInline(escapeHtml(ln.replace(/^##\s+/, ''))) + '</div>';
+        if (k === 'q') return '<div class="bl-q">' + (blInline(escapeHtml(ln.replace(/^>\s?/, ''))) || '&nbsp;') + '</div>';
+        const next = i < lines.length - 1 ? kind(lines[i + 1]) : '';
+        return blInline(escapeHtml(ln)) + (i < lines.length - 1 && !next ? '\n' : '');
+      }).join('');
+    }
     function blBodyParts(p, all) {
       const body = String(p.body || ''), re = new RegExp(BL_TOKEN_SRC, 'gi'), parts = [], used = new Set();
       let last = 0, m;
@@ -9199,7 +9223,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           let t = x.t;
           if (k > 0 && t.startsWith('\n')) t = t.slice(1);
           if (k < parts.length - 1 && t.endsWith('\n')) t = t.slice(0, -1);
-          html += escapeHtml(t);
+          html += blRichText(t);
         } else {
           const idx = x.n - 1;
           if (!all) { used.add(idx); html += '<div class="bl-inline-ph">Đang tải ảnh...</div>'; }
@@ -9642,6 +9666,43 @@ grant select, insert, update, delete on public.app_backups to anon;
         img.src = dataUrl;
       });
     }
+    function blTogglePreview() {
+      const d = blDraft; if (!d) return;
+      const ta = document.getElementById('bl-body'); if (ta) d.body = ta.value;
+      d.preview = !d.preview; blRender();
+    }
+    function blKey(e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = String(e.key).toLowerCase();
+      if (k === 'b' || k === 'i' || k === 'u') { e.preventDefault(); blFormat(k); }
+    }
+    // Áp định dạng cho đoạn đang bôi đen trong ô soạn bài (bấm lần nữa để bỏ định dạng)
+    function blFormat(kind) {
+      const d = blDraft, ta = document.getElementById('bl-body'); if (!d || !ta) return;
+      const v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+      let nv, ns, ne;
+      const mk = { b: ['**', 'chữ đậm'], i: ['*', 'chữ nghiêng'], u: ['__', 'chữ gạch chân'] }[kind];
+      if (mk) {
+        const m = mk[0], n = m.length;
+        if (e > s && v.slice(s - n, s) === m && v.slice(e, e + n) === m && !(kind === 'i' && (v[s - 2] === '*' || v[e + 1] === '*'))) {
+          nv = v.slice(0, s - n) + v.slice(s, e) + v.slice(e + n); ns = s - n; ne = e - n;
+        } else {
+          const sel = v.slice(s, e) || mk[1];
+          nv = v.slice(0, s) + m + sel + m + v.slice(e); ns = s + n; ne = ns + sel.length;
+        }
+      } else {
+        const pre = kind === 'h' ? '## ' : '> ';
+        const ls = v.lastIndexOf('\n', s - 1) + 1; let le = v.indexOf('\n', e); if (le < 0) le = v.length;
+        const lines = v.slice(ls, le).split('\n');
+        const has = l => kind === 'h' ? /^##\s/.test(l) : /^>(\s|$)/.test(l);
+        const strip = l => l.replace(/^##\s+/, '').replace(/^>\s?/, '');
+        const all = lines.every(has);
+        const out = lines.map(l => all ? strip(l) : pre + strip(l)).join('\n');
+        nv = v.slice(0, ls) + out + v.slice(le); ns = ls; ne = ls + out.length;
+      }
+      d.body = nv; ta.value = nv; blCur = ne;
+      ta.focus(); ta.setSelectionRange(ns, ne);
+    }
     const BL_MAX_LINK = 12;
     let blCur = null;   // vị trí con trỏ trong ô nội dung (để chèn ảnh đúng chỗ)
     function blUploadCount() { return blDraft ? blDraft.images.filter(u => !blIsLink(u)).length : 0; }
@@ -9687,7 +9748,20 @@ grant select, insert, update, delete on public.app_backups to anon;
         <div class="alert-box alert-info" style="font-size:0.86rem;">${d.editId ? 'Chỉnh sửa này giữ nguyên tác giả, ngày đăng và trạng thái hiển thị của bài.' : staff ? 'Bài của Kiểm duyệt viên trở lên được hiển thị ngay.' : 'Sau khi gửi, bài của em sẽ chờ thầy cô duyệt. Chỉ khi được bật hiển thị thì cả lớp mới thấy và thả tim, cổ vũ cho em.'}</div>
         <div class="form-group"><label class="form-label">Tiêu đề</label><input class="form-input" type="text" maxlength="150" value="${escapeHtml(d.title)}" oninput="blDraft.title = this.value"></div>
         ${blCats().length ? `<div class="form-group"><label class="form-label">Thể loại <span style="font-weight:400; color:var(--ink-muted);">(không bắt buộc)</span></label><select class="form-input" onchange="blDraft.cat = this.value"><option value="">Chưa phân loại</option>${blCats().map(c => `<option value="${escapeHtml(c.id)}" ${d.cat === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>` : ''}
-        <div class="form-group"><label class="form-label">Nội dung bài viết</label><textarea id="bl-body" class="form-input" rows="14" placeholder="Em viết bài ở đây..." oninput="blDraft.body = this.value" onblur="blCur = this.selectionStart" onkeyup="blCur = this.selectionStart" onclick="blCur = this.selectionStart">${escapeHtml(d.body)}</textarea></div>
+        <div class="form-group"><label class="form-label">Nội dung bài viết</label>
+          <div class="bl-toolbar">
+            ${d.preview ? '' : `<button type="button" class="btn btn-outline btn-sm" title="Chữ đậm (Ctrl+B)" onmousedown="event.preventDefault()" onclick="blFormat('b')"><b>B</b></button>
+            <button type="button" class="btn btn-outline btn-sm" title="Chữ nghiêng (Ctrl+I)" onmousedown="event.preventDefault()" onclick="blFormat('i')"><i>I</i></button>
+            <button type="button" class="btn btn-outline btn-sm" title="Gạch chân (Ctrl+U)" onmousedown="event.preventDefault()" onclick="blFormat('u')"><u>U</u></button>
+            <button type="button" class="btn btn-outline btn-sm" title="Biến dòng thành tiêu đề" onmousedown="event.preventDefault()" onclick="blFormat('h')">Tiêu đề</button>
+            <button type="button" class="btn btn-outline btn-sm" title="Biến dòng thành trích dẫn" onmousedown="event.preventDefault()" onclick="blFormat('q')">❝ Trích dẫn</button>`}
+            <button type="button" class="btn btn-secondary btn-sm" style="margin-left:auto;" onclick="blTogglePreview()">${d.preview ? '✎ Quay lại soạn' : '👁 Xem trước'}</button>
+          </div>
+          ${d.preview
+            ? `<div class="bl-preview"><div class="bl-body">${blBodyParts({ body: d.body }, d.images).html || '<span style="color:var(--ink-muted);">Chưa có nội dung.</span>'}</div></div>`
+            : `<textarea id="bl-body" class="form-input" rows="14" placeholder="Em viết bài ở đây..." oninput="blDraft.body = this.value" onkeydown="blKey(event)" onblur="blCur = this.selectionStart" onkeyup="blCur = this.selectionStart" onclick="blCur = this.selectionStart">${escapeHtml(d.body)}</textarea>
+          <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">Bôi đen chữ rồi bấm nút định dạng, hoặc gõ: <code>**đậm**</code> · <code>*nghiêng*</code> · <code>__gạch chân__</code> · dòng bắt đầu bằng <code>## </code> là tiêu đề · dòng bắt đầu bằng <code>&gt; </code> là trích dẫn.</div>`}
+        </div>
         <div class="form-group"><label class="form-label">Hình ảnh</label>
           <div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:8px;">Tải ảnh lên (tối đa ${BL_MAX_IMG} ảnh, tự động thu nhỏ) hoặc dán <b>liên kết ảnh bên ngoài</b> (https, tối đa ${BL_MAX_LINK} ảnh; ảnh liên kết gần như không tốn dung lượng sao lưu). Đặt con trỏ trong bài rồi bấm <b>"Chèn vào bài"</b> để ảnh nằm đúng chỗ đó. Ảnh chưa chèn sẽ hiện ở cuối bài; ảnh đầu tiên chưa chèn là ảnh bìa.</div>
           ${d.images.length ? `<div class="bl-imgs">${d.images.map((u, i) => `<div class="bl-img-slot"><div class="bl-img-wrap"><img src="${blAttr(u)}" alt="Ảnh đính kèm"><button type="button" class="btn btn-outline btn-sm" style="position:absolute; top:4px; right:4px; background:#fff;" onclick="blRemoveImg(${i})" aria-label="Bỏ ảnh">✕</button></div><div class="bl-img-actions"><b>Ảnh ${i + 1}</b>${blIsLink(u) ? '<span class="as-chip ok">liên kết</span>' : ''}<button type="button" class="btn btn-secondary btn-sm" onclick="blInsertImg(${i})">Chèn vào bài</button></div></div>`).join('')}</div>` : ''}
