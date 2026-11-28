@@ -1502,14 +1502,26 @@
     .cm-extra > summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); padding: 6px 2px; }
 
     /* ===== Kết quả học tập ===== */
-    .gr-table { min-width: 900px; }
+    .gr-table { min-width: 1000px; }
     .gr-table th, .gr-table td { padding: 8px 8px; text-align: center; }
     .gr-table th.gr-left, .gr-table td.gr-left { text-align: left; }
     .gr-table td.gr-name { position: sticky; left: 0; background: #FFFDF9; z-index: 1; min-width: 170px; font-weight: 600; color: var(--blue-deep); }
     .gr-table th.gr-name { position: sticky; left: 0; z-index: 2; min-width: 170px; }
-    .form-input.gr-in { width: 60px; padding: 6px 4px; text-align: center; }
+    .gr-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px; margin-bottom: 16px; }
+    .gr-fgroup { display: flex; align-items: center; gap: 8px; }
+    .gr-fgroup .form-label { margin: 0; white-space: nowrap; }
+    .gr-fgroup .form-select { width: auto; min-width: 120px; max-width: 170px; }
+    .gr-table td { padding: 10px 8px; }
+    .gr-table tbody tr:nth-child(even) td { background: #F6FAFE; }
+    .gr-table tbody tr:nth-child(even) td.gr-name { background: #F6FAFE; }
+    .form-input.gr-in { width: 72px; height: 42px; padding: 4px 6px; text-align: center; font-size: 1.12rem; font-weight: 700; color: var(--ink-dark); background: #fff; border: 2px solid var(--border-blue); border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(24,54,84,.12); }
+    .form-input.gr-in::placeholder { color: #9DB5CC; font-weight: 400; }
+    .form-input.gr-in:hover { border-color: var(--blue-mid); }
+    .form-input.gr-in:focus { border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(69,146,207,.30); outline: none; }
     .form-input.gr-in.gr-invalid { border-color: var(--danger-text); background: var(--danger-bg); }
-    .form-input.gr-note { width: 100%; min-width: 230px; resize: vertical; font-size: 0.86rem; }
+    .form-input.gr-note { width: 100%; min-width: 250px; resize: vertical; font-size: 0.95rem; background: #fff; border: 2px solid var(--border-blue); border-radius: var(--radius-sm); box-shadow: inset 0 1px 3px rgba(24,54,84,.12); }
+    .form-input.gr-note:focus { border-color: var(--blue-primary); box-shadow: 0 0 0 3px rgba(69,146,207,.30); outline: none; }
+    .gr-avg { font-size: 1.08rem; }
     .gr-avg { font-weight: 700; color: var(--blue-deep); }
     .gr-good { color: var(--success-text) !important; }
     .gr-bad { color: var(--danger-text) !important; }
@@ -5203,7 +5215,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const rows = cls.students.map((st, i) => {
         const r = grGet(cls.id, st.sid, hk);
         const avg = avgs[i];
-        const inp = (f, val, label) => `<input class="form-input gr-in${val !== '' && val != null && grNum(val) === null ? ' gr-invalid' : ''}" inputmode="decimal" autocomplete="off" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="${f}" value="${escapeHtml(val == null ? '' : String(val).replace('.', ','))}" oninput="grInput(this)" onchange="grFlush()" aria-label="${label} - ${escapeHtml(st.fullName)}">`;
+        const inp = (f, val, label) => `<input class="form-input gr-in${val !== '' && val != null && grNum(val) === null ? ' gr-invalid' : ''}" inputmode="decimal" autocomplete="off" placeholder="–" data-cls="${escapeHtml(cls.id)}" data-sid="${escapeHtml(st.sid)}" data-f="${f}" value="${escapeHtml(val == null ? '' : String(val).replace('.', ','))}" oninput="grInput(this)" onchange="grFlush()" aria-label="${label} - ${escapeHtml(st.fullName)}">`;
         const a1 = isH2 ? grAvg(grGet(cls.id, st.sid, 'hk1')) : null;
         const yr = isH2 ? grYearAvg(a1, avg) : null;
         return `<tr>
@@ -5219,18 +5231,23 @@ grant select, insert, update, delete on public.app_backups to anon;
       }).join('');
 
       return `
-        <div class="toolbar-row">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label for="gr-year" class="form-label" style="margin:0;">Năm học</label>
-            <select id="gr-year" class="form-select" style="max-width:160px;" onchange="grSetYear(this.value)">
+        <div class="gr-filters">
+          <div class="gr-fgroup">
+            <label for="gr-year" class="form-label">Năm học</label>
+            <select id="gr-year" class="form-select" onchange="grSetYear(this.value)">
               ${years.map(y => `<option value="${escapeHtml(y)}" ${y === grYearSel ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}
             </select>
-            <label for="gr-class" class="form-label" style="margin:0;">Lớp</label>
-            <select id="gr-class" class="form-select" style="max-width:160px;" onchange="grSetClass(this.value)">
+          </div>
+          <div class="gr-fgroup">
+            <label for="gr-class" class="form-label">Lớp</label>
+            <select id="gr-class" class="form-select" onchange="grSetClass(this.value)">
               ${cs.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === grClassSel ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
             </select>
           </div>
-          ${grSemTabs()}
+          <div class="gr-fgroup">
+            <span class="form-label">Học kỳ</span>
+            ${grSemTabs()}
+          </div>
         </div>
         <div class="stats-row" style="margin-bottom:14px;">
           <div class="stat-box"><div class="stat-label">Học sinh</div><div class="stat-val">${cls.students.length}</div></div>
