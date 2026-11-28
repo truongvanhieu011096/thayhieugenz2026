@@ -1409,6 +1409,10 @@
     .post-item .post-meta { font-size: 0.8rem; color: var(--blue-mid); font-weight: 600; margin-bottom: 6px; }
     .post-item .post-title { font-family: 'Playfair Display', serif; font-size: 1.08rem; font-weight: 700; line-height: 1.35; color: var(--blue-deep); margin-bottom: 6px; }
     .post-item .post-excerpt { font-size: 0.92rem; line-height: 1.6; color: var(--ink-muted); }
+    .post-item .post-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 0.85rem; color: var(--ink-muted); }
+    .post-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+    .home-posts-more { margin-top: 14px; }
+    .ann-more { font-size: 0.85rem; color: var(--ink-muted); text-align: right; }
     .posts-empty {
       padding: 16px 18px; border-radius: 12px;
       border: 1px dashed var(--border-blue); background: var(--bg-card-tint);
@@ -2164,6 +2168,10 @@
 
             <div class="posts-subtitle" style="margin-top:18px;"><svg class="lux-svg-sm" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3l-6.1 3.3 1.4-6.8L2.2 9.1l6.9-.8z"/></svg><span>Bài viết nổi bật</span></div>
             <div id="home-featured-list"></div>
+
+            <div id="home-posts-more" class="home-posts-more hidden">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openModuleView('lit-blog')">Xem tất cả ở Blog văn chương →</button>
+            </div>
           </div>
 
           <div id="home-profile-panel" class="vintage-card section-panel">
@@ -2560,7 +2568,7 @@
                 <!-- Thông báo gửi tới người dùng (chỉ Quản trị viên) -->
                 <div class="setting-card" style="grid-column: 1 / -1;">
                   <h3>Thông báo gửi tới người dùng</h3>
-                  <p>Soạn thông báo hiện dạng pop-up cho người nhận: mọi người, một hoặc nhiều lớp, theo chức vụ, hoặc từng cá nhân. Chỉ những người được chọn mới thấy pop-up (Quản trị viên chỉ thấy khi tự chọn mình). Người nhận bấm "Đã đọc" để không hiện lại; "Để sau" sẽ hiện lại ở lần đăng nhập kế tiếp.</p>
+                  <p>Soạn thông báo hiện dạng pop-up và cũng được hiển thị ở đầu Trang chủ (cho tới khi hết hạn hoặc bị ẩn) cho người nhận: mọi người, một hoặc nhiều lớp, theo chức vụ, hoặc từng cá nhân. Chỉ những người được chọn mới thấy pop-up (Quản trị viên chỉ thấy khi tự chọn mình). Người nhận bấm "Đã đọc" để không hiện lại; "Để sau" sẽ hiện lại ở lần đăng nhập kế tiếp.</p>
                   <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px;">
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" for="ann-title">Tiêu đề</label>
@@ -2830,6 +2838,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         'welcomePopup': `<svg class="${sizeClass}" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="6" y1="12" x2="18" y2="12"/><circle cx="6" cy="9" r="0.8"/><circle cx="18" cy="9" r="0.8"/></svg>`,
         'moreMenuDropdown': `<svg class="${sizeClass}" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>`,
         'coreTopicsGrid': `<svg class="${sizeClass}" viewBox="0 0 24 24"><polygon points="12 2 15.1 8.5 22 9.3 17 14.1 18.2 21 12 17.6 5.8 21 7 14.1 2 9.3 8.9 8.5 12 2"/></svg>`,
+        'homeAnnouncements': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
         'bulletinBoard': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
         'personalProfile': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
         'editPersonalProfile': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`
@@ -2967,6 +2976,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       { key: 'liveGreeting', label: 'Thời gian thực & lời chúc ở thanh trên', desc: 'Hiển thị đồng hồ, ngày tháng và lời chúc nhân ngày lễ / sinh nhật của thành viên' },
       { key: 'literaryQuote', label: 'Trích dẫn văn học', desc: 'Hiển thị câu trích dẫn văn học đổi theo ngày ở phần giới thiệu Trang chủ' },
       { key: 'coreTopicsGrid', label: 'Tổng quan lớp học & giáo viên', desc: 'Giới thiệu về lớp học, thầy Hiếu, chương trình học và tinh thần lớp' },
+      { key: 'homeAnnouncements', label: 'Thông báo ở Trang chủ', desc: 'Hiển thị các thông báo đang còn hiệu lực ở đầu Trang chủ (ngoài pop-up)' },
       { key: 'bulletinBoard', label: 'Bài viết nổi bật & bài ghim', desc: 'Hiển thị các bài được ghim và bài viết nổi bật trên Trang chủ' },
       { key: 'personalProfile', label: 'Thẻ thành viên', desc: 'Hiển thị thẻ thành viên (họ tên, chức vụ, lớp) trên Trang chủ' },
       { key: 'editPersonalProfile', label: 'Chức năng chỉnh sửa hồ sơ cá nhân', desc: 'Cho phép người dùng tự chỉnh sửa thông tin cá nhân của mình' },
@@ -3027,6 +3037,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           literaryQuote: true,
           liveGreeting: true,
           coreTopicsGrid: true,
+          homeAnnouncements: true,
           bulletinBoard: true,
           personalProfile: true,
           editPersonalProfile: true,
@@ -3411,7 +3422,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (quoteBox) quoteBox.classList.toggle('hidden', !isFeatureEnabled('literaryQuote'));
       if (liveBox) liveBox.classList.toggle('hidden', !isFeatureEnabled('liveGreeting'));
       if (typeof updateTopbarLive === 'function') updateTopbarLive();
-      if (bulletinPanel) bulletinPanel.classList.toggle('hidden', !isFeatureEnabled('bulletinBoard') || !homePosts().length);
+      if (bulletinPanel) bulletinPanel.classList.toggle('hidden', !isFeatureEnabled('bulletinBoard'));
       if (profilePanel) profilePanel.classList.toggle('hidden', !isFeatureEnabled('personalProfile'));
       if (!isFeatureEnabled('editPersonalProfile')) {
         toggleEditProfile(false);
@@ -3581,9 +3592,34 @@ grant select, insert, update, delete on public.app_backups to anon;
         .filter(a => a.active !== false && !annExpired(a) && annReceives(a, currentUser) && !dis.has(annDisKey(a)) && !dis.has(annKey(a)) && !annLater.has(currentUser.id + '|' + a.id))
         .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
     }
+    // Thông báo đang còn hiệu lực dành cho người đang đăng nhập (Quản trị viên thấy tất cả để quản lý)
+    function homeAnnList() {
+      if (!currentUser) return [];
+      return getAnnouncements()
+        .filter(a => a.active !== false && !annExpired(a) && annVisibleTo(a, currentUser))
+        .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
+    }
+    function annHomeItemHTML(a) {
+      const lv = a.level in ANN_LEVELS ? a.level : 'info';
+      return `<div class="ann-item ann-${lv}">
+        <div class="ann-main">
+          <div class="ann-head"><span class="ann-level">${ANN_LEVELS[lv]}</span><span class="ann-date">${escapeHtml(fmtAnnDate(a.createdAt))}</span>${annAudChip(a)}</div>
+          <div class="ann-title">${escapeHtml(a.title)}</div>
+          ${a.body ? `<div class="ann-body">${escapeHtml(a.body)}</div>` : ''}
+        </div>
+      </div>`;
+    }
     function renderAnnouncements() {
       const box = document.getElementById('home-announcements');
-      if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+      if (box) {
+        const list = isFeatureEnabled('homeAnnouncements') ? homeAnnList() : [];
+        if (!list.length) { box.classList.add('hidden'); box.innerHTML = ''; }
+        else {
+          box.innerHTML = list.slice(0, 3).map(annHomeItemHTML).join('') +
+            (list.length > 3 ? `<div class="ann-more">Còn ${list.length - 3} thông báo khác</div>` : '');
+          box.classList.remove('hidden');
+        }
+      }
       clearTimeout(annPopTimer);
       annPopTimer = setTimeout(annPopShow, 500);
     }
@@ -3838,47 +3874,124 @@ grant select, insert, update, delete on public.app_backups to anon;
       s.innerHTML = '— <strong>' + escapeHtml(q.who) + '</strong>' + (q.work ? ' • <em>' + escapeHtml(q.work) + '</em>' : '');
     }
 
-    /* ===== Trang chủ: bài viết nổi bật & bài ghim ===== */
-    function postItemHTML(p) {
-      const clickable = p.moduleId && CLASS_MODULES.some(m => m.id === p.moduleId);
-      const meta = [p.category, p.author, p.date].filter(Boolean).map(escapeHtml).join(' • ');
-      return '<div class="post-item' + (p.pinned ? ' is-pinned' : '') + (clickable ? ' clickable' : '') + '"' +
-        (clickable ? ' onclick="openModuleView(\'' + escapeHtml(p.moduleId) + '\')"' : '') + '>' +
-        '<div class="post-meta">' + (p.pinned ? '📌 ' : '') + meta + '</div>' +
-        '<div class="post-title">' + escapeHtml(p.title || '') + '</div>' +
-        (p.excerpt ? '<p class="post-excerpt">' + escapeHtml(p.excerpt) + '</p>' : '') +
-        '</div>';
-    }
-    // Danh sách bài viết thật (đã loại 2 bài mẫu ảo kể cả khi dữ liệu cũ từ máy hoặc Supabase còn giữ lại)
+    /* ===== Trang chủ: bài viết nổi bật & bài ghim =====
+       Lấy từ Blog văn chương (chỉ bài đã được duyệt "visible"): bài ghim (pinned) luôn ở trên cùng,
+       bài nổi bật = nhóm quản lý chỉ định (featured) hoặc tự động theo số tim (giống trong Blog văn chương).
+       Từ Kiểm duyệt viên trở lên có thể Ghim / Bỏ ghim / Nổi bật ngay tại Trang chủ. */
+    const HOME_POST_TTL = 90000, HOME_POST_MAX = 5;
+    let homeBlog = { posts: [], reacts: {}, at: 0, loading: false, busy: false };
+
+    // Bài nhập tay cũ trong settings.posts (nếu còn); đã loại 2 bài mẫu ảo
     function homePosts() {
       let posts = Array.isArray(appState.settings.posts) ? appState.settings.posts : [];
       if (posts.some(p => p && FAKE_POST_IDS.includes(p.id))) { posts = posts.filter(p => !(p && FAKE_POST_IDS.includes(p.id))); appState.settings.posts = posts; }
       return posts;
     }
+    async function homeBlogLoad(force) {
+      if (!currentUser || !cloudCfg() || homeBlog.loading) return;
+      if (!force && Date.now() - homeBlog.at < HOME_POST_TTL) return;
+      homeBlog.loading = true;
+      try {
+        const [posts, reacts] = await Promise.all([blList(BL_PREFIX, 300), blList(BL_REACT, 5000)]);
+        homeBlog.posts = (posts || []).filter(p => p && p.id && p.title && p.status === 'visible');
+        const hearts = {};
+        (reacts || []).forEach(r => { if (r && r.postId && r.heart) hearts[r.postId] = (hearts[r.postId] || 0) + 1; });
+        homeBlog.reacts = hearts;
+        homeBlog.at = Date.now();
+      } catch (e) {
+        homeBlog.at = Date.now() - HOME_POST_TTL + 15000;   // lỗi mạng: thử lại sau ~15 giây
+      }
+      homeBlog.loading = false;
+      renderHomePosts();
+    }
+    function homePostItems() {
+      const hearts = homeBlog.reacts;
+      const auto = new Set(homeBlog.posts
+        .filter(p => (hearts[p.id] || 0) >= BL_AUTO_MIN)
+        .sort((a, b) => (hearts[b.id] || 0) - (hearts[a.id] || 0) || (b.createdAt || 0) - (a.createdAt || 0))
+        .slice(0, BL_AUTO_TOP).map(p => p.id));
+      const blog = homeBlog.posts.map(p => ({
+        id: p.id, source: 'blog', title: p.title, author: p.author || 'Học viên',
+        ts: p.createdAt || 0, date: blShortDate(p.createdAt),
+        excerpt: String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 150),
+        pinned: !!p.pinned, featured: !!p.featured, auto: auto.has(p.id), hearts: hearts[p.id] || 0
+      }));
+      const manual = homePosts().filter(p => p && p.id && p.title).map(p => ({
+        id: p.id, source: 'manual', title: p.title, author: p.author || '', category: p.category || '',
+        ts: Date.parse(p.date) || 0, date: p.date || '', excerpt: p.excerpt || '', moduleId: p.moduleId || '',
+        pinned: !!p.pinned, featured: !!p.featured, auto: false, hearts: 0
+      }));
+      return blog.concat(manual);
+    }
+    function homeCanOpenBlog() { return isFeatureEnabled('lit-blog') && canSeeModule('lit-blog'); }
+    function postItemHTML(p) {
+      const staff = myRank() >= 1 && p.source === 'blog';
+      const clickable = p.source === 'blog' ? homeCanOpenBlog() : !!(p.moduleId && CLASS_MODULES.some(m => m.id === p.moduleId) && isFeatureEnabled(p.moduleId));
+      const label = p.pinned ? '📌 Bài ghim' : (p.featured ? '⭐ Nổi bật' : '⭐ Nổi bật (nhiều tim)');
+      const meta = [label, p.category, p.author, p.date].filter(Boolean).map(escapeHtml).join(' • ');
+      const i = escapeHtml(p.id);
+      const btn = (flag, txt) => `<button type="button" class="btn btn-outline btn-sm" onclick="event.stopPropagation(); homeToggleFlag('${i}', '${flag}')">${txt}</button>`;
+      const tools = staff ? '<div class="post-tools">' +
+        (p.pinned ? btn('pinned', 'Bỏ ghim') : btn('pinned', '📌 Ghim') + (p.featured ? btn('featured', 'Bỏ nổi bật') : '')) + '</div>' : '';
+      const foot = (p.hearts || tools) ? `<div class="post-foot"><span>${p.hearts ? '❤️ ' + p.hearts : ''}</span>${tools}</div>` : '';
+      return '<div class="post-item' + (p.pinned ? ' is-pinned' : '') + (clickable ? ' clickable' : '') + '"' +
+        (clickable ? ` role="button" tabindex="0" onclick="homeOpenPost('${i}')" onkeydown="if (event.key === 'Enter') homeOpenPost('${i}')"` : '') + '>' +
+        '<div class="post-meta">' + meta + '</div>' +
+        '<div class="post-title">' + escapeHtml(p.title || '') + '</div>' +
+        (p.excerpt ? '<p class="post-excerpt">' + escapeHtml(p.excerpt) + (p.source === 'blog' && p.excerpt.length >= 150 ? '…' : '') + '</p>' : '') +
+        foot + '</div>';
+    }
     function renderHomePosts() {
       const pinBox = document.getElementById('home-pinned-list');
       const featBox = document.getElementById('home-featured-list');
       if (!pinBox || !featBox) return;
-      const posts = homePosts();
       const panel = document.getElementById('home-posts-panel');
-      if (panel) panel.classList.toggle('hidden', !posts.length || !isFeatureEnabled('bulletinBoard'));
-      const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
-      const pinned = posts.filter(p => p.pinned).sort(byDate);
-      const featured = posts.filter(p => p.featured && !p.pinned).sort(byDate);
-      pinBox.innerHTML = pinned.length
-        ? pinned.map(postItemHTML).join('')
-        : '<div class="posts-empty">Chưa có bài viết nào được ghim. Bài được ghim sẽ luôn nằm ở đây.</div>';
-      featBox.innerHTML = featured.length
-        ? featured.map(postItemHTML).join('')
-        : '<div class="posts-empty">Chưa có bài viết nổi bật.</div>';
+      const on = isFeatureEnabled('bulletinBoard');
+      if (panel) panel.classList.toggle('hidden', !on);
+      if (!on) return;
+      homeBlogLoad();
+      const more = document.getElementById('home-posts-more');
+      if (more) more.classList.toggle('hidden', !homeCanOpenBlog());
+      const items = homePostItems(), byNew = (a, b) => b.ts - a.ts;
+      const pinned = items.filter(p => p.pinned).sort(byNew).slice(0, HOME_POST_MAX);
+      const featured = items.filter(p => !p.pinned && (p.featured || p.auto)).sort(byNew).slice(0, HOME_POST_MAX);
+      const waiting = homeBlog.loading && !homeBlog.at;
+      const hint = myRank() >= 1 ? ' Vào Blog văn chương, mở mục bài đang hiển thị rồi bấm "Ghim" hoặc "Nổi bật".' : '';
+      pinBox.innerHTML = pinned.length ? pinned.map(postItemHTML).join('')
+        : '<div class="posts-empty">' + (waiting ? 'Đang tải bài viết…' : 'Chưa có bài viết nào được ghim. Bài được ghim sẽ luôn nằm ở đây.' + hint) + '</div>';
+      featBox.innerHTML = featured.length ? featured.map(postItemHTML).join('')
+        : '<div class="posts-empty">' + (waiting ? 'Đang tải bài viết…' : 'Chưa có bài viết nổi bật.') + '</div>';
     }
-    // Dùng khi làm chức năng ghim sau này: ghim / bỏ ghim một bài theo id
-    function togglePinPost(id) {
-      const p = (appState.settings.posts || []).find(x => x.id === id);
-      if (!p) return;
-      p.pinned = !p.pinned;
-      persistState();
+    // Ghim / bỏ ghim, nổi bật / bỏ nổi bật một bài của Blog văn chương ngay tại Trang chủ
+    async function homeToggleFlag(id, flag) {
+      if (myRank() < 1 || homeBlog.busy || !['pinned', 'featured'].includes(flag)) return;
+      homeBlog.busy = true;
+      try {
+        const cur = await asCloudGet(BL_PREFIX + id);
+        if (!cur) { alert('Bài viết này không còn nữa (có thể đã bị xóa).'); homeBlog.at = 0; }
+        else {
+          const data = Object.assign({}, cur, { [flag]: !cur[flag] });
+          await asCloudPut(BL_PREFIX + id, data);
+          const p = homeBlog.posts.find(x => x.id === id); if (p) Object.assign(p, data);
+          const q = typeof blFind === 'function' ? blFind(id) : null; if (q) Object.assign(q, data);
+        }
+      } catch (e) { alert('Chưa cập nhật được (' + (e.message || e) + ').'); }
+      homeBlog.busy = false;
       renderHomePosts();
+    }
+    // Mở bài viết trong Blog văn chương (chờ tải xong rồi mở đúng bài)
+    function homeOpenPost(id) {
+      const it = homePostItems().find(p => p.id === id);
+      if (!it) return;
+      if (it.source === 'manual') { if (it.moduleId) openModuleView(it.moduleId); return; }
+      if (!homeCanOpenBlog()) return;
+      openModuleView('lit-blog');
+      let tries = 0;
+      const t = setInterval(() => {
+        tries++;
+        if (typeof blFind === 'function' && blFind(id)) { clearInterval(t); blOpen(id); }
+        else if (tries > 40) clearInterval(t);
+      }, 250);
     }
 
     function memberCardNumber(u) {
@@ -8906,6 +9019,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     function blRender() {
+      homeBlog.at = 0;   // bài viết/tim có thể đã đổi: lần sau về Trang chủ sẽ tải lại
       const root = document.getElementById('bl-root');
       if (!root) return;
       if (!currentUser) { root.innerHTML = ''; return; }
