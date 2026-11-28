@@ -1557,6 +1557,28 @@
     .bl-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 12px 0; }
     .bl-imgs img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-vintage); cursor: zoom-in; }
     .bl-imgs img.full { grid-column: 1 / -1; max-height: none; object-fit: contain; cursor: zoom-out; }
+    .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-bottom: 8px; }
+    .bl-grid.feat { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    .bl-tile { border: 1px solid var(--border-vintage); background: #fff; border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(30,58,95,.07); transition: transform .15s ease, box-shadow .15s ease; }
+    .bl-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(30,58,95,.14); }
+    .bl-tile-main { cursor: pointer; display: flex; flex-direction: column; flex: 1; }
+    .bl-cover { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--blue-soft), var(--gold-soft)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .bl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .bl-ph { font-size: 2.6rem; opacity: .45; color: var(--blue-deep); }
+    .bl-badge-wrap { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .bl-badge-wrap .as-chip { box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    .bl-count { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.62); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 0.76rem; font-weight: 700; }
+    .bl-tile-body { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 4px; }
+    .bl-tile-title { font-weight: 700; color: var(--blue-deep); font-size: 1.02rem; line-height: 1.35; overflow-wrap: anywhere; }
+    .bl-grid.feat .bl-tile-title { font-size: 1.12rem; }
+    .bl-tile-meta { font-size: 0.78rem; color: var(--ink-muted); }
+    .bl-tile-ex { font-size: 0.88rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .bl-tile-react { font-size: 0.84rem; color: var(--ink-muted); margin-top: 2px; }
+    .bl-tile-tools { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 12px; border-top: 1px dashed var(--border-vintage); background: var(--bg-card-tint); }
+    .bl-mod { border: 2px solid var(--gold-vintage); background: #FFFBF0; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 22px; }
+    .bl-mod-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px dashed var(--border-vintage); }
+    .bl-mod-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; background: var(--blue-soft); display: flex; align-items: center; justify-content: center; }
+    .bl-hero { width: 100%; max-height: 400px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; display: block; }
     .bl-body { white-space: pre-wrap; line-height: 1.85; font-size: 1.02rem; overflow-wrap: anywhere; }
     .bl-react { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     .bl-rbtn { border: 1px solid var(--border-vintage); background: #fff; border-radius: 999px; padding: 7px 16px; cursor: pointer; font-weight: 700; font-size: 0.92rem; font-family: inherit; }
@@ -6621,37 +6643,73 @@ grant select, insert, update, delete on public.app_backups to anon;
           </div>
         </div></div>`;
     }
+    function blShortDate(ms) { return ms ? new Date(ms).toLocaleDateString('vi-VN') : ''; }
+    function blTileHTML(p, staff) {
+      const r = blReacts[p.id] || { heart: 0, cheer: 0 }, i = escapeHtml(p.id);
+      const cover = blSafeImg(p.thumb) ? `<img src="${p.thumb}" alt="" loading="lazy">` : '<span class="bl-ph">✒</span>';
+      const excerpt = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+      const tools = staff ? `<div class="bl-tile-tools"><button type="button" class="btn btn-outline btn-sm" onclick="blEdit('${i}')">Sửa</button>${blFlagBtns(p)}<button type="button" class="btn btn-outline btn-sm" onclick="blSetStatus('${i}', 'hidden')">Ẩn bài</button><button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${i}')">Xóa</button></div>` : '';
+      return `<div class="bl-tile"><div class="bl-tile-main" role="button" tabindex="0" onclick="blOpen('${i}')" onkeydown="if (event.key === 'Enter') blOpen('${i}')">
+        <div class="bl-cover">${cover}<div class="bl-badge-wrap">${blBadges(p)}</div>${p.imgCount > 1 ? `<span class="bl-count">${p.imgCount} ảnh</span>` : ''}</div>
+        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div>
+          <div class="bl-tile-meta">${escapeHtml(p.author || 'Học viên')} • ${blShortDate(p.createdAt)}</div>
+          ${excerpt ? `<div class="bl-tile-ex">${escapeHtml(excerpt)}</div>` : ''}
+          <div class="bl-tile-react">❤️ ${r.heart} &nbsp; 👏 ${r.cheer}</div></div></div>${tools}</div>`;
+    }
+    // Phần hiển thị chung cho cả lớp: bài ghim, bài nổi bật, các bài còn lại (đều là bài đã được duyệt)
+    function blFeedHTML(vis, staff, firstTight) {
+      if (!vis.length) return `<div class="kg-section-title" ${firstTight ? 'style="margin-top:0;"' : ''}>Bài viết của lớp</div><div style="text-align:center; padding:22px; color:var(--ink-muted);">Chưa có bài viết nào được hiển thị.</div>`;
+      const auto = blAutoSet();
+      const pin = vis.filter(p => p.pinned).sort(blByNew), feat = vis.filter(p => blIsFeatured(p, auto)).sort(blByNew), rest = vis.filter(p => !p.pinned && !blIsFeatured(p, auto)).sort(blByNew);
+      let tight = !!firstTight;
+      const sec = (t, list, cls) => {
+        if (!list.length) return '';
+        const out = `<div class="kg-section-title" ${tight ? 'style="margin-top:0;"' : ''}>${t}</div><div class="bl-grid ${cls}">${list.map(p => blTileHTML(p, staff)).join('')}</div>`;
+        tight = false; return out;
+      };
+      return sec('📌 Bài ghim', pin, 'feat') + sec('⭐ Bài nổi bật', feat, 'feat') + sec('Bài viết của lớp', rest, '');
+    }
+    function blModRow(p, hidden) {
+      const i = escapeHtml(p.id);
+      const th = blSafeImg(p.thumb) ? `<img class="bl-mod-thumb" src="${p.thumb}" alt="">` : '<div class="bl-mod-thumb" style="font-size:1.4rem; opacity:.5;">✒</div>';
+      const excerpt = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+      return `<div class="bl-mod-row">${th}
+        <div style="flex:1; min-width:180px;"><div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(p.title)}</div>
+          <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}</div>
+          ${excerpt ? `<div style="font-size:0.85rem; margin-top:2px; overflow-wrap:anywhere;">${escapeHtml(excerpt)}${String(p.body || '').length > 120 ? '…' : ''}</div>` : ''}</div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="blOpen('${i}')">Đọc</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="blSetStatus('${i}', 'visible')">${hidden ? 'Hiển thị lại' : 'Bật hiển thị'}</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="blEdit('${i}')">Sửa</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${i}')">Xóa</button>
+        </div></div>`;
+    }
+    function blModPanelHTML() {
+      const pend = blPosts.filter(p => p.status !== 'visible' && p.status !== 'hidden').sort(blByNew);
+      const hid = blPosts.filter(p => p.status === 'hidden').sort(blByNew);
+      return `<div class="bl-mod">
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+          <div style="font-weight:800; color:var(--gold-vintage); font-size:1.05rem;">🛡 Kiểm duyệt bài viết</div>
+          <span class="as-chip ${pend.length ? 'warn' : 'ok'}">${pend.length ? pend.length + ' bài chờ duyệt' : 'Không có bài chờ duyệt'}</span></div>
+        <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 6px;">Bài do học sinh đăng chỉ hiện ở khu vực này cho tới khi thầy cô bấm <b>"Bật hiển thị"</b>; sau đó bài mới xuất hiện bên dưới cho cả lớp thấy, thả tim và cổ vũ.</div>
+        ${pend.map(p => blModRow(p, false)).join('')}
+        ${hid.length ? `<details style="margin-top:8px;"><summary style="cursor:pointer; font-weight:700; color:var(--blue-primary);">Bài đã ẩn (${hid.length})</summary>${hid.map(p => blModRow(p, true)).join('')}</details>` : ''}
+      </div>`;
+    }
     function blListHTML() {
       const staff = blIsStaff();
       const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
         ${blOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="blNew()">✎ Viết bài mới</button>' : ''}
         <button type="button" class="btn btn-outline btn-sm" onclick="blLoad()">Tải lại</button></div>`;
       const note = blNote ? `<div class="alert-box alert-info" style="font-size:0.88rem;">${escapeHtml(blNote)}</div>` : '';
-      if (!blOnline) return head + '<div class="alert-box alert-info" style="font-size:0.88rem;">Chưa kết nối Supabase nên chưa đăng và xem bài viết của cả lớp được. Quản trị viên cần kết nối Supabase trước.</div>';
+      if (!blOnline) return head + '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa đăng và xem bài viết của cả lớp được. Quản trị viên cần kết nối Supabase trước.</div>';
       if (!blLoaded) return head + '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Đang tải bài viết...</div>';
-      const vis = blPosts.filter(p => p.status === 'visible').sort(blByNew);
-      if (staff) {
-        const pend = blPosts.filter(p => p.status !== 'visible' && p.status !== 'hidden').sort(blByNew);
-        const hid = blPosts.filter(p => p.status === 'hidden').sort(blByNew);
-        const tabs = [['pending', 'Chờ duyệt', pend], ['visible', 'Đang hiển thị', blOrdered(vis)], ['hidden', 'Đã ẩn', hid]];
-        if (!tabs.some(t => t[0] === blTab)) blTab = 'pending';
-        const cur = tabs.find(t => t[0] === blTab);
-        const tabHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">${tabs.map(t => `<button type="button" class="btn ${t[0] === blTab ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="blTab='${t[0]}'; blRender()">${t[1]} (${t[2].length})</button>`).join('')}</div>`;
-        const cards = cur[2].map(p => blCardHTML(p, { staff: true, chip: true })).join('');
-        return head + note + `<div class="alert-box alert-info" style="font-size:0.86rem;">Bài do học sinh đăng chỉ hiện cho Kiểm duyệt viên trở lên. Bấm <b>"Bật hiển thị"</b> để cả lớp thấy và thả tim, cổ vũ.</div>` + tabHTML
-          + (cards || '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Chưa có bài nào ở mục này.</div>');
-      }
+      const vis = blPosts.filter(p => p.status === 'visible');
+      if (staff) return head + note + blModPanelHTML() + blFeedHTML(vis, true, true);
       const mine = blPosts.filter(p => p.userId === currentUser.id && p.status !== 'visible').sort(blByNew);
       return head + note
         + (mine.length ? `<div class="kg-section-title" style="margin-top:0;">Bài của em đang chờ duyệt</div><div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:8px;">Chỉ thầy cô và em thấy các bài này; khi được bật hiển thị, cả lớp sẽ thấy bài của em.</div>${mine.map(p => blCardHTML(p, { chip: true })).join('')}` : '')
-        + (() => {
-          const auto = blAutoSet();
-          const pin = vis.filter(p => p.pinned), feat = vis.filter(p => blIsFeatured(p, auto)), rest = vis.filter(p => !p.pinned && !blIsFeatured(p, auto));
-          const sec = (t, list, first) => list.length ? `<div class="kg-section-title" ${first ? 'style="margin-top:0;"' : ''}>${t}</div>` + list.map(p => blCardHTML(p, {})).join('') : '';
-          const first = !mine.length;
-          if (!vis.length) return `<div class="kg-section-title" ${first ? 'style="margin-top:0;"' : ''}>Bài viết của lớp</div><div style="text-align:center; padding:22px; color:var(--ink-muted);">Chưa có bài viết nào được hiển thị.</div>`;
-          return sec('📌 Bài ghim', pin, first) + sec('⭐ Bài nổi bật', feat, first && !pin.length) + sec('Bài viết của lớp', rest, first && !pin.length && !feat.length);
-        })();
+        + blFeedHTML(vis, false, !mine.length);
     }
 
     /* ---- Đọc bài ---- */
@@ -6667,7 +6725,16 @@ grant select, insert, update, delete on public.app_backups to anon;
     function blViewHTML() {
       const p = blFind(blViewId), staff = blIsStaff(), mine = p.userId === currentUser.id;
       const r = blReacts[p.id] || { heart: 0, cheer: 0, mine: {} };
-      const imgs = p.imgCount ? (blImgCache[p.id] ? `<div class="bl-imgs">${blImgCache[p.id].map(u => `<img src="${u}" alt="Ảnh trong bài viết" onclick="this.classList.toggle('full')">`).join('')}</div>` : '<div style="color:var(--ink-muted); font-size:0.86rem; margin:10px 0;">Đang tải ảnh...</div>') : '';
+      const all = blImgCache[p.id];
+      let hero = '', gal = '';
+      if (p.imgCount) {
+        if (all && all.length) {
+          hero = `<img class="bl-hero" src="${all[0]}" alt="Ảnh bìa bài viết">`;
+          if (all.length > 1) gal = `<div class="bl-imgs">${all.slice(1).map(u => `<img src="${u}" alt="Ảnh trong bài viết" onclick="this.classList.toggle('full')">`).join('')}</div>`;
+        } else if (!all) {
+          hero = blSafeImg(p.thumb) ? `<img class="bl-hero" src="${p.thumb}" alt="Ảnh bìa bài viết">` : '<div style="color:var(--ink-muted); font-size:0.86rem; margin:10px 0;">Đang tải ảnh...</div>';
+        }
+      }
       const reactions = p.status === 'visible'
         ? `<div class="bl-react"><button type="button" class="bl-rbtn ${r.mine && r.mine.heart ? 'on-heart' : ''}" onclick="blReact('${escapeHtml(p.id)}', 'heart')">❤️ Thả tim · ${r.heart}</button><button type="button" class="bl-rbtn ${r.mine && r.mine.cheer ? 'on-cheer' : ''}" onclick="blReact('${escapeHtml(p.id)}', 'cheer')">👏 Cổ vũ · ${r.cheer}</button></div>`
         : `<div class="alert-box alert-info" style="font-size:0.86rem; margin-top:12px;">Bài này chưa được hiển thị cho cả lớp. Khi nhóm quản lý bật hiển thị, mọi người sẽ thấy và thả tim, cổ vũ được.</div>`;
@@ -6677,10 +6744,11 @@ grant select, insert, update, delete on public.app_backups to anon;
           ${staff || mine ? `<button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${escapeHtml(p.id)}')">Xóa bài</button>` : ''}
         </div>
         <div class="as-card">
+          ${hero}
           <div style="font-weight:800; color:var(--blue-deep); font-size:1.25rem; line-height:1.35;">${escapeHtml(p.title)} ${p.status !== 'visible' ? blStatusChip(p) : blBadges(p)}</div>
           <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 12px;">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.editedAt ? ' • đã chỉnh sửa' : ''}</div>
           <div class="bl-body">${escapeHtml(p.body || '')}</div>
-          ${imgs}${reactions}
+          ${gal}${reactions}
         </div>`;
     }
 
@@ -6788,6 +6856,21 @@ grant select, insert, update, delete on public.app_backups to anon;
       }
       if (blDraft) { blDraft.busy = false; blRender(); }
     }
+    function blThumb(dataUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onerror = () => resolve('');
+        img.onload = () => {
+          try {
+            const k = Math.min(1, 520 / Math.max(img.width, img.height));
+            const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', 0.6));
+          } catch (e) { resolve(''); }
+        };
+        img.src = dataUrl;
+      });
+    }
     function blRemoveImg(i) { if (blDraft) { blDraft.images.splice(i, 1); blRender(); } }
     function blWriteHTML() {
       const d = blDraft;
@@ -6797,7 +6880,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         <div class="alert-box alert-info" style="font-size:0.86rem;">${d.editId ? 'Chỉnh sửa này giữ nguyên tác giả, ngày đăng và trạng thái hiển thị của bài.' : staff ? 'Bài của Kiểm duyệt viên trở lên được hiển thị ngay.' : 'Sau khi gửi, bài của em sẽ chờ thầy cô duyệt. Chỉ khi được bật hiển thị thì cả lớp mới thấy và thả tim, cổ vũ cho em.'}</div>
         <div class="form-group"><label class="form-label">Tiêu đề</label><input class="form-input" type="text" maxlength="150" value="${escapeHtml(d.title)}" oninput="blDraft.title = this.value"></div>
         <div class="form-group"><label class="form-label">Nội dung bài viết</label><textarea class="form-input" rows="14" placeholder="Em viết bài ở đây..." oninput="blDraft.body = this.value">${escapeHtml(d.body)}</textarea></div>
-        <div class="form-group"><label class="form-label">Hình ảnh (tối đa ${BL_MAX_IMG} ảnh, ảnh được tự động thu nhỏ)</label>
+        <div class="form-group"><label class="form-label">Hình ảnh (tối đa ${BL_MAX_IMG} ảnh, tự động thu nhỏ; ảnh đầu tiên là ảnh bìa nổi bật của bài)</label>
           ${d.images.length ? `<div class="bl-imgs">${d.images.map((u, i) => `<div style="position:relative;"><img src="${u}" alt="Ảnh đính kèm" style="max-height:160px;"><button type="button" class="btn btn-outline btn-sm" style="position:absolute; top:4px; right:4px; background:#fff;" onclick="blRemoveImg(${i})" aria-label="Bỏ ảnh">✕</button></div>`).join('')}</div>` : ''}
           ${d.images.length < BL_MAX_IMG ? `<input type="file" accept="image/*" multiple ${d.busy ? 'disabled' : ''} onchange="blPickImages(this)">` : ''}
           ${d.busy ? '<div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Đang xử lý ảnh...</div>' : ''}
@@ -6821,7 +6904,8 @@ grant select, insert, update, delete on public.app_backups to anon;
         try {
           const cur = await asCloudGet(BL_PREFIX + p.id);
           if (!cur) { d.sending = false; blRender(); return alert('Bài viết này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.'); }
-          const next = Object.assign({}, cur, { title, body, imgCount: d.images.length, editedBy: currentUser.fullName, editedAt: Date.now() });
+          const thumb = d.images.length ? await blThumb(d.images[0]) : '';
+          const next = Object.assign({}, cur, { title, body, imgCount: d.images.length, thumb, editedBy: currentUser.fullName, editedAt: Date.now() });
           if (d.images.length) await asCloudPut(BL_IMG + p.id, { images: d.images });
           else await blDeleteRows('eq.' + encodeURIComponent(BL_IMG + p.id));
           await asCloudPut(BL_PREFIX + p.id, next);
@@ -6835,7 +6919,8 @@ grant select, insert, update, delete on public.app_backups to anon;
       }
       d.sending = true; blRender();
       const id = 'bp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      const post = { id, userId: currentUser.id, author: currentUser.fullName, title, body, imgCount: d.images.length, createdAt: Date.now(), status: blIsStaff() ? 'visible' : 'pending' };
+      const thumb = d.images.length ? await blThumb(d.images[0]) : '';
+      const post = { id, userId: currentUser.id, author: currentUser.fullName, title, body, imgCount: d.images.length, thumb, createdAt: Date.now(), status: blIsStaff() ? 'visible' : 'pending' };
       try {
         if (d.images.length) await asCloudPut(BL_IMG + id, { images: d.images });
         await asCloudPut(BL_PREFIX + id, post);
