@@ -1692,6 +1692,9 @@
         <textarea class="form-textarea" id="cm-names" rows="8" placeholder="Nguyễn Văn An&#10;Trần Thị Bích&#10;Lê Hoàng Cường"></textarea>
         <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">Dán cả danh sách lớp, mỗi dòng một học sinh. Dán từ Excel có cột STT cũng được (tự bỏ STT và dòng tiêu đề). Có thể để trống để tạo lớp rồi thêm từng em sau.</div>
       </div>
+      <div class="form-group" style="margin-bottom:10px;">
+        <label style="display:flex; gap:8px; align-items:flex-start; cursor:pointer; font-size:0.9rem;"><input type="checkbox" id="cm-make-acc" checked style="margin-top:3px;" onchange="if (cmPlan && cmPlan.rows && cmPlan.rows.length) cmPreview()"><span><b>Tạo tài khoản cho toàn bộ học sinh trong danh sách</b> (ID theo tên + lớp, mật khẩu mặc định 000000). Bỏ chọn nếu chỉ muốn lưu danh sách lớp; sau này bấm <b>"Tạo tài khoản cho cả lớp"</b> ở lớp đó khi cần.</span></label>
+      </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
         <button type="button" class="btn btn-secondary btn-sm" onclick="cmPreview()">Xem trước</button>
       </div>
@@ -2203,6 +2206,7 @@
                 <button type="button" class="btn btn-outline btn-sm" onclick="setAllAccGroups(true)">Mở tất cả lớp</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="setAllAccGroups(false)">Thu gọn tất cả</button>
               </div>
+              <div id="acc-bulk-bar"></div>
               <div id="acc-groups"></div>
             </div>
 
@@ -4052,9 +4056,10 @@ grant select, insert, update, delete on public.app_backups to anon;
     function deleteUser(id) {
       const target = appState.users.find(u => u.id === id);
       if (!target || !canDeleteAccount(target)) { alert('Bạn không có quyền xóa tài khoản này.'); return; }
-      if (!confirm('Bạn có chắc muốn xóa vĩnh viễn hồ sơ tài khoản này không?')) return;
-      appState.users = appState.users.filter(u => u.id !== id);
-      persistState();
+      const opt = accConfirmDelete([target]);
+      if (!opt) return;
+      accPurge([id], opt.removeFromClasses);
+      persistState(true);
       refreshAdminViews();
     }
 
@@ -4111,6 +4116,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         role: document.getElementById('new-u-role').value
       });
       if (err) { alert(err); return; }
+      accAttachToClass(document.getElementById('new-u-username').value.trim());
       persistState();
       event.target.reset();
       document.getElementById('new-u-password').value = '123456';
@@ -4138,6 +4144,8 @@ grant select, insert, update, delete on public.app_backups to anon;
       fillRoleSelect(document.getElementById('detail-user-role'), normRole(u.role));
       // quản trị viên có thể gán mọi chức vụ; người khác chỉ gán chức vụ thấp hơn mình
       ['det-fullname', 'det-username', 'det-grade', 'det-phone', 'det-email', 'det-dob', 'det-note'].forEach(id => { document.getElementById(id).disabled = !editInfo; });
+      const inClass = !isSysAdmin && rankOf(u) === 0 && accInAnyClass(u.id);
+      if (inClass) document.getElementById('det-grade').disabled = true;   // lớp của học sinh do Quản lý lớp học quyết định
       if (isSysAdmin && !(currentUser && currentUser.id === ADMIN_ACCOUNT.id)) document.getElementById('det-username').disabled = true; // chỉ Quản trị viên tự đổi ID của mình
       if (u.provider === 'google') document.getElementById('det-email').disabled = true;
       const isSelf = currentUser && u.id === currentUser.id;
@@ -4152,6 +4160,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       else if (!editInfo) note = 'Kiểm duyệt viên chỉ được xem, không chỉnh sửa thông tin.';
       else if (!editSens) note = 'Bạn chỉnh được thông tin chung, nhưng không đổi được chức vụ, trạng thái hay mật khẩu của tài khoản cùng cấp hoặc cao hơn.';
       else if (u.provider === 'google') note = 'Tài khoản đăng nhập bằng Google nên không có mật khẩu.';
+      if (inClass) note = (note ? note + ' ' : '') + 'Lớp của học sinh này do mục Quản lý lớp học quyết định (đổi lớp, lên lớp ở đó). Đổi họ tên ở đây sẽ cập nhật sang danh sách lớp.';
       document.getElementById('det-permission-note').textContent = note;
       document.getElementById('user-detail-modal').classList.remove('hidden');
     }
@@ -4185,7 +4194,13 @@ grant select, insert, update, delete on public.app_backups to anon;
       u.username = username;
       u.dob = document.getElementById('det-dob').value;
       u.note = document.getElementById('det-note').value.trim();
-      u.grade = document.getElementById('det-grade').value.trim();
+      if (rankOf(u) === 0 && accInAnyClass(u.id)) {
+        cmSyncGrade(u.id);   // lớp lấy theo Quản lý lớp học
+        cmClasses().forEach(c => c.students.forEach(s => { if (s.userId === u.id) s.fullName = u.fullName; }));   // đồng bộ họ tên sang danh sách lớp
+      } else {
+        u.grade = document.getElementById('det-grade').value.trim();
+        if (rankOf(u) === 0) accAttachToClass(u.username);
+      }
       u.phone = document.getElementById('det-phone').value.trim();
       u.email = email;
       if (!isSysAdmin && canEditSensitive(u) && !(currentUser && u.id === currentUser.id)) {
@@ -4256,7 +4271,9 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (!kw) return true;
         return [u.fullName, u.username, u.grade, u.email, u.phone].some(v => String(v || '').toLowerCase().includes(kw));
       });
-      if (!list.length) { box.innerHTML = '<div style="text-align:center; padding:24px; color:var(--ink-muted);">Không có tài khoản nào phù hợp.</div>'; return; }
+      accVisibleIds = list.filter(canDeleteAccount).map(u => u.id);
+      { const vis = new Set(accVisibleIds); [...accSel].forEach(id => { if (!vis.has(id)) accSel.delete(id); }); }
+      if (!list.length) { box.innerHTML = '<div style="text-align:center; padding:24px; color:var(--ink-muted);">Không có tài khoản nào phù hợp.</div>'; accUpdateBulkBar(); return; }
 
       const groups = new Map();
       list.forEach(u => {
@@ -4267,6 +4284,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const keys = [...groups.keys()].sort(accGroupSort);
 
       const canEdit = canEditAccountInfo();
+      const canBulk = myRank() >= 2;
       box.innerHTML = keys.map(k => {
         const rows = groups.get(k).sort((x, y) => rankOf(y) - rankOf(x) || givenName(x.fullName).localeCompare(givenName(y.fullName), 'vi') || x.fullName.localeCompare(y.fullName, 'vi'));
         const pend = rows.filter(u => u.status === 'pending').length;
@@ -4278,7 +4296,7 @@ grant select, insert, update, delete on public.app_backups to anon;
             </summary>
             <div class="table-wrap" style="margin:0;">
               <table>
-                <thead><tr><th>#</th><th>Họ và tên</th><th>ID</th><th>Liên hệ</th><th>Ngày sinh</th><th>Chức vụ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                <thead><tr>${canBulk ? '<th style="width:34px;"><input type="checkbox" title="Chọn cả nhóm này" aria-label="Chọn cả nhóm" onchange="accToggleGroup(this)"></th>' : ''}<th>#</th><th>Họ và tên</th><th>ID</th><th>Liên hệ</th><th>Ngày sinh</th><th>Chức vụ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                 <tbody>
                   ${rows.map((u, i) => {
                     const st = u.status === 'approved' ? '<span class="status-pill status-approved">Đã duyệt</span>' : u.status === 'pending' ? '<span class="status-pill status-pending">Chờ duyệt</span>' : '<span class="status-pill status-rejected">Từ chối / Khóa</span>';
@@ -4286,6 +4304,7 @@ grant select, insert, update, delete on public.app_backups to anon;
                     const isMe = currentUser && u.id === currentUser.id;
                     const pos = u.classPosition && rankOf(u) > 0 ? ' • ' + escapeHtml(u.classPosition) : '';
                     return `<tr>
+                      ${canBulk ? `<td>${canDeleteAccount(u) ? `<input type="checkbox" class="acc-chk" data-id="${escapeHtml(u.id)}" aria-label="Chọn ${escapeHtml(u.fullName)}" ${accSel.has(u.id) ? 'checked' : ''} onchange="accToggle(this.dataset.id, this.checked)">` : ''}</td>` : ''}
                       <td style="color:var(--ink-muted);">${i + 1}</td>
                       <td style="font-weight:700; color:var(--blue-deep);">${escapeHtml(u.fullName)}${isMe ? '<span class="acc-self-tag">Bạn</span>' : ''}</td>
                       <td>${escapeHtml(u.username)}</td>
@@ -4304,7 +4323,96 @@ grant select, insert, update, delete on public.app_backups to anon;
             </div>
           </details>`;
       }).join('');
+      accUpdateBulkBar(); accSyncHeaders();
     }
+
+    /* ---------- Chọn & xóa nhiều tài khoản cùng lúc (Trợ lý trở lên) ---------- */
+    const accSel = new Set();
+    let accVisibleIds = [];
+    function accUpdateBulkBar() {
+      const bar = document.getElementById('acc-bulk-bar');
+      if (!bar) return;
+      if (myRank() < 2 || !accVisibleIds.length) { bar.innerHTML = ''; return; }
+      const n = accSel.size;
+      bar.innerHTML = `<div class="alert-box ${n ? 'alert-info' : 'alert-info'}" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:0 0 10px; padding:8px 12px;">
+        <span style="font-size:0.9rem;"><b>${n}</b> tài khoản đã chọn</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="accSelectAllVisible()">Chọn tất cả đang hiển thị (${accVisibleIds.length})</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="accClearSel()" ${n ? '' : 'disabled'}>Bỏ chọn</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="accBulkDelete()" ${n ? '' : 'disabled'}>Xóa các tài khoản đã chọn</button></div>`;
+    }
+    function accSyncHeaders() {
+      document.querySelectorAll('#acc-groups details').forEach(d => {
+        const boxes = [...d.querySelectorAll('.acc-chk')], head = d.querySelector('thead input[type="checkbox"]');
+        if (!head) return;
+        const on = boxes.filter(b => b.checked).length;
+        head.disabled = !boxes.length; head.checked = !!boxes.length && on === boxes.length; head.indeterminate = on > 0 && on < boxes.length;
+      });
+    }
+    function accToggle(id, on) { if (on) accSel.add(id); else accSel.delete(id); accUpdateBulkBar(); accSyncHeaders(); }
+    function accToggleGroup(head) {
+      const d = head.closest('details'); if (!d) return;
+      d.querySelectorAll('.acc-chk').forEach(b => { b.checked = head.checked; if (head.checked) accSel.add(b.dataset.id); else accSel.delete(b.dataset.id); });
+      accUpdateBulkBar(); accSyncHeaders();
+    }
+    function accSelectAllVisible() {
+      accVisibleIds.forEach(id => accSel.add(id));
+      document.querySelectorAll('#acc-groups .acc-chk').forEach(b => { b.checked = true; });
+      accUpdateBulkBar(); accSyncHeaders();
+    }
+    function accClearSel() {
+      accSel.clear();
+      document.querySelectorAll('#acc-groups .acc-chk').forEach(b => { b.checked = false; });
+      accUpdateBulkBar(); accSyncHeaders();
+    }
+    // Số mục trong danh sách lớp đang gắn với các tài khoản này
+    function accLinkedCount(idSet) {
+      let n = 0;
+      cmClasses().forEach(c => c.students.forEach(s => { if (s.userId && idSet.has(s.userId)) n++; }));
+      return n;
+    }
+    // Xóa tài khoản và đồng bộ sang Quản lý lớp học: gỡ hẳn khỏi lớp, hoặc giữ tên trong lớp (chưa có tài khoản)
+    function accPurge(ids, alsoRemoveFromClasses) {
+      const set = new Set(ids);
+      cmClasses().forEach(c => {
+        if (alsoRemoveFromClasses) c.students = c.students.filter(s => !(s.userId && set.has(s.userId)));
+        else c.students.forEach(s => { if (s.userId && set.has(s.userId)) { s.userId = ''; s.auto = false; } });
+      });
+      appState.users = appState.users.filter(u => !set.has(u.id));
+      set.forEach(id => accSel.delete(id));
+    }
+    function accConfirmDelete(targets) {
+      const n = targets.length;
+      const staffN = targets.filter(u => rankOf(u) > 0).length;
+      const preview = targets.slice(0, 8).map(u => '• ' + u.fullName + ' (' + u.username + ')').join('\n') + (n > 8 ? '\n… và ' + (n - 8) + ' tài khoản khác' : '');
+      if (!confirm('Xóa vĩnh viễn ' + n + ' tài khoản?\n\n' + preview + (staffN ? '\n\nLưu ý: trong đó có ' + staffN + ' tài khoản thuộc ban quản lý.' : '') + '\n\nKhông thể khôi phục.')) return null;
+      const linked = accLinkedCount(new Set(targets.map(u => u.id)));
+      if (!linked) return { removeFromClasses: false };
+      const rm = confirm(linked + ' học sinh trong số này đang có tên trong danh sách lớp (Quản lý lớp học).\n\nOK = gỡ luôn khỏi danh sách lớp (điểm và dữ liệu của em trong lớp sẽ không còn hiển thị)\nHủy = giữ tên em trong lớp, hiện là "Tài khoản đã xóa" và có thể tạo lại tài khoản sau');
+      return { removeFromClasses: rm };
+    }
+    function accBulkDelete() {
+      const targets = [...accSel].map(id => appState.users.find(u => u.id === id)).filter(u => u && canDeleteAccount(u));
+      if (!targets.length) { alert('Chưa chọn tài khoản nào có thể xóa.'); return; }
+      const opt = accConfirmDelete(targets);
+      if (!opt) return;
+      accPurge(targets.map(u => u.id), opt.removeFromClasses);
+      persistState(true);
+      refreshAdminViews();
+    }
+
+    // Tài khoản học sinh có "Lớp" trùng tên một lớp (năm học hiện tại) trong Quản lý lớp học thì tự được đưa vào danh sách lớp đó
+    function accAttachToClass(username) {
+      const u = appState.users.find(x => String(x.username).toLowerCase() === String(username).toLowerCase());
+      if (!u || rankOf(u) !== 0 || !(u.grade || '').trim()) return false;
+      const key = slugVN(u.grade).replace(/\s+/g, '');
+      const cur = cmCurrentYear();
+      const cls = cmClasses().find(c => c.schoolYear === cur && !c.archived && slugVN(c.name).replace(/\s+/g, '') === key);
+      if (!cls || cls.students.some(s => s.userId === u.id)) return false;
+      cmAddEntry(cls, u.fullName, u.id, false);
+      cmSyncGrade(u.id);
+      return true;
+    }
+    function accInAnyClass(userId) { return cmClasses().some(c => c.students.some(s => s.userId === userId)); }
 
     /* ---------- Tạo hàng loạt ---------- */
     let bulkPlan = [];
@@ -4380,13 +4488,15 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (!err) ok.push(x); else failed.push(x.fullName + ': ' + err);
       });
       if (!ok.length) { alert('Không tạo được tài khoản nào.\n' + failed.join('\n')); return; }
+      let attached = 0;
+      ok.forEach(x => { if (accAttachToClass(x.username)) attached++; });
       persistState();
       refreshAdminViews();
       document.getElementById('bulk-preview').innerHTML = '';
       document.getElementById('bulk-confirm-btn').classList.add('hidden');
       const res = document.getElementById('bulk-result');
       res.className = 'alert-box alert-success';
-      res.innerHTML = `Đã tạo <strong>${ok.length}</strong> tài khoản. Hãy tải danh sách ID/mật khẩu để phát cho học sinh. <button type="button" class="btn btn-primary btn-sm" style="margin-left:8px;" onclick="downloadBulkCSV()">Tải danh sách (.CSV)</button>${failed.length ? `<div style="margin-top:8px; color:var(--danger-text);">${failed.length} dòng bị bỏ qua: ${escapeHtml(failed.join(' • '))}</div>` : ''}`;
+      res.innerHTML = `Đã tạo <strong>${ok.length}</strong> tài khoản${attached ? ` (<strong>${attached}</strong> em đã được đưa vào danh sách lớp tương ứng)` : ''}. Hãy tải danh sách ID/mật khẩu để phát cho học sinh. <button type="button" class="btn btn-primary btn-sm" style="margin-left:8px;" onclick="downloadBulkCSV()">Tải danh sách (.CSV)</button>${failed.length ? `<div style="margin-top:8px; color:var(--danger-text);">${failed.length} dòng bị bỏ qua: ${escapeHtml(failed.join(' • '))}</div>` : ''}`;
       window.__lastBulkCreated = ok;
       bulkPlan = [];
     }
@@ -4764,6 +4874,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     let cmYearFilter = 'all';
     let cmPlan = null;               // bản xem trước khi tạo lớp / dán thêm danh sách
     let cmPick = null;               // đang chọn tài khoản có sẵn để gán
+    let cmFlash = '';                // thông báo kết quả thao tác gần nhất (hiện đầu trang Quản lý lớp học)
 
     function cmClasses() { if (!Array.isArray(appState.settings.classes)) appState.settings.classes = []; return appState.settings.classes; }
     function cmFind(id) { return cmClasses().find(c => c.id === id); }
@@ -4868,6 +4979,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       nm.value = cls ? cls.name : '';
       nm.disabled = !!cls;
       document.getElementById('cm-names').value = '';
+      document.getElementById('cm-make-acc').checked = true;
       document.getElementById('cm-modal-title').textContent = cls ? 'Dán thêm danh sách vào lớp ' + cls.name + ' (' + cls.schoolYear + ')' : 'Tạo lớp mới';
       document.getElementById('cm-preview').innerHTML = '';
       const res = document.getElementById('cm-result');
@@ -4917,16 +5029,17 @@ grant select, insert, update, delete on public.app_backups to anon;
         const matches = appState.users.filter(u => rankOf(u) === 0 && slugVN(u.fullName) === key && !inClass.has(u.id));
         return { name: n, username: base ? cmUniqueUsername(base, taken) : '', useId: '', matches, error: base ? '' : 'Tên không hợp lệ' };
       });
+      const makeAcc = document.getElementById('cm-make-acc').checked;
       const bad = cmPlan.rows.filter(r => r.error).length;
       const dupNames = cmPlan.rows.filter(r => r.matches.length).length;
       out.innerHTML = `
-        <div style="font-size:0.85rem; margin-bottom:6px;"><strong>${cmPlan.rows.length - bad}</strong> học sinh • lớp <strong>${escapeHtml(name)}</strong> • năm học <strong>${escapeHtml(year)}</strong> • mật khẩu mặc định <strong>${CLASS_DEFAULT_PASS}</strong>${bad ? ` • <span style="color:var(--danger-text);">${bad} dòng lỗi (bỏ qua)</span>` : ''}</div>
+        <div style="font-size:0.85rem; margin-bottom:6px;"><strong>${cmPlan.rows.length - bad}</strong> học sinh • lớp <strong>${escapeHtml(name)}</strong> • năm học <strong>${escapeHtml(year)}</strong> ${makeAcc ? ' • mật khẩu mặc định <strong>' + CLASS_DEFAULT_PASS + '</strong>' : ' • <strong>chưa tạo tài khoản</strong> (chỉ lưu danh sách lớp)'}${bad ? ` • <span style="color:var(--danger-text);">${bad} dòng lỗi (bỏ qua)</span>` : ''}</div>
         ${dupNames ? `<div class="alert-box alert-info" style="font-size:0.82rem;">Có ${dupNames} học sinh trùng tên với tài khoản đã có (ví dụ em đã tự đăng ký). Chọn ở cột cuối nếu muốn dùng lại tài khoản đó thay vì tạo mới.</div>` : ''}
         <div class="table-wrap" style="max-height:280px; overflow:auto;">
           <table><thead><tr><th>#</th><th>Họ và tên</th><th>ID sẽ tạo</th><th>Tài khoản có sẵn</th></tr></thead><tbody>
           ${cmPlan.rows.map((r, i) => `<tr>
             <td>${i + 1}</td><td>${escapeHtml(r.name)}</td>
-            <td>${r.error ? `<span style="color:var(--danger-text);">${escapeHtml(r.error)}</span>` : `<strong>${escapeHtml(r.username)}</strong>`}</td>
+            <td>${r.error ? `<span style="color:var(--danger-text);">${escapeHtml(r.error)}</span>` : makeAcc ? `<strong>${escapeHtml(r.username)}</strong>` : '<span style="color:var(--ink-muted);">Chưa tạo</span>'}</td>
             <td>${r.matches.length ? `<select class="form-select" style="min-width:200px;" onchange="cmPlan.rows[${i}].useId=this.value"><option value="">Tạo tài khoản mới</option>${r.matches.map(u => `<option value="${escapeHtml(u.id)}">Dùng ${escapeHtml(u.username)} (${escapeHtml(u.grade || 'chưa xếp lớp')}${u.provider === 'form' ? ', tự đăng ký' : ''})</option>`).join('')}</select>` : '—'}</td>
           </tr>`).join('')}
           </tbody></table>
@@ -4952,13 +5065,15 @@ grant select, insert, update, delete on public.app_backups to anon;
         cls = cmFind(cmPlan.classId);
         if (!cls) { alert('Không tìm thấy lớp.'); return; }
       }
-      let created = 0, linked = 0;
+      let created = 0, linked = 0, rosterOnly = 0;
+      const makeAcc = document.getElementById('cm-make-acc').checked;
       const failed = [];
       cmPlan.rows.filter(r => !r.error).forEach(r => {
         if (r.useId) {
           const u = appState.users.find(x => x.id === r.useId);
           if (u) { cmAddEntry(cls, r.name, u.id, false); cmLinkAccount(cls, u); linked++; return; }
         }
+        if (!makeAcc) { cmAddEntry(cls, r.name, '', false); rosterOnly++; return; }
         const res = cmMakeStudent(cls, r.name, r.username);
         if (res.error) failed.push(r.name + ': ' + res.error); else created++;
       });
@@ -4969,7 +5084,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
       const res = document.getElementById('cm-result');
       res.className = 'alert-box alert-success';
-      res.innerHTML = `Đã ${cmPlan.mode === 'create' ? 'tạo lớp <strong>' + escapeHtml(cls.name) + '</strong> (' + escapeHtml(cls.schoolYear) + ')' : 'cập nhật lớp <strong>' + escapeHtml(cls.name) + '</strong>'}: <strong>${created}</strong> tài khoản mới${linked ? `, <strong>${linked}</strong> tài khoản có sẵn được gán` : ''}.
+      res.innerHTML = `Đã ${cmPlan.mode === 'create' ? 'tạo lớp <strong>' + escapeHtml(cls.name) + '</strong> (' + escapeHtml(cls.schoolYear) + ')' : 'cập nhật lớp <strong>' + escapeHtml(cls.name) + '</strong>'}: <strong>${created}</strong> tài khoản mới${linked ? `, <strong>${linked}</strong> tài khoản có sẵn được gán` : ''}${rosterOnly ? `, <strong>${rosterOnly}</strong> học sinh đã vào danh sách lớp nhưng <b>chưa có tài khoản</b> (bấm "Tạo tài khoản cho cả lớp" ở lớp để tạo)` : ''}.
         ${created ? `<button type="button" class="btn btn-primary btn-sm" style="margin-left:8px;" onclick="cmDownloadCSV('${cls.id}')">Tải danh sách ID/mật khẩu (.CSV)</button>` : ''}
         ${failed.length ? `<div style="margin-top:8px; color:var(--danger-text);">${failed.length} dòng bị bỏ qua: ${escapeHtml(failed.join(' • '))}</div>` : ''}`;
       document.getElementById('cm-preview').innerHTML = '';
@@ -5010,6 +5125,49 @@ grant select, insert, update, delete on public.app_backups to anon;
       cmRefresh();
       const again = document.getElementById('cm-add-' + classId);
       if (again) again.focus();
+    }
+
+    /* ---------- Tạo tài khoản cho cả lớp / cho một em chưa có tài khoản ---------- */
+    function cmNoAccount(cls) { return cls.students.filter(s => !appState.users.some(u => u.id === s.userId)); }
+    function cmCreateAccounts(classId, sid) {
+      if (!cmCanManage()) return;
+      const cls = cmFind(classId); if (!cls) return;
+      const list = cmNoAccount(cls).filter(s => !sid || s.sid === sid);
+      if (!list.length) { alert('Tất cả học sinh trong lớp ' + cls.name + ' đã có tài khoản.'); return; }
+      if (!sid && !confirm('Tạo tài khoản cho ' + list.length + ' học sinh chưa có tài khoản trong lớp ' + cls.name + '?\nID = viết tắt họ tên + lớp, mật khẩu mặc định ' + CLASS_DEFAULT_PASS + '.')) return;
+      const taken = cmTakenSet(), failed = [];
+      let made = 0;
+      list.forEach(s => {
+        const base = cmUsernameBase(s.fullName, cls.name);
+        if (!base) { failed.push(s.fullName + ': tên không hợp lệ'); return; }
+        const username = cmUniqueUsername(base, taken);
+        const err = createAccountRecord({ fullName: s.fullName, username, password: CLASS_DEFAULT_PASS, grade: cls.name, role: 'student' });
+        if (err) { failed.push(s.fullName + ': ' + err); return; }
+        const u = appState.users.find(x => x.username === username);
+        s.userId = u ? u.id : ''; s.auto = true;
+        if (u) { cmSyncGrade(u.id); made++; }
+      });
+      cmOpenState.set('c:' + cls.id, true);
+      cmFlash = `Đã tạo <strong>${made}</strong> tài khoản cho lớp <strong>${escapeHtml(cls.name)}</strong>. ${made ? `<button type="button" class="btn btn-primary btn-sm" style="margin-left:8px;" onclick="cmDownloadCSV('${cls.id}')">Tải danh sách ID/mật khẩu (.CSV)</button>` : ''}${failed.length ? `<div style="margin-top:6px; color:var(--danger-text);">${failed.length} em chưa tạo được: ${escapeHtml(failed.join(' • '))}</div>` : ''}`;
+      cmRefresh();
+    }
+    // Đổi họ tên một học sinh: cập nhật cả tài khoản liên kết và các lớp khác của em
+    function cmRenameStudent(classId, sid) {
+      if (!cmCanManage()) return;
+      const cls = cmFind(classId);
+      const e = cls && cls.students.find(s => s.sid === sid);
+      if (!e) return;
+      const nm = prompt('Họ và tên học sinh:', e.fullName);
+      if (nm === null) return;
+      const name = nm.replace(/\s+/g, ' ').trim();
+      if (!name) { alert('Họ tên không được để trống.'); return; }
+      e.fullName = name;
+      if (e.userId) {
+        const u = appState.users.find(x => x.id === e.userId);
+        if (u) u.fullName = name;
+        cmClasses().forEach(c => c.students.forEach(s => { if (s.userId === e.userId) s.fullName = name; }));
+      }
+      cmRefresh();
     }
 
     /* ---------- Gán tài khoản có sẵn (học sinh tự đăng ký) ---------- */
@@ -5250,12 +5408,14 @@ grant select, insert, update, delete on public.app_backups to anon;
       const key = 'c:' + c.id;
       const open = cmOpenState.get(key) === true;
       const rows = cmSortedStudents(c);
+      const noAcc = manage ? cmNoAccount(c).length : 0;
       const actions = manage ? `
         <div class="cm-actions">
           <div class="cm-add">
             <input id="cm-add-${c.id}" class="form-input" type="text" placeholder="Thêm 1 học sinh: nhập họ tên rồi Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();cmAddOne('${c.id}');}" />
             <button type="button" class="btn btn-primary btn-sm" onclick="cmAddOne('${c.id}')">+ Thêm</button>
           </div>
+          ${noAcc ? `<button type="button" class="btn btn-primary btn-sm" onclick="cmCreateAccounts('${c.id}')">Tạo tài khoản cho cả lớp (${noAcc})</button>` : ''}
           <button type="button" class="btn btn-secondary btn-sm" onclick="cmOpenPick('${c.id}','')">+ Học sinh đã có tài khoản</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="cmOpenClassModal('${c.id}')">Dán thêm danh sách</button>
           <button type="button" class="btn btn-gold btn-sm" onclick="cmDownloadCSV('${c.id}')">Tải ID/mật khẩu (.CSV)</button>
@@ -5264,7 +5424,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         </div>` : '';
       const body = rows.length ? rows.map((s, i) => {
         const u = appState.users.find(x => x.id === s.userId);
-        const st = !u ? '<span class="status-pill status-rejected">Tài khoản đã xóa</span>'
+        const st = !u ? `<span class="status-pill status-rejected">${s.userId ? 'Tài khoản đã xóa' : 'Chưa có tài khoản'}</span>`
           : u.status === 'approved' ? '<span class="status-pill status-approved">Đã duyệt</span>'
           : u.status === 'pending' ? '<span class="status-pill status-pending">Chờ duyệt</span>'
           : '<span class="status-pill status-rejected">Từ chối / Khóa</span>';
@@ -5277,6 +5437,8 @@ grant select, insert, update, delete on public.app_backups to anon;
           <td>${pass}</td>
           <td>${st}</td>
           ${manage ? `<td><div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${!u ? `<button type="button" class="btn btn-primary btn-sm" onclick="cmCreateAccounts('${c.id}','${s.sid}')">Tạo tài khoản</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" onclick="cmRenameStudent('${c.id}','${s.sid}')">Sửa tên</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="cmOpenPick('${c.id}','${s.sid}')">Gán tài khoản</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="cmRemoveStudent('${c.id}','${s.sid}')">Gỡ khỏi lớp</button>
           </div></td>` : ''}
@@ -5331,6 +5493,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           : '<div class="alert-box alert-error" style="font-size:0.86rem;">Mọi thay đổi tự động lưu trên máy, nhưng <b>tự động đồng bộ Supabase đang tắt</b> nên học sinh chưa thấy. Bật lại ở mục Cài đặt &amp; Đồng bộ dữ liệu.</div>');
 
       root.innerHTML = `
+        ${cmFlash ? `<div class="alert-box alert-success" style="display:flex; justify-content:space-between; gap:10px; align-items:flex-start;"><div>${cmFlash}</div><button type="button" class="btn btn-outline btn-sm" aria-label="Đóng thông báo" onclick="cmFlash=''; renderClassManager()">✕</button></div>` : ''}
         ${cmSync}
         <div class="stats-row" style="margin-bottom:14px;">
           <div class="stat-box"><div class="stat-label">Năm học</div><div class="stat-val">${years.length}</div></div>
@@ -5353,7 +5516,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           </div>
         </div>
         ${manage && cmPendingPromoYear() ? `<div class="alert-box alert-info" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;"><span>Đã sang năm học <strong>${cur}</strong>. Các lớp năm học <strong>${escapeHtml(cmPendingPromoYear())}</strong> chưa được chuyển lên lớp mới.</span><button type="button" class="btn btn-primary btn-sm" onclick="cmOpenPromo('${cmPendingPromoYear()}')">Lên lớp cho học sinh</button></div>` : ''}
-        ${manage ? `<p style="font-size:0.82rem; color:var(--ink-muted); margin:-4px 0 12px;">Tạo lớp sẽ tự tạo tài khoản cho từng học sinh: ID = viết tắt họ tên + lớp (vd. Nguyễn Văn An lớp 6/10 → <strong>nvan610</strong>), mật khẩu mặc định <strong>${CLASS_DEFAULT_PASS}</strong>. Học sinh đăng nhập rồi tự đổi mật khẩu trong Thẻ thành viên.</p>`
+        ${manage ? `<p style="font-size:0.82rem; color:var(--ink-muted); margin:-4px 0 12px;">Khi thêm danh sách học sinh, bạn có thể tạo tài khoản cho cả lớp: ID = viết tắt họ tên + lớp (vd. Nguyễn Văn An lớp 6/10 → <strong>nvan610</strong>), mật khẩu mặc định <strong>${CLASS_DEFAULT_PASS}</strong>. Danh sách lớp và Quản lý tài khoản luôn đồng bộ: thêm, đổi tên, xóa ở bên này sẽ cập nhật bên kia, và các mục Bài tập, Kiểm tra, Kết quả học tập… đều lấy học sinh từ danh sách lớp.</p>`
           : '<div class="alert-box alert-info" style="font-size:0.84rem;">Bạn chỉ có quyền xem danh sách lớp. Việc tạo lớp, thêm học sinh và gán tài khoản do Quản trị viên thực hiện.</div>'}
         ${yearsHTML || '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Chưa có lớp nào.' + (manage ? ' Bấm <strong>+ Tạo lớp mới</strong> để bắt đầu.' : '') + '</div>'}`;
 
