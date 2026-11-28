@@ -734,9 +734,9 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .edu-grid-4 .module-card:nth-child(2) { --tone: #9C6B14; --tone-bg: #FBF0D6; --tone-bd: #E5C484; }
-    .edu-grid-4 .module-card:nth-child(3) { --tone: #2A8C82; --tone-bg: #D9F1EE; --tone-bd: #9ED4CE; }
-    .edu-grid-4 .module-card:nth-child(4) { --tone: #5A4A82; --tone-bg: #ECE7F8; --tone-bd: #C7BBE6; }
+    .edu-grid-4 .module-card[data-i="1"] { --tone: #9C6B14; --tone-bg: #FBF0D6; --tone-bd: #E5C484; }
+    .edu-grid-4 .module-card[data-i="2"] { --tone: #2A8C82; --tone-bg: #D9F1EE; --tone-bd: #9ED4CE; }
+    .edu-grid-4 .module-card[data-i="3"] { --tone: #5A4A82; --tone-bg: #ECE7F8; --tone-bd: #C7BBE6; }
 
     .module-card:hover {
       border-color: var(--tone-bd);
@@ -1414,6 +1414,58 @@
       color: var(--ink-muted); font-size: 0.9rem; text-align: center;
     }
 
+
+    /* ===== Công tắc bật/tắt trong Cài đặt ===== */
+    .ov-off { display: none !important; }
+    .switch-row { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.92rem; color: var(--ink-dark); }
+    .switch-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .switch-ui {
+      position: relative; width: 40px; height: 22px; flex-shrink: 0; border-radius: 999px;
+      background: #B9C9D8; transition: background 0.2s;
+    }
+    .switch-ui::after {
+      content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px;
+      border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s;
+    }
+    .switch-row input:checked + .switch-ui { background: var(--blue-primary); }
+    .switch-row input:checked + .switch-ui::after { transform: translateX(18px); }
+    .switch-row input:focus-visible + .switch-ui { outline: 2px solid var(--blue-primary); outline-offset: 2px; }
+
+    /* ===== Thông báo ở Trang chủ ===== */
+    #home-announcements { display: grid; gap: 12px; margin-bottom: 22px; }
+    #home-announcements.hidden { display: none !important; }
+    .ann-item {
+      --ann: #2B72B3; --ann-bg: #EAF4FD;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+      padding: 16px 20px; border-radius: 14px; background: var(--ann-bg);
+      border: 1px solid color-mix(in srgb, var(--ann) 35%, white); border-left: 5px solid var(--ann);
+    }
+    .ann-important { --ann: #C48A2A; --ann-bg: #FFF6E2; }
+    .ann-urgent { --ann: #B3261E; --ann-bg: #FDECEA; }
+    .ann-main { min-width: 0; }
+    .ann-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; font-size: 0.8rem; }
+    .ann-level { font-weight: 700; color: var(--ann); }
+    .ann-date { color: var(--ink-muted); }
+    .ann-title { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 1.12rem; color: var(--ink-dark); line-height: 1.35; }
+    .ann-body { margin-top: 6px; font-size: 0.96rem; line-height: 1.65; color: var(--ink-dark); white-space: pre-line; word-break: break-word; }
+    .ann-close {
+      flex-shrink: 0; border: 1px solid var(--ann); background: transparent; color: var(--ann);
+      font-family: inherit; font-size: 0.82rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .ann-close:hover { background: var(--ann); color: #fff; }
+    .ann-close:focus-visible { outline: 2px solid var(--ann); outline-offset: 2px; }
+
+    /* ===== Danh sách thông báo trong Cài đặt ===== */
+    .ann-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 14px; border: 1px solid var(--border-vintage); border-radius: 12px;
+      background: var(--bg-card-tint); margin-bottom: 10px;
+    }
+    .ann-row-main { min-width: 0; flex: 1 1 260px; }
+    .ann-row-title { font-weight: 700; color: var(--blue-deep); word-break: break-word; }
+    .ann-row-meta { font-size: 0.82rem; color: var(--ink-muted); margin-top: 2px; }
+    .ann-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
     @keyframes heroIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     @media (prefers-reduced-motion: no-preference) {
       .hero-edu { animation: heroIn 0.55s ease-out both; }
@@ -1758,6 +1810,9 @@
     <main class="main-container">
       <!-- ===== TRANG CHỦ GIÁO DỤC ===== -->
       <section id="view-home">
+        <!-- Thông báo của quản trị viên (nội dung soạn trong Cài đặt) -->
+        <div id="home-announcements" class="hidden"></div>
+
         <div class="vintage-card vintage-double-border hero-edu">
           <div class="hero-copy">
             <h1>
@@ -2189,6 +2244,39 @@
                   </div>
                 </div>
 
+                <!-- Thông báo gửi tới người dùng (chỉ Quản trị viên) -->
+                <div class="setting-card" style="grid-column: 1 / -1;">
+                  <h3>Thông báo gửi tới người dùng</h3>
+                  <p>Soạn thông báo hiển thị ở đầu Trang chủ của mọi người dùng. Người dùng bấm "Đã đọc" để ẩn thông báo trên máy của họ. Người dùng sẽ thấy thông báo mới khi đăng nhập hoặc tải lại trang.</p>
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" for="ann-title">Tiêu đề</label>
+                      <input class="form-input" id="ann-title" type="text" maxlength="120" placeholder="Ví dụ: Lịch học tuần này có thay đổi" />
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" for="ann-level">Mức độ</label>
+                      <select class="form-input" id="ann-level">
+                        <option value="info">Thông tin</option>
+                        <option value="important">Quan trọng</option>
+                        <option value="urgent">Khẩn</option>
+                      </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                      <label class="form-label" for="ann-until">Hiển thị đến ngày <span style="font-weight:400; color:var(--ink-muted);">(để trống nếu không giới hạn)</span></label>
+                      <input class="form-input" id="ann-until" type="date" />
+                    </div>
+                  </div>
+                  <div class="form-group" style="margin-bottom:12px;">
+                    <label class="form-label" for="ann-body">Nội dung</label>
+                    <textarea class="form-input" id="ann-body" rows="3" maxlength="1000" style="resize:vertical;" placeholder="Nhập nội dung thông báo..."></textarea>
+                  </div>
+                  <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                    <button type="button" id="ann-save-btn" class="btn btn-primary btn-sm" onclick="saveAnnouncement()">Đăng thông báo</button>
+                    <button type="button" id="ann-cancel-btn" class="btn btn-outline btn-sm hidden" onclick="cancelAnnouncementEdit()">Hủy sửa</button>
+                  </div>
+                  <div id="ann-list"></div>
+                </div>
+
                 <!-- Chỉnh sửa nội dung Tổng quan lớp học & giáo viên (chỉ Quản trị viên) -->
                 <div class="setting-card" style="grid-column: 1 / -1;">
                   <h3>Nội dung Trang chủ: Tổng quan về lớp học &amp; giáo viên</h3>
@@ -2590,6 +2678,8 @@ grant select, insert, update, delete on public.app_backups to anon;
           imageUrl: 'https://placehold.co/800x420/DCEEFB/1B4975?text=Lop+Van+Thay+Hieu+%E2%80%A2+Lop+Hoc+Hanh+Phuc',
           imageCaption: 'Chúc các em có những giờ học văn thật vui, sâu sắc và tràn đầy năng lượng!'
         },
+        // Thông báo của quản trị viên gửi tới người dùng (hiển thị ở Trang chủ)
+        announcements: [],
         // Bài viết hiển thị ở Trang chủ (pinned = bài ghim, featured = bài nổi bật); nằm trong settings để đồng bộ Supabase
         posts: [
           { id: 'p-001', title: 'Tản văn: Một ngày sống chậm lại', excerpt: 'Những trang viết nhỏ ghi lại cảm xúc chân thật từ đời sống quanh ta.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-27', pinned: false, featured: true },
@@ -2906,6 +2996,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       renderHomeQuote();
       renderHomePosts();
       renderHomeOverview();
+      renderAnnouncements();
       updateTopbarLive();
       renderSyncStatus();
       refreshAdminViews();
@@ -2957,6 +3048,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     function applyFeatureVisibility() {
       const moreWrap = document.getElementById('nav-more-wrap');
       renderHomeOverview();
+      renderAnnouncements();
       renderHomePosts();
       const coreGrid = document.getElementById('home-overview');
       const quoteBox = document.getElementById('home-quote');
@@ -2994,12 +3086,14 @@ grant select, insert, update, delete on public.app_backups to anon;
       const d = DEFAULT_HOME_OVERVIEW;
       const saved = Array.isArray(o.cards) ? o.cards : [];
       return {
+        enabled: o.enabled !== false,
         title: typeof o.title === 'string' ? o.title : d.title,
         subtitle: typeof o.subtitle === 'string' ? o.subtitle : d.subtitle,
         cards: d.cards.map((c, i) => ({
           title: saved[i] && typeof saved[i].title === 'string' ? saved[i].title : c.title,
           body: saved[i] && typeof saved[i].body === 'string' ? saved[i].body : c.body,
-          tag: saved[i] && typeof saved[i].tag === 'string' ? saved[i].tag : c.tag
+          tag: saved[i] && typeof saved[i].tag === 'string' ? saved[i].tag : c.tag,
+          enabled: !(saved[i] && saved[i].enabled === false)
         }))
       };
     }
@@ -3007,10 +3101,13 @@ grant select, insert, update, delete on public.app_backups to anon;
       const grid = document.getElementById('home-overview-grid');
       if (!grid) return;
       const o = getHomeOverview();
+      const visible = o.cards.map((c, i) => ({ c, i })).filter(x => x.c.enabled);
+      const wrap = document.getElementById('home-overview');
+      if (wrap) wrap.classList.toggle('ov-off', !o.enabled || !visible.length);
       document.getElementById('home-overview-title').textContent = o.title;
       document.getElementById('home-overview-sub').textContent = o.subtitle;
-      grid.innerHTML = o.cards.map((c, i) => `
-        <div class="vintage-card module-card">
+      grid.innerHTML = visible.map(({ c, i }) => `
+        <div class="vintage-card module-card" data-i="${i}">
           <div>
             <div class="module-icon"><svg class="lux-svg" viewBox="0 0 24 24">${OVERVIEW_ICONS[i]}</svg></div>
             <h3>${escapeHtml(c.title)}</h3>
@@ -3019,12 +3116,142 @@ grant select, insert, update, delete on public.app_backups to anon;
           ${c.tag ? `<span class="overview-tag">${escapeHtml(c.tag)}</span>` : ''}
         </div>`).join('');
     }
+    /* ===== Thông báo của quản trị viên ===== */
+    const ANN_DISMISS_KEY = 'thayhieugenz_ann_dismissed_v1';
+    const ANN_LEVELS = { info: 'Thông tin', important: 'Quan trọng', urgent: 'Khẩn' };
+    let annEditingId = null;
+    function getAnnouncements() {
+      const a = appState.settings && appState.settings.announcements;
+      return Array.isArray(a) ? a : [];
+    }
+    function annKey(a) { return a.id + '@' + (a.updatedAt || a.createdAt || ''); }
+    function annDismissed() { try { return new Set(JSON.parse(localStorage.getItem(ANN_DISMISS_KEY) || '[]')); } catch (e) { return new Set(); } }
+    function annExpired(a) { return !!a.until && a.until < new Date().toISOString().slice(0, 10); }
+    function fmtAnnDate(iso) { try { return new Date(iso).toLocaleDateString('vi-VN'); } catch (e) { return ''; } }
+    function renderAnnouncements() {
+      const box = document.getElementById('home-announcements');
+      if (!box) return;
+      const dis = annDismissed();
+      const list = getAnnouncements()
+        .filter(a => a.active !== false && !annExpired(a) && !dis.has(annKey(a)))
+        .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
+      box.classList.toggle('hidden', !list.length);
+      box.innerHTML = list.map(a => `
+        <div class="ann-item ann-${escapeHtml(a.level in ANN_LEVELS ? a.level : 'info')}" role="status">
+          <div class="ann-main">
+            <div class="ann-head"><span class="ann-level">${ANN_LEVELS[a.level] || ANN_LEVELS.info}</span><span class="ann-date">${escapeHtml(fmtAnnDate(a.createdAt))}</span></div>
+            <div class="ann-title">${escapeHtml(a.title)}</div>
+            ${a.body ? `<p class="ann-body">${escapeHtml(a.body)}</p>` : ''}
+          </div>
+          <button type="button" class="ann-close" onclick="dismissAnnouncement('${escapeHtml(a.id)}')">Đã đọc</button>
+        </div>`).join('');
+    }
+    function dismissAnnouncement(id) {
+      const a = getAnnouncements().find(x => x.id === id);
+      if (!a) return;
+      const dis = annDismissed(); dis.add(annKey(a));
+      try { localStorage.setItem(ANN_DISMISS_KEY, JSON.stringify([...dis].slice(-200))); } catch (e) {}
+      renderAnnouncements();
+    }
+    function renderAnnouncementEditor() {
+      const box = document.getElementById('ann-list');
+      if (!box) return;
+      const list = getAnnouncements().slice().sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
+      if (!list.length) { box.innerHTML = '<div class="posts-empty">Chưa có thông báo nào. Soạn ở khung phía trên rồi bấm "Đăng thông báo".</div>'; return; }
+      box.innerHTML = list.map(a => {
+        const expired = annExpired(a);
+        const state = a.active === false ? 'Đang ẩn' : expired ? 'Đã hết hạn' : 'Đang hiển thị';
+        return `
+        <div class="ann-row">
+          <div class="ann-row-main">
+            <div class="ann-row-title">${escapeHtml(a.title)}</div>
+            <div class="ann-row-meta">${ANN_LEVELS[a.level] || ANN_LEVELS.info} • ${escapeHtml(fmtAnnDate(a.createdAt))}${a.until ? ' • đến ' + escapeHtml(fmtAnnDate(a.until)) : ''} • <strong>${state}</strong></div>
+          </div>
+          <div class="ann-row-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="toggleAnnouncement('${escapeHtml(a.id)}')">${a.active === false ? 'Hiện' : 'Ẩn'}</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="editAnnouncement('${escapeHtml(a.id)}')">Sửa</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="deleteAnnouncement('${escapeHtml(a.id)}')">Xóa</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function annIsAdmin() {
+      if (currentUser && currentUser.role === 'admin') return true;
+      showSettingsFeedback('Chỉ Quản trị viên mới được quản lý thông báo.', 'error');
+      return false;
+    }
+    function saveAnnouncement() {
+      if (!annIsAdmin()) return;
+      const g = id => (document.getElementById(id)?.value || '').trim();
+      const title = g('ann-title'), body = g('ann-body'), level = g('ann-level') || 'info', until = g('ann-until');
+      if (!title) { showSettingsFeedback('Thông báo cần có tiêu đề.', 'error'); return; }
+      const list = getAnnouncements().slice();
+      const now = new Date().toISOString();
+      if (annEditingId) {
+        const a = list.find(x => x.id === annEditingId);
+        if (a) Object.assign(a, { title, body, level, until, updatedAt: now });
+      } else {
+        list.push({ id: 'a-' + Date.now().toString(36), title, body, level, until, active: true, createdAt: now });
+      }
+      appState.settings.announcements = list;
+      persistState(true);
+      const wasEdit = !!annEditingId;
+      cancelAnnouncementEdit();
+      renderAnnouncementEditor();
+      renderAnnouncements();
+      showSettingsFeedback((wasEdit ? 'Đã cập nhật thông báo.' : 'Đã đăng thông báo.') + syncNote(), 'success');
+    }
+    function editAnnouncement(id) {
+      const a = getAnnouncements().find(x => x.id === id);
+      if (!a) return;
+      annEditingId = id;
+      document.getElementById('ann-title').value = a.title || '';
+      document.getElementById('ann-body').value = a.body || '';
+      document.getElementById('ann-level').value = a.level in ANN_LEVELS ? a.level : 'info';
+      document.getElementById('ann-until').value = a.until || '';
+      document.getElementById('ann-save-btn').textContent = 'Lưu chỉnh sửa';
+      document.getElementById('ann-cancel-btn').classList.remove('hidden');
+      document.getElementById('ann-title').focus();
+    }
+    function cancelAnnouncementEdit() {
+      annEditingId = null;
+      ['ann-title', 'ann-body', 'ann-until'].forEach(i => { const el = document.getElementById(i); if (el) el.value = ''; });
+      const lv = document.getElementById('ann-level'); if (lv) lv.value = 'info';
+      const sb = document.getElementById('ann-save-btn'); if (sb) sb.textContent = 'Đăng thông báo';
+      const cb = document.getElementById('ann-cancel-btn'); if (cb) cb.classList.add('hidden');
+    }
+    function toggleAnnouncement(id) {
+      if (!annIsAdmin()) return;
+      const list = getAnnouncements().slice();
+      const a = list.find(x => x.id === id);
+      if (!a) return;
+      a.active = a.active === false;
+      appState.settings.announcements = list;
+      persistState(true);
+      renderAnnouncementEditor(); renderAnnouncements();
+      showSettingsFeedback((a.active ? 'Đã hiện' : 'Đã ẩn') + ' thông báo.' + syncNote(), 'info');
+    }
+    function deleteAnnouncement(id) {
+      if (!annIsAdmin()) return;
+      if (!confirm('Xóa thông báo này? Người dùng sẽ không còn thấy nó nữa.')) return;
+      appState.settings.announcements = getAnnouncements().filter(x => x.id !== id);
+      if (annEditingId === id) cancelAnnouncementEdit();
+      persistState(true);
+      renderAnnouncementEditor(); renderAnnouncements();
+      showSettingsFeedback('Đã xóa thông báo.' + syncNote(), 'info');
+    }
+
     function renderOverviewEditor() {
       const box = document.getElementById('ov-editor-fields');
       if (!box) return;
       const o = getHomeOverview();
       const attr = v => escapeHtml(v).replace(/"/g, '&quot;');
       box.innerHTML = `
+        <label class="switch-row" style="margin-bottom:14px;">
+          <input type="checkbox" id="ov-enabled" ${o.enabled ? 'checked' : ''} onchange="toggleOverviewSection(this.checked)" />
+          <span class="switch-ui"></span>
+          <span><strong>Hiển thị cả phần Tổng quan</strong> ở Trang chủ</span>
+        </label>
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
           <div class="form-group" style="margin-bottom:0;">
             <label class="form-label" for="ov-title">Tiêu đề phần Tổng quan</label>
@@ -3038,7 +3265,11 @@ grant select, insert, update, delete on public.app_backups to anon;
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
           ${o.cards.map((c, i) => `
             <div style="background:var(--bg-card-tint); border:1px solid var(--border-vintage); border-radius:var(--radius-sm); padding:12px 14px;">
-              <div style="font-weight:700; color:var(--blue-deep); font-size:0.86rem; margin-bottom:8px;">Thẻ ${i + 1}</div>
+              <label class="switch-row" style="margin-bottom:10px;">
+                <input type="checkbox" id="ov-c${i}-on" ${c.enabled ? 'checked' : ''} onchange="toggleOverviewCard(${i}, this.checked)" />
+                <span class="switch-ui"></span>
+                <span><strong>Thẻ ${i + 1}</strong> <span style="color:var(--ink-muted);">— hiển thị ở Trang chủ</span></span>
+              </label>
               <div class="form-group" style="margin-bottom:8px;">
                 <label class="form-label" for="ov-c${i}-title">Tiêu đề thẻ</label>
                 <input class="form-input" id="ov-c${i}-title" type="text" value="${attr(c.title)}" />
@@ -3057,12 +3288,30 @@ grant select, insert, update, delete on public.app_backups to anon;
     function saveHomeOverview() {
       if (!currentUser || currentUser.role !== 'admin') { showSettingsFeedback('Chỉ Quản trị viên mới được chỉnh sửa phần này.', 'error'); return; }
       const val = id => (document.getElementById(id)?.value || '').trim();
-      const cards = DEFAULT_HOME_OVERVIEW.cards.map((_, i) => ({ title: val('ov-c' + i + '-title'), body: val('ov-c' + i + '-body'), tag: val('ov-c' + i + '-tag') }));
+      const on = id => document.getElementById(id)?.checked !== false;
+      const cards = DEFAULT_HOME_OVERVIEW.cards.map((_, i) => ({ title: val('ov-c' + i + '-title'), body: val('ov-c' + i + '-body'), tag: val('ov-c' + i + '-tag'), enabled: on('ov-c' + i + '-on') }));
       if (cards.some(c => !c.title)) { showSettingsFeedback('Mỗi thẻ cần có tiêu đề.', 'error'); return; }
-      appState.settings.homeOverview = { title: val('ov-title'), subtitle: val('ov-sub'), cards };
+      appState.settings.homeOverview = { enabled: on('ov-enabled'), title: val('ov-title'), subtitle: val('ov-sub'), cards };
       persistState(true);
       renderHomeOverview();
-      showSettingsFeedback('Đã lưu nội dung phần Tổng quan lớp học & giáo viên.', 'success');
+      showSettingsFeedback('Đã lưu nội dung phần Tổng quan lớp học & giáo viên.' + syncNote(), 'success');
+    }
+    function toggleOverviewSection(on) {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const cur = getHomeOverview();
+      appState.settings.homeOverview = { ...cur, enabled: !!on };
+      persistState(true);
+      renderHomeOverview();
+      showSettingsFeedback((on ? 'Đã hiện' : 'Đã ẩn') + ' phần Tổng quan ở Trang chủ.' + syncNote(), 'info');
+    }
+    function toggleOverviewCard(i, on) {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const cur = getHomeOverview();
+      cur.cards[i].enabled = !!on;
+      appState.settings.homeOverview = cur;
+      persistState(true);
+      renderHomeOverview();
+      showSettingsFeedback((on ? 'Đã hiện' : 'Đã ẩn') + ' thẻ ' + (i + 1) + ' ở Trang chủ.' + syncNote(), 'info');
     }
     function resetHomeOverview() {
       if (!currentUser || currentUser.role !== 'admin') return;
@@ -3289,7 +3538,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (tab) tab.classList.toggle('hidden', k !== subtab);
         if (btn) btn.classList.toggle('active', k === subtab);
       });
-      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); }
+      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
@@ -4127,6 +4376,11 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     /* ================= SETTINGS, BACKUP, EXPORT & IMPORT ================= */
+    function syncNote() {
+      if (!cloudCfg()) return ' (Chưa kết nối Supabase nên thay đổi mới chỉ lưu trên máy này.)';
+      if (!autoSyncEnabled()) return ' (Tự động sao lưu đang tắt nên người dùng chưa thấy thay đổi cho tới khi bạn sao lưu.)';
+      return ' Hệ thống sẽ tự sao lưu sau vài giây.';
+    }
     function showSettingsFeedback(msg, type = 'success') {
       const el = document.getElementById('settings-feedback');
       el.className = 'alert-box ' + (type === 'error' ? 'alert-error' : type === 'info' ? 'alert-info' : 'alert-success');
@@ -4447,7 +4701,13 @@ grant select, insert, update, delete on public.app_backups to anon;
           else if (last) { text = 'Đã sao lưu lúc ' + fmtSyncTime(last); cls = 'sync-ok'; }
           else { text = 'Chưa có bản sao lưu'; cls = 'sync-warn'; }
       }
-      if (side) { side.textContent = text; side.className = cls; }
+      if (side) {
+        side.textContent = text; side.className = cls;
+        const needAction = syncState.kind === 'conflict' || syncState.kind === 'error';
+        side.style.cursor = needAction ? 'pointer' : '';
+        side.style.textDecoration = needAction ? 'underline' : '';
+        side.onclick = needAction ? () => pushBackupToCloud({ history: true }) : null;
+      }
       setCloudInfo(text + (tip && syncState.kind === 'error' ? ' — ' + tip : ''));
     }
     async function pushBackupToCloud(opts = {}) {
@@ -4463,7 +4723,11 @@ grant select, insert, update, delete on public.app_backups to anon;
         const meta = await fetchCloudMeta(sb);
         const unknownCloud = meta && (!sb.lastCloudAt || new Date(meta.updated_at) > new Date(sb.lastCloudAt));
         if (unknownCloud && !opts.force) {
-          if (opts.silent) { cloudDirty = true; setSyncStatus('conflict'); return false; }
+          if (opts.silent) {
+            cloudDirty = true; setSyncStatus('conflict');
+            showSettingsFeedback('Chưa sao lưu được: trên Supabase có bản mà máy này chưa kéo về. Bấm vào dòng "Sao lưu Supabase" ở thanh bên trái (hoặc nút "Sao lưu lên Supabase ngay") để chọn ghi đè.', 'error');
+            return false;
+          }
           if (!confirm(`Trên Supabase đang có bản ${new Date(meta.updated_at).toLocaleString('vi-VN')} (${meta.user_count} hồ sơ) mà máy này chưa kéo về.\nGhi đè bằng dữ liệu của máy này?`)) { cloudDirty = true; setSyncStatus('conflict'); return false; }
         }
         const now = new Date().toISOString();
@@ -4659,6 +4923,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         const r = await syncProfiles();
         if (typeof applyFeatureVisibility === 'function') applyFeatureVisibility();
         if (typeof renderClassModulesUI === 'function') { try { renderClassModulesUI(); } catch (e) {} }
+        try { renderHomeOverview(); renderAnnouncements(); renderHomePosts(); } catch (e) {}
         if (myRank() >= 1 && typeof refreshAdminViews === 'function') { try { refreshAdminViews(); } catch (e) {} }
         if (showStatus) setLoginSyncStatus(r.ok ? 'Đã cập nhật dữ liệu lúc ' + new Date().toLocaleTimeString('vi-VN') + '.' : 'Đã tải cài đặt mới; hồ sơ chưa đồng bộ được (' + r.error + ').', !r.ok);
         return true;
