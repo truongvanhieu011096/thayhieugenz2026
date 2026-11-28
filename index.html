@@ -1644,6 +1644,30 @@
     .bk-pg-in td, .bk-pg-in th { border: 1px solid #cbbfa6; padding: 3px 6px; }
     .bk-pg-in blockquote { margin: 0 0 .6em; padding-left: .9em; border-left: 3px solid #cbbfa6; font-style: italic; }
     .bk-no { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; font-style: normal; color: #8b7d66; }
+    /* ===== Bộ công cụ dạy học có sẵn ===== */
+    #tb-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; background: #f8fafc; }
+    .tb-top { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--blue-deep); color: #fff; }
+    .tb-body { flex: 1; min-height: 0; overflow: auto; padding: 16px; max-width: 980px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+    .tb-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .tb-row label { display: inline-flex; gap: 6px; align-items: center; font-size: .9rem; }
+    .tb-roster { margin-bottom: 12px; } .tb-roster select, .tb-roster textarea { max-width: 420px; width: 100%; margin-bottom: 6px; }
+    .tb-note { font-size: .8rem; color: var(--ink-muted); font-weight: 400; }
+    .tb-sub { font-weight: 700; color: var(--blue-deep); margin: 14px 0 6px; }
+    .tb-big { font-size: clamp(2.2rem, 9vw, 5rem); font-weight: 800; color: var(--blue-deep); text-align: center; padding: 18px 8px; overflow-wrap: anywhere; min-height: 1.4em; }
+    .tb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tb-chip { border: 1px solid var(--border-vintage); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: .85rem; cursor: pointer; }
+    .tb-chip-done { background: #e2e8f0; color: #64748b; cursor: default; }
+    .tb-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .tb-gcard { background: #fff; border: 1px solid var(--border-vintage); border-radius: var(--radius-md); padding: 12px 14px; font-size: .92rem; line-height: 1.7; }
+    .tb-gtitle { font-weight: 800; color: var(--blue-deep); margin-bottom: 4px; }
+    .tb-clock { font: 800 clamp(3.5rem, 16vw, 9rem)/1.1 'Courier New', monospace; text-align: center; color: var(--blue-deep); padding: 14px 0 8px; }
+    .tb-clock.tb-warn { color: #dc2626; } .tb-clock.tb-end { color: #dc2626; animation: tb-blink .6s steps(2) infinite; }
+    @keyframes tb-blink { 50% { opacity: .25; } }
+    .tb-bar { height: 10px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin: 0 0 16px; } .tb-bar > div { height: 100%; background: var(--blue-primary); transition: width .2s linear; }
+    .tb-laps { text-align: center; line-height: 1.9; max-height: 40vh; overflow: auto; }
+    .tb-score { font-size: 3.2rem; font-weight: 800; color: var(--blue-deep); line-height: 1.3; }
+    .tb-meter { position: relative; height: 34px; background: #e2e8f0; border-radius: 8px; overflow: hidden; margin: 12px 0 18px; }
+    #tn2-bar { height: 100%; width: 0; transition: background .2s; } #tn2-th { position: absolute; top: 0; bottom: 0; width: 3px; background: #111827; }
   </style>
 </head>
 <body>
@@ -3302,7 +3326,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
-      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset(); bkReset();
+      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset(); bkReset(); tbClose();
       const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
       const kgRootOut = document.getElementById('kg-root'); if (kgRootOut) kgRootOut.innerHTML = '';
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
@@ -5013,7 +5037,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       try {
         if (currentUser && currentUser.role === 'admin' && cloudCfg() && autoSyncEnabled() && !cloudBusy) {
           clearTimeout(cloudTimer);
-          cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 1000);
+          cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 400);
         }
       } catch (e) {}
       refreshAdminViews();   // đã gồm vẽ lại bảng quản lý lớp nếu đang mở
@@ -6774,16 +6798,16 @@ grant select, insert, update, delete on public.app_backups to anon;
     function rfCanRead(d) { return d.ext === 'pdf' || d.ext === 'docx' || d.ext === 'epub'; }
     function rfReset() { rfDocs = []; rfLoaded = false; rfMode = 'list'; rfDraft = null; rfBusy = false; rfBlobs = {}; rfCloseReader(); const r = document.getElementById('rf-root'); if (r) r.innerHTML = ''; }
     function rfOpenModule() { rfMode = 'list'; rfDraft = null; rfRender(); rfLoad(); }
-    async function rfLoad() {
+    async function rfLoad(silent) {
       if (!currentUser) return;
       if (!cloudCfg()) { rfOnline = false; rfLoaded = true; rfRender(); return; }
       try {
         const rows = await blList('refdoc-', 1000);
         rfDocs = (rows || []).filter(d => d && d.id && d.title);
         rfOnline = true;
-      } catch (e) { rfOnline = true; alert('Không tải được danh sách tài liệu (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      } catch (e) { rfOnline = true; if (!silent) alert('Không tải được danh sách tài liệu (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
       rfLoaded = true;
-      if (document.getElementById('rf-root') && rfMode === 'list') rfRender();
+      if (document.getElementById('rf-root') && rfMode === 'list') { if (silent) rfRenderList(); else rfRender(); }
     }
 
     function rfRender() {
@@ -7115,15 +7139,15 @@ grant select, insert, update, delete on public.app_backups to anon;
     function bkFind(id) { return bkDocs.find(d => d.id === id); }
     function bkReset() { bkDocs = []; bkLoaded = false; bkMode = 'list'; bkDraft = null; bkBusy = false; bkBlobs = {}; bkClose(); bkCloseDetail(); const r = document.getElementById('bk-root'); if (r) r.innerHTML = ''; }
     function bkOpenModule() { bkMode = 'list'; bkDraft = null; bkRender(); bkLoad(); }
-    async function bkLoad() {
+    async function bkLoad(silent) {
       if (!currentUser) return;
       if (!cloudCfg()) { bkOnline = false; bkLoaded = true; bkRender(); return; }
       try {
         const rows = await blList('bookdoc-', 1000);
         bkDocs = (rows || []).filter(d => d && d.id && d.title); bkOnline = true;
-      } catch (e) { bkOnline = true; alert('Không tải được giá sách (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      } catch (e) { bkOnline = true; if (!silent) alert('Không tải được giá sách (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
       bkLoaded = true;
-      if (document.getElementById('bk-root') && bkMode === 'list') bkRender();
+      if (document.getElementById('bk-root') && bkMode === 'list') { if (silent) bkRenderList(); else bkRender(); }
     }
 
     /* ---- Giá sách ---- */
@@ -7594,6 +7618,321 @@ grant select, insert, update, delete on public.app_backups to anon;
       }
     }
 
+    /* ================= BỘ CÔNG CỤ CÓ SẴN (thẻ Chung): chạy ngay trong web, lấy danh sách học sinh từ Quản lý lớp học ================= */
+    const TB_TOOLS = [
+      { key: 'call', icon: '🎤', name: 'Gọi tên học sinh', desc: 'Bốc ngẫu nhiên từng em, không gọi trùng; có thể đánh dấu em vắng và đọc to tên.' },
+      { key: 'group', icon: '👥', name: 'Chia nhóm học sinh', desc: 'Chia ngẫu nhiên theo số nhóm hoặc số em mỗi nhóm, tự chọn nhóm trưởng.' },
+      { key: 'timer', icon: '⏳', name: 'Đồng hồ đếm ngược', desc: 'Chọn thời gian tùy ý, nhiều âm báo hết giờ (chuông, còi, trống...), chỉnh âm lượng và số lần lặp.' },
+      { key: 'stopwatch', icon: '⏱️', name: 'Đồng hồ bấm giờ', desc: 'Bấm giờ có ghi vòng, dùng cho thảo luận, thuyết trình, nói nghe.' },
+      { key: 'wheel', icon: '🎡', name: 'Vòng quay may mắn', desc: 'Quay chọn học sinh (hoặc nội dung tự nhập), có thể loại người đã trúng.' },
+      { key: 'score', icon: '🏆', name: 'Bảng điểm các đội', desc: 'Cộng/trừ điểm nhanh cho các nhóm khi chơi trò chơi, thi đua trong tiết học.' },
+      { key: 'dice', icon: '🎲', name: 'Xúc xắc, đồng xu, số ngẫu nhiên', desc: 'Tung xúc xắc, đồng xu hoặc bốc số ngẫu nhiên trong khoảng tự chọn.' },
+      { key: 'noise', icon: '🔊', name: 'Đo độ ồn của lớp', desc: 'Dùng micro đo mức ồn, vượt ngưỡng thì cảnh báo (cần cho phép micro).' }
+    ];
+    let tb = null, tbCtx = null, tbSndTimers = [];
+    const tbE = id => document.getElementById(id);
+    const tbRand = n => Math.floor(Math.random() * n);
+    function tbShuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = tbRand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function tbCardsHTML() {
+      return TB_TOOLS.map(t => `<div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">CÔNG CỤ CÓ SẴN</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px;">${t.icon} ${escapeHtml(t.name)}</div>
+          <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:8px;">${escapeHtml(t.desc)}</p>
+          <button type="button" class="btn btn-primary btn-sm" onclick="tbOpen('${t.key}')">▶ Mở</button></div>`).join('');
+    }
+    function tbKey(e) { if (e.key === 'Escape') tbClose(); }
+    function tbClose() {
+      if (tb && tb.cleanup) { try { tb.cleanup(); } catch (e) {} }
+      tb = null; tbStopSound();
+      const o = tbE('tb-overlay'); if (o) o.remove();
+      document.removeEventListener('keydown', tbKey);
+      if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      document.body.style.overflow = '';
+    }
+    function tbFull() { const o = tbE('tb-overlay'); if (!o) return; if (document.fullscreenElement) document.exitFullscreen(); else if (o.requestFullscreen) o.requestFullscreen().catch(() => {}); }
+    function tbOpen(key) {
+      const t = TB_TOOLS.find(x => x.key === key); if (!t) return;
+      tbClose();
+      const o = document.createElement('div'); o.id = 'tb-overlay';
+      o.innerHTML = `<div class="tb-top"><strong style="flex:1;">${t.icon} ${escapeHtml(t.name)}</strong><button type="button" class="btn btn-outline btn-sm" style="background:#fff;" onclick="tbFull()">⛶ Toàn màn hình</button><button type="button" class="btn btn-outline btn-sm" style="background:#fff;" onclick="tbClose()">✕ Đóng</button></div><div id="tb-body" class="tb-body"></div>`;
+      document.body.appendChild(o); document.body.style.overflow = 'hidden';
+      document.addEventListener('keydown', tbKey);
+      tb = { key, cleanup: null, onRoster: null };
+      ({ call: tbCall, group: tbGroup, timer: tbTimer, stopwatch: tbStopwatch, wheel: tbWheel, score: tbScore, dice: tbDice, noise: tbNoise })[key](tbE('tb-body'));
+    }
+
+    /* ---- Danh sách học sinh dùng chung ---- */
+    function tbRosterHTML(p) {
+      const cls = cmClasses().slice().sort((a, b) => cmYearStart(b.schoolYear) - cmYearStart(a.schoolYear) || String(a.name).localeCompare(String(b.name), 'vi'));
+      let last = ''; try { last = localStorage.getItem('tb-class') || ''; } catch (e) {}
+      const sel = cls.some(c => c.id === last) ? last : (cls[0] ? cls[0].id : '');
+      return `<div class="tb-roster"><select id="${p}-cls" class="form-input" onchange="tbRosterChange('${p}')">${cls.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === sel ? 'selected' : ''}>Lớp ${escapeHtml(c.name)} (${escapeHtml(c.schoolYear)}) – ${c.students.length} học sinh</option>`).join('')}<option value="" ${sel ? '' : 'selected'}>✎ Tự nhập danh sách</option></select>
+        <textarea id="${p}-txt" class="form-input" rows="3" placeholder="Mỗi dòng một tên..." onchange="tbRosterChange('${p}')" style="${sel ? 'display:none;' : ''}"></textarea></div>`;
+    }
+    function tbRosterChange(p) {
+      const v = tbE(p + '-cls').value; tbE(p + '-txt').style.display = v ? 'none' : '';
+      try { if (v) localStorage.setItem('tb-class', v); } catch (e) {}
+      if (tb && tb.onRoster) tb.onRoster();
+    }
+    function tbNames(p) {
+      const v = tbE(p + '-cls').value;
+      if (v) { const c = cmClasses().find(x => x.id === v); return c ? c.students.map(s => String(s.fullName || '').trim()).filter(Boolean) : []; }
+      return tbE(p + '-txt').value.split(/\n/).map(s => s.trim()).filter(Boolean);
+    }
+    function tbSpeak(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'vi-VN'; speechSynthesis.speak(u); } catch (e) {} }
+
+    /* ---- 1. Gọi tên ---- */
+    function tbCall(body) {
+      body.innerHTML = tbRosterHTML('tc') + `<div class="tb-row"><label><input type="checkbox" id="tc-short" checked> Chỉ hiện tên (từ cuối)</label><label><input type="checkbox" id="tc-speak"> Đọc to tên</label></div>
+        <div id="tc-name" class="tb-big">Sẵn sàng</div>
+        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="tc-go" style="font-size:1.1rem; padding:10px 28px;">🎲 Gọi tên</button><button type="button" class="btn btn-outline" id="tc-reset">Làm lại</button></div>
+        <div id="tc-count" class="tb-note" style="text-align:center;"></div>
+        <div class="tb-sub">Chưa gọi <span class="tb-note">(bấm vào tên để đánh dấu vắng)</span></div><div id="tc-left" class="tb-chips"></div>
+        <div class="tb-sub">Đã gọi</div><div id="tc-done" class="tb-chips"></div>`;
+      const st = { pool: [], done: [], absent: [], busy: false };
+      const label = n => tbE('tc-short').checked ? n.split(/\s+/).slice(-1)[0] : n;
+      const draw = () => {
+        tbE('tc-left').innerHTML = st.pool.map((n, i) => `<button type="button" class="tb-chip" data-i="${i}">${escapeHtml(label(n))}</button>`).join('') || '<i class="tb-note">Đã gọi hết</i>';
+        tbE('tc-done').innerHTML = st.done.map(n => `<span class="tb-chip tb-chip-done">${escapeHtml(label(n))}</span>`).join('') || '<i class="tb-note">Chưa gọi ai</i>';
+        tbE('tc-count').textContent = 'Còn ' + st.pool.length + ' • Đã gọi ' + st.done.length + ' • Vắng ' + st.absent.length;
+      };
+      const reset = () => { st.pool = tbNames('tc'); st.done = []; st.absent = []; st.busy = false; tbE('tc-name').textContent = st.pool.length ? 'Sẵn sàng' : 'Chưa có danh sách'; draw(); };
+      const pick = () => {
+        if (st.busy) return;
+        if (!st.pool.length) { tbE('tc-name').textContent = 'Hết danh sách 🎉'; return; }
+        st.busy = true; const idx = tbRand(st.pool.length); let step = 0;
+        const tick = () => {
+          if (!tb || tb.key !== 'call') return;
+          if (step < 14) { tbE('tc-name').textContent = label(st.pool[tbRand(st.pool.length)]); setTimeout(tick, 60 + step * 18); step++; return; }
+          const n = st.pool.splice(idx, 1)[0]; st.done.push(n); st.busy = false;
+          tbE('tc-name').textContent = label(n); draw();
+          if (tbE('tc-speak').checked) tbSpeak(n);
+        };
+        tick();
+      };
+      tbE('tc-go').onclick = pick; tbE('tc-reset').onclick = reset; tbE('tc-short').onchange = draw;
+      tbE('tc-left').onclick = e => { const b = e.target.closest('[data-i]'); if (!b || st.busy) return; st.absent.push(st.pool.splice(+b.dataset.i, 1)[0]); draw(); };
+      tb.onRoster = reset; reset();
+    }
+
+    /* ---- 2. Chia nhóm ---- */
+    function tbGroup(body) {
+      body.innerHTML = tbRosterHTML('tg') + `<div class="tb-row">
+          <label>Chia theo <select id="tg-mode" class="form-input" style="width:auto;"><option value="n">số nhóm</option><option value="k">số học sinh mỗi nhóm</option></select></label>
+          <input id="tg-num" type="number" min="1" max="50" value="4" class="form-input" style="width:84px;">
+          <label><input type="checkbox" id="tg-lead" checked> Chọn nhóm trưởng ★</label></div>
+        <div class="tb-row"><button type="button" class="btn btn-primary" id="tg-go">🔀 Chia nhóm</button><button type="button" class="btn btn-outline" id="tg-copy">Sao chép kết quả</button><span id="tg-msg" class="tb-note"></span></div>
+        <div id="tg-out" class="tb-groups"></div>`;
+      let groups = [];
+      const render = () => {
+        const lead = tbE('tg-lead').checked;
+        tbE('tg-out').innerHTML = groups.map((g, i) => `<div class="tb-gcard"><div class="tb-gtitle">Nhóm ${i + 1} <span class="tb-note">(${g.length} em)</span></div>${g.map((n, j) => `<div>${lead && j === 0 ? '★ <b>' + escapeHtml(n) + '</b>' : escapeHtml(n)}</div>`).join('')}</div>`).join('');
+      };
+      const go = () => {
+        const names = tbShuffle(tbNames('tg'));
+        if (!names.length) { tbE('tg-out').innerHTML = '<i class="tb-note">Chưa có học sinh nào trong danh sách.</i>'; groups = []; return; }
+        const num = Math.max(1, Math.min(+tbE('tg-num').value || 1, 50));
+        const n = tbE('tg-mode').value === 'n' ? Math.min(num, names.length) : Math.ceil(names.length / num);
+        groups = Array.from({ length: n }, () => []); names.forEach((x, i) => groups[i % n].push(x));
+        render();
+      };
+      tbE('tg-go').onclick = go; tbE('tg-lead').onchange = render;
+      tbE('tg-copy').onclick = async () => {
+        const txt = groups.map((g, i) => 'Nhóm ' + (i + 1) + ': ' + g.map((n, j) => (tbE('tg-lead').checked && j === 0 ? '★' : '') + n).join(', ')).join('\n');
+        if (!txt) return;
+        try { await navigator.clipboard.writeText(txt); tbE('tg-msg').textContent = 'Đã sao chép.'; } catch (e) { tbE('tg-msg').textContent = 'Trình duyệt chưa cho sao chép.'; }
+      };
+    }
+
+    /* ---- Âm báo (WebAudio, không cần tệp âm thanh) ---- */
+    function tbStopSound() { tbSndTimers.forEach(clearTimeout); tbSndTimers = []; if (tbCtx) { try { tbCtx.close(); } catch (e) {} tbCtx = null; } }
+    function tbBeep(kind, vol) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || kind === 'off') return;
+      if (!tbCtx || tbCtx.state === 'closed') tbCtx = new AC();
+      const c = tbCtx; if (c.resume) c.resume();
+      const t0 = c.currentTime + 0.03;
+      const tone = (f, s, d, type, g, f2) => {
+        const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + s);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + s + d);
+        a.gain.setValueAtTime(0.0001, t0 + s); a.gain.exponentialRampToValueAtTime(Math.max(0.0002, g * vol), t0 + s + 0.02); a.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d);
+        o.connect(a); a.connect(c.destination); o.start(t0 + s); o.stop(t0 + s + d + 0.05);
+      };
+      if (kind === 'bell') for (let i = 0; i < 3; i++) { tone(1046, i * 1.1, 1.4, 'sine', 0.6); tone(2093, i * 1.1, 1, 'sine', 0.2); }
+      else if (kind === 'beep') for (let i = 0; i < 6; i++) tone(880, i * 0.35, 0.2, 'square', 0.25);
+      else if (kind === 'siren') for (let i = 0; i < 4; i++) { tone(600, i * 0.8, 0.4, 'sawtooth', 0.3, 1000); tone(1000, i * 0.8 + 0.4, 0.4, 'sawtooth', 0.3, 600); }
+      else if (kind === 'drum') for (let i = 0; i < 8; i++) tone(160, i * 0.3, 0.25, 'sine', 0.9, 45);
+      else if (kind === 'melody') [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, i * 0.28, 0.35, 'triangle', 0.5));
+      else if (kind === 'tick') tone(1200, 0, 0.08, 'square', 0.2);
+    }
+
+    /* ---- 3. Đồng hồ đếm ngược ---- */
+    function tbTimer(body) {
+      body.innerHTML = `<div class="tb-row" style="justify-content:center;">
+          <label>Phút <input id="tt2-m" type="number" min="0" max="999" value="5" class="form-input" style="width:84px;"></label>
+          <label>Giây <input id="tt2-s" type="number" min="0" max="59" value="0" class="form-input" style="width:84px;"></label></div>
+        <div class="tb-row" style="justify-content:center;">${[['30 giây', 0, 30], ['1 phút', 1, 0], ['3 phút', 3, 0], ['5 phút', 5, 0], ['10 phút', 10, 0], ['15 phút', 15, 0], ['45 phút', 45, 0]].map(p => `<button type="button" class="btn btn-outline btn-sm" data-m="${p[1]}" data-s="${p[2]}">${p[0]}</button>`).join('')}</div>
+        <div id="tt2-disp" class="tb-clock">05:00</div><div class="tb-bar"><div id="tt2-prog"></div></div>
+        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="tt2-go" style="min-width:130px;">▶ Bắt đầu</button><button type="button" class="btn btn-outline" id="tt2-reset">↺ Đặt lại</button><button type="button" class="btn btn-secondary" id="tt2-stop" style="display:none;">🔇 Tắt chuông</button></div>
+        <div class="tb-row" style="justify-content:center;">
+          <label>Âm báo hết giờ <select id="tt2-snd" class="form-input" style="width:auto;"><option value="bell">Chuông</option><option value="beep">Bíp bíp</option><option value="siren">Còi báo động</option><option value="drum">Trống</option><option value="melody">Giai điệu</option><option value="off">Không phát âm</option></select></label>
+          <label>Lặp <select id="tt2-rep" class="form-input" style="width:auto;"><option value="1">1 lần</option><option value="2">2 lần</option><option value="3" selected>3 lần</option><option value="5">5 lần</option></select></label>
+          <label>Âm lượng <input type="range" id="tt2-vol" min="0.1" max="1" step="0.05" value="0.7"></label>
+          <label><input type="checkbox" id="tt2-tick" checked> Bíp mỗi giây 5 giây cuối</label>
+          <button type="button" class="btn btn-outline btn-sm" id="tt2-test">🔈 Thử âm</button></div>`;
+      let total = 300000, left = 300000, endAt = 0, run = false, iv = 0, lastTick = -1;
+      const fmt = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
+      const draw = () => {
+        const d = tbE('tt2-disp'); d.textContent = fmt(left);
+        d.className = 'tb-clock' + (run && left <= 10000 ? ' tb-warn' : '') + (!left ? ' tb-end' : '');
+        tbE('tt2-prog').style.width = (total ? Math.max(0, left / total * 100) : 0) + '%';
+      };
+      const setFromInputs = () => { total = left = ((+tbE('tt2-m').value || 0) * 60 + Math.min(59, +tbE('tt2-s').value || 0)) * 1000; draw(); };
+      const sound = () => {
+        const kind = tbE('tt2-snd').value, vol = +tbE('tt2-vol').value, rep = +tbE('tt2-rep').value;
+        if (kind === 'off') return;
+        tbE('tt2-stop').style.display = '';
+        const gap = { bell: 3500, beep: 2300, siren: 3300, drum: 2500, melody: 1900 }[kind] || 3000;
+        for (let i = 0; i < rep; i++) tbSndTimers.push(setTimeout(() => { if (tb && tb.key === 'timer') tbBeep(kind, vol); }, i * gap));
+        tbSndTimers.push(setTimeout(() => { const b = tbE('tt2-stop'); if (b) b.style.display = 'none'; }, rep * gap));
+      };
+      const stop = () => { run = false; clearInterval(iv); tbE('tt2-go').textContent = '▶ Tiếp tục'; };
+      const tick = () => {
+        left = Math.max(0, endAt - Date.now()); draw();
+        const sec = Math.ceil(left / 1000);
+        if (left > 0 && sec <= 5 && sec !== lastTick && tbE('tt2-tick').checked && tbE('tt2-snd').value !== 'off') { lastTick = sec; tbBeep('tick', +tbE('tt2-vol').value); }
+        if (left <= 0) { stop(); tbE('tt2-go').textContent = '▶ Bắt đầu'; sound(); }
+      };
+      tbE('tt2-go').onclick = () => {
+        if (run) { stop(); return; }
+        if (left <= 0 || (left === total && !total)) setFromInputs();
+        if (left <= 0) return;
+        tbStopSound(); tbBeep('off', 0);
+        run = true; lastTick = -1; endAt = Date.now() + left; tbE('tt2-go').textContent = '⏸ Tạm dừng';
+        iv = setInterval(tick, 200); tick();
+      };
+      tbE('tt2-reset').onclick = () => { stop(); tbStopSound(); tbE('tt2-stop').style.display = 'none'; tbE('tt2-go').textContent = '▶ Bắt đầu'; setFromInputs(); };
+      tbE('tt2-stop').onclick = () => { tbStopSound(); tbE('tt2-stop').style.display = 'none'; };
+      tbE('tt2-test').onclick = () => { tbStopSound(); tbBeep(tbE('tt2-snd').value, +tbE('tt2-vol').value); };
+      body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { stop(); tbE('tt2-m').value = b.dataset.m; tbE('tt2-s').value = b.dataset.s; tbE('tt2-go').textContent = '▶ Bắt đầu'; setFromInputs(); });
+      ['tt2-m', 'tt2-s'].forEach(i => tbE(i).oninput = () => { if (!run) { tbE('tt2-go').textContent = '▶ Bắt đầu'; setFromInputs(); } });
+      tb.cleanup = () => clearInterval(iv);
+      setFromInputs();
+    }
+
+    /* ---- 4. Bấm giờ ---- */
+    function tbStopwatch(body) {
+      body.innerHTML = `<div id="sw-disp" class="tb-clock">00:00.00</div>
+        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="sw-go" style="min-width:130px;">▶ Bắt đầu</button><button type="button" class="btn btn-secondary" id="sw-lap">⚑ Ghi vòng</button><button type="button" class="btn btn-outline" id="sw-reset">↺ Đặt lại</button></div>
+        <div id="sw-laps" class="tb-laps"></div>`;
+      let acc = 0, start = 0, run = false, raf = 0; const laps = [];
+      const cur = () => acc + (run ? performance.now() - start : 0);
+      const fmt = ms => { const c = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000) % 60, m = Math.floor(ms / 60000); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0'); };
+      const loop = () => { tbE('sw-disp').textContent = fmt(cur()); if (run) raf = requestAnimationFrame(loop); };
+      tbE('sw-go').onclick = () => { if (run) { acc = cur(); run = false; tbE('sw-go').textContent = '▶ Tiếp tục'; loop(); } else { start = performance.now(); run = true; tbE('sw-go').textContent = '⏸ Tạm dừng'; loop(); } };
+      tbE('sw-lap').onclick = () => { if (!run && !acc) return; const t = cur(); laps.unshift({ t, d: t - (laps.length ? laps[0].t : 0) }); tbE('sw-laps').innerHTML = laps.map((l, i) => `<div>Vòng ${laps.length - i}: <b>${fmt(l.d)}</b> <span class="tb-note">(tổng ${fmt(l.t)})</span></div>`).join(''); };
+      tbE('sw-reset').onclick = () => { run = false; acc = 0; laps.length = 0; tbE('sw-laps').innerHTML = ''; tbE('sw-go').textContent = '▶ Bắt đầu'; loop(); };
+      tb.cleanup = () => cancelAnimationFrame(raf);
+    }
+
+    /* ---- 5. Vòng quay ---- */
+    function tbWheel(body) {
+      body.innerHTML = tbRosterHTML('tw') + `<div class="tb-row"><label><input type="checkbox" id="tw-rm"> Loại người đã trúng khỏi vòng quay</label><button type="button" class="btn btn-primary" id="tw-spin">🎡 Quay</button><button type="button" class="btn btn-outline" id="tw-reset">Làm lại</button></div>
+        <div style="text-align:center;"><canvas id="tw-cv" width="460" height="460" style="max-width:100%; height:auto;"></canvas><div id="tw-res" class="tb-big" style="font-size:2rem;"></div></div>`;
+      let names = [], ang = 0, spin = false, raf = 0;
+      const draw = () => {
+        const x = tbE('tw-cv').getContext('2d'), n = names.length, R = 220, s = 2 * Math.PI / (n || 1);
+        x.clearRect(0, 0, 460, 460);
+        if (!n) { x.fillStyle = '#64748b'; x.font = '18px sans-serif'; x.textAlign = 'center'; x.fillText('Chưa có danh sách', 230, 240); return; }
+        for (let i = 0; i < n; i++) {
+          const a0 = ang + i * s, a1 = a0 + s;
+          x.beginPath(); x.moveTo(230, 240); x.arc(230, 240, R, a0, a1); x.closePath(); x.fillStyle = 'hsl(' + ((i * 360 / n) | 0) + ' 70% ' + (i % 2 ? 60 : 70) + '%)'; x.fill();
+          x.save(); x.translate(230, 240); x.rotate(a0 + s / 2); x.fillStyle = '#1f2937'; x.font = 'bold ' + Math.max(9, Math.min(18, 420 / n)) + 'px sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+          x.fillText(names[i].split(/\s+/).slice(-2).join(' '), R - 12, 0); x.restore();
+        }
+        x.beginPath(); x.moveTo(230, 28); x.lineTo(214, 0); x.lineTo(246, 0); x.closePath(); x.fillStyle = '#dc2626'; x.fill();
+      };
+      const load = () => { names = tbNames('tw'); ang = 0; tbE('tw-res').textContent = ''; draw(); };
+      tbE('tw-spin').onclick = () => {
+        if (spin || !names.length) return; spin = true; tbE('tw-res').textContent = '';
+        const from = ang, to = ang + 2 * Math.PI * (5 + Math.random() * 3) + Math.random() * 2 * Math.PI, t0 = performance.now(), dur = 4500;
+        const step = now => {
+          const p = Math.min(1, (now - t0) / dur); ang = from + (to - from) * (1 - Math.pow(1 - p, 3)); draw();
+          if (p < 1) { raf = requestAnimationFrame(step); return; }
+          spin = false;
+          const s = 2 * Math.PI / names.length, a = (((-Math.PI / 2 - ang) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i = Math.min(names.length - 1, Math.floor(a / s));
+          tbE('tw-res').textContent = '🎉 ' + names[i];
+          if (tbE('tw-rm').checked) { names.splice(i, 1); draw(); }
+        };
+        raf = requestAnimationFrame(step);
+      };
+      tbE('tw-reset').onclick = () => { if (!spin) load(); };
+      tb.onRoster = () => { if (!spin) load(); }; tb.cleanup = () => cancelAnimationFrame(raf); load();
+    }
+
+    /* ---- 6. Bảng điểm các đội ---- */
+    function tbScore(body) {
+      body.innerHTML = `<div class="tb-row"><button type="button" class="btn btn-outline btn-sm" id="ts-add">＋ Thêm đội</button><button type="button" class="btn btn-outline btn-sm" id="ts-del">− Bớt đội</button><button type="button" class="btn btn-outline btn-sm" id="ts-zero">↺ Về 0 điểm</button></div><div id="ts-grid" class="tb-groups"></div>`;
+      let teams = [1, 2, 3, 4].map(i => ({ n: 'Đội ' + i, s: 0 }));
+      const draw = () => {
+        const top = Math.max(...teams.map(t => t.s));
+        tbE('ts-grid').innerHTML = teams.map((t, i) => `<div class="tb-gcard" style="text-align:center;${top > 0 && t.s === top ? 'border-color:#f59e0b; background:#fffbeb;' : ''}"><input class="form-input" value="${escapeHtml(t.n)}" data-n="${i}" style="text-align:center; font-weight:700;"><div class="tb-score">${t.s}</div><div class="tb-row" style="justify-content:center;">${[-1, 1, 5, 10].map(d => `<button type="button" class="btn ${d < 0 ? 'btn-outline' : 'btn-primary'} btn-sm" data-i="${i}" data-d="${d}">${d > 0 ? '+' : ''}${d}</button>`).join('')}</div></div>`).join('');
+      };
+      tbE('ts-grid').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; teams[+b.dataset.i].s += +b.dataset.d; draw(); };
+      tbE('ts-grid').oninput = e => { const n = e.target.dataset.n; if (n !== undefined) teams[+n].n = e.target.value; };
+      tbE('ts-add').onclick = () => { if (teams.length < 12) { teams.push({ n: 'Đội ' + (teams.length + 1), s: 0 }); draw(); } };
+      tbE('ts-del').onclick = () => { if (teams.length > 1) { teams.pop(); draw(); } };
+      tbE('ts-zero').onclick = () => { teams.forEach(t => t.s = 0); draw(); };
+      draw();
+    }
+
+    /* ---- 7. Xúc xắc, đồng xu, số ngẫu nhiên ---- */
+    function tbDice(body) {
+      body.innerHTML = `<div class="tb-gcard" style="margin-bottom:14px; text-align:center;"><div class="tb-gtitle">Xúc xắc</div>
+          <div class="tb-row" style="justify-content:center;"><label>Số viên <select id="td-n" class="form-input" style="width:auto;"><option>1</option><option>2</option><option>3</option></select></label><button type="button" class="btn btn-primary" id="td-roll">🎲 Tung</button></div><div id="td-out" class="tb-big">⚀</div></div>
+        <div class="tb-gcard" style="margin-bottom:14px; text-align:center;"><div class="tb-gtitle">Đồng xu</div><button type="button" class="btn btn-primary" id="tc2-go">🪙 Tung đồng xu</button><div id="tc2-out" class="tb-big">—</div></div>
+        <div class="tb-gcard" style="text-align:center;"><div class="tb-gtitle">Số ngẫu nhiên</div>
+          <div class="tb-row" style="justify-content:center;"><label>Từ <input id="tn-a" type="number" value="1" class="form-input" style="width:90px;"></label><label>đến <input id="tn-b" type="number" value="40" class="form-input" style="width:90px;"></label><button type="button" class="btn btn-primary" id="tn-go">🔢 Bốc số</button></div><div id="tn-out" class="tb-big">—</div></div>`;
+      const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+      const anim = (fn, done) => { let i = 0; const t = () => { if (!tb || tb.key !== 'dice') return; fn(); if (++i < 10) setTimeout(t, 55 + i * 12); else done && done(); }; t(); };
+      tbE('td-roll').onclick = () => { const n = +tbE('td-n').value; anim(() => { tbE('td-out').textContent = Array.from({ length: n }, () => faces[tbRand(6)]).join(' '); }); };
+      tbE('tc2-go').onclick = () => anim(() => { tbE('tc2-out').textContent = tbRand(2) ? 'MẶT SẤP' : 'MẶT NGỬA'; });
+      tbE('tn-go').onclick = () => { let a = Math.floor(+tbE('tn-a').value), b = Math.floor(+tbE('tn-b').value); if (a > b) [a, b] = [b, a]; anim(() => { tbE('tn-out').textContent = a + tbRand(b - a + 1); }); };
+    }
+
+    /* ---- 8. Đo độ ồn ---- */
+    async function tbNoise(body) {
+      body.innerHTML = `<div id="tn2-status" class="tb-big" style="font-size:1.6rem;">Đang xin quyền dùng micro...</div>
+        <div class="tb-meter"><div id="tn2-bar"></div><div id="tn2-th"></div></div>
+        <div class="tb-row" style="justify-content:center;"><label>Ngưỡng cảnh báo <input type="range" id="tn2-range" min="5" max="95" value="55"></label><label><input type="checkbox" id="tn2-alarm" checked> Phát tiếng bíp khi quá ồn</label></div>
+        <div class="tb-note" style="text-align:center;">Micro chỉ dùng để đo mức âm lượng, không ghi âm. Trang cần chạy qua https hoặc localhost mới dùng được micro.</div>`;
+      let stream = null, ac = null, raf = 0, lvl = 0, lastAlarm = 0;
+      tb.cleanup = () => { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); if (ac) { try { ac.close(); } catch (e) {} } };
+      const th = () => +tbE('tn2-range').value;
+      const place = () => { tbE('tn2-th').style.left = th() + '%'; };
+      tbE('tn2-range').oninput = place; place();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!tb || tb.key !== 'noise') { stream.getTracks().forEach(t => t.stop()); return; }
+        const AC = window.AudioContext || window.webkitAudioContext; ac = new AC();
+        const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+        const data = new Uint8Array(an.fftSize);
+        const loop = () => {
+          an.getByteTimeDomainData(data);
+          let sum = 0; for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
+          const target = Math.min(100, Math.sqrt(sum / data.length) * 350);
+          lvl = target > lvl ? target : lvl * 0.92 + target * 0.08;
+          const bar = tbE('tn2-bar'), st = tbE('tn2-status'); if (!bar) return;
+          bar.style.width = lvl + '%'; const over = lvl > th();
+          bar.style.background = over ? '#dc2626' : lvl > th() * 0.7 ? '#f59e0b' : '#16a34a';
+          st.textContent = over ? '🔴 Ồn quá! Cả lớp nhỏ tiếng lại nhé' : lvl > th() * 0.7 ? '🟡 Hơi ồn' : '🟢 Lớp học yên tĩnh';
+          if (over && tbE('tn2-alarm').checked && Date.now() - lastAlarm > 4000) { lastAlarm = Date.now(); tbBeep('beep', 0.6); }
+          raf = requestAnimationFrame(loop);
+        };
+        loop();
+      } catch (e) { const st = tbE('tn2-status'); if (st) st.textContent = 'Không dùng được micro (' + (e.name === 'NotAllowedError' ? 'chưa được cho phép' : (e.message || e)) + ').'; }
+    }
+
     /* ================= CÔNG CỤ DẠY HỌC: 5 thẻ (Chung, Khối 6, 7, 8, 9) + thêm công cụ bằng tệp HTML =================
        Quản trị viên / Trợ lý thêm tệp HTML vào từng thẻ; mọi người dùng bấm "Chạy" để mở công cụ ngay trong web.
        Supabase (bảng app_backups): tool-<id> = thông tin công cụ { tab, name, desc, size, v, chunks };
@@ -7609,14 +7948,14 @@ grant select, insert, update, delete on public.app_backups to anon;
     function ttReset() { ttTools = []; ttLoaded = false; ttMode = 'list'; ttDraft = null; ttBusy = false; ttHtml = {}; ttCloseRun(); const r = document.getElementById('tt-root'); if (r) r.innerHTML = ''; }
     function ttOpenModule() { ttMode = 'list'; ttDraft = null; renderTeachingTools(); ttLoad(); }
     function ttSetTab(id) { ttTab = id; renderTeachingTools(); }
-    async function ttLoad() {
+    async function ttLoad(silent) {
       if (!currentUser) return;
       if (!cloudCfg()) { ttOnline = false; ttLoaded = true; renderTeachingTools(); return; }
       try {
         const rows = await blList('tool-', 500);
         ttTools = (rows || []).filter(t => t && t.id && t.name);
         ttOnline = true;
-      } catch (e) { ttOnline = true; alert('Không tải được danh sách công cụ (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      } catch (e) { ttOnline = true; if (!silent) alert('Không tải được danh sách công cụ (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
       ttLoaded = true;
       if (document.getElementById('tt-root') && ttMode === 'list') renderTeachingTools();
     }
@@ -7660,7 +7999,8 @@ grant select, insert, update, delete on public.app_backups to anon;
       let body = '';
       if (!ttOnline) body += '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và đồng bộ công cụ được. Quản trị viên cần kết nối Supabase trước.</div>';
       else if (!ttLoaded) body += '<div style="text-align:center; padding:14px; color:var(--ink-muted);">Đang tải công cụ...</div>';
-      if (cards) body += `<div class="workspace-list">${cards}</div>`;
+      if (cur.id === 'chung') body += `<div class="kg-section-title">Công cụ có sẵn</div><div class="workspace-list">${tbCardsHTML()}</div>`;
+      if (cards) body += `${cur.id === 'chung' ? '<div class="kg-section-title">Công cụ do thầy tải lên</div>' : ''}<div class="workspace-list">${cards}</div>`;
       if (stat) body += `<div class="kg-section-title">Gợi ý công cụ</div><div class="workspace-list">${stat}</div>`;
       if (!cards && !stat && ttLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có công cụ nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm công cụ" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
       return bar + head + `<div role="tabpanel" id="tt-panel" aria-labelledby="tt-tab-${cur.id}">${body}</div>`;
@@ -8705,7 +9045,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (myRank() < 2 || cloudBusy || staffPushing || !cloudCfg() || staffSig === '') return;   // chưa kéo dữ liệu về lần nào thì không đẩy
       if (staffDataSig() === staffSig) return;
       clearTimeout(staffTimer);
-      staffTimer = setTimeout(pushStaffData, 1500);
+      staffTimer = setTimeout(pushStaffData, 800);
     }
     async function pushStaffData() {
       const sb = cloudCfg();
@@ -8747,7 +9087,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       cloudDirty = true;
       setSyncStatus('pending');
       clearTimeout(cloudTimer);
-      cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 3000);
+      cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 800);
     }
 
     // Rời trang / chuyển tab khi còn thay đổi chưa sao lưu: sao lưu ngay
@@ -9059,7 +9399,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     function scheduleProfileSync() {
       if (profSyncing || !cloudCfg()) return;
       clearTimeout(profTimer);
-      profTimer = setTimeout(() => syncProfiles(), 2000);
+      profTimer = setTimeout(() => syncProfiles(), 800);
     }
 
     async function manualRefreshFromCloud() {
@@ -9077,11 +9417,46 @@ grant select, insert, update, delete on public.app_backups to anon;
     // Tự tải khi vừa mở trang (nếu đã có cấu hình)
     window.addEventListener('load', () => { if (!currentUser) refreshFromCloudSilent(true); });
 
-    // Người dùng đang mở trang: cứ 30 giây (và khi quay lại tab) kiểm tra, có bản mới thì tự cập nhật
-    function pollCloudUpdates() {
+    // Quản trị viên: nhận cài đặt do thiết bị khác của quản trị viên lưu lên (chỉ khi máy này không còn thay đổi chưa lưu)
+    async function adminPullSettingsSilent() {
+      const sb = cloudCfg();
+      if (!sb || cloudBusy || cloudDirty || !currentUser || currentUser.role !== 'admin' || !sb.lastCloudAt) return;
+      const meta = await fetchCloudMeta(sb);
+      if (!meta || new Date(meta.updated_at) <= new Date(sb.lastCloudAt)) return;
+      const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.main&select=data,updated_at`, { headers: cloudHeaders(sb) });
+      if (!res.ok) return;
+      const row = (await res.json())[0];
+      if (!row || !row.data || !row.data.settings || cloudBusy || cloudDirty) return;
+      const d = row.data, keepSb = appState.settings.supabase || {};
+      appState.settings = {
+        ...appState.settings, ...d.settings,
+        welcomePopup: { ...appState.settings.welcomePopup, ...(d.settings.welcomePopup || {}) },
+        featureFlags: { ...appState.settings.featureFlags, ...(d.settings.featureFlags || {}) },
+        supabase: { ...keepSb, lastCloudAt: row.updated_at }
+      };
+      cloudBusy = true;
+      try { persistState(true); } finally { cloudBusy = false; }
+      try { applyFeatureVisibility(); renderClassModulesUI(); refreshAdminViews(); renderHomeOverview(); } catch (e) {}
+    }
+    // Danh sách tài liệu, sách, công cụ đang mở: tự tải lại âm thầm (không báo lỗi, không làm mất ô đang gõ)
+    function refreshOpenModules() {
+      if (!currentUser || document.hidden) return;
+      const shown = id => { const r = document.getElementById(id); return !!r && r.offsetParent !== null; };
+      if (shown('rf-root') && rfMode === 'list' && !rfBusy && !document.getElementById('rf-overlay')) rfLoad(true);
+      if (shown('bk-root') && bkMode === 'list' && !bkBusy && !bkRd) bkLoad(true);
+      if (shown('tt-root') && ttMode === 'list' && !ttBusy && !document.getElementById('tt-run-overlay') && !document.getElementById('tb-overlay')) ttLoad(true);
+    }
+    // Cứ 30 giây (và khi quay lại tab): đẩy thay đổi còn sót lên, rồi kéo dữ liệu mới về. Ngay sau mỗi thay đổi thì hệ thống đã tự gửi lên trong chưa đầy 1 giây.
+    async function pollCloudUpdates() {
       if (document.hidden || !cloudCfg()) return;
-      if (myRank() >= 1) { if (currentUser && currentUser.role === 'admin') syncProfiles(); else refreshFromCloudSilent(false, true); return; } // ban quản lý: nhận đăng ký mới + dữ liệu lớp
-      refreshFromCloudSilent(false, true);
+      try {
+        if (currentUser && currentUser.role === 'admin') {
+          if (cloudBusy) return;
+          if (cloudDirty && autoSyncEnabled() && syncState.kind !== 'conflict') { clearTimeout(cloudTimer); await pushBackupToCloud({ silent: true }); }
+          else if (!cloudDirty) { await syncProfiles(); if (autoSyncEnabled()) await adminPullSettingsSilent(); }
+        } else await refreshFromCloudSilent(false, true);
+      } catch (e) { /* mất mạng: lần sau thử lại */ }
+      refreshOpenModules();
     }
     setInterval(pollCloudUpdates, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pollCloudUpdates(); });
