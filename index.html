@@ -1597,6 +1597,53 @@
     .gr-own-head { font-weight: 700; color: var(--blue-deep); font-size: 1.02rem; margin-bottom: 8px; }
     .gr-comment { margin-top: 10px; padding: 10px 14px; border-left: 3px solid var(--gold-vintage); background: var(--gold-soft); border-radius: var(--radius-sm); font-size: 0.92rem; white-space: pre-wrap; }
     .gr-comment b { display: block; font-size: 0.74rem; letter-spacing: .4px; color: var(--gold-vintage); margin-bottom: 2px; }
+    /* ===== Đọc sách: giá sách + sách lật trang ===== */
+    .bk-shelf { display: flex; flex-wrap: wrap; padding: 0 14px; border-radius: 12px; background-color: #4b2f18;
+      background-image: repeating-linear-gradient(180deg, transparent 0 172px, #c9935a 172px 175px, #8a5a2b 175px 200px), linear-gradient(90deg, rgba(0,0,0,.4), transparent 6%, transparent 94%, rgba(0,0,0,.4));
+      box-shadow: inset 0 8px 16px rgba(0,0,0,.5); }
+    .bk-item { width: 112px; height: 200px; margin: 0 9px; display: flex; flex-direction: column; justify-content: flex-end; cursor: pointer; }
+    .bk-cap { height: 28px; line-height: 28px; font-size: .72rem; color: #f7e8c9; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .bk-cv { position: relative; height: 156px; border-radius: 2px 6px 6px 2px; overflow: hidden; background: #fff; box-shadow: 3px 3px 9px rgba(0,0,0,.55); transition: transform .2s; }
+    .bk-cv::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.14) 60%, transparent); }
+    .bk-item:hover .bk-cv { transform: translateY(-8px) rotate(-2deg); }
+    .bk-cv img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .bk-gen { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; padding: 14px 10px 14px 18px; text-align: center; color: #fbefd2; font: 700 .86rem/1.3 Georgia, serif; border: 2px solid rgba(251,239,210,.35); box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; }
+    .bk-tag { position: absolute; top: 6px; right: 0; z-index: 2; background: #b3342a; color: #fff; font-style: normal; font-size: .6rem; font-weight: 700; padding: 1px 6px; border-radius: 3px 0 0 3px; }
+    .bk-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .bk-dcard { background: #fff; border-radius: 14px; max-width: 560px; width: 100%; max-height: 90vh; overflow: auto; padding: 18px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .bk-dcard .bk-cv { width: 130px; height: 186px; flex: none; }
+    #bk-overlay { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; background: radial-gradient(ellipse at center, #4a3523, #1c130b); }
+    .bk-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; background: var(--blue-deep); color: #fff; }
+    .bk-top strong { flex: 1; min-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #bk-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #e8dcc4; user-select: none; touch-action: pan-y; }
+    .bk-bar { display: flex; gap: 10px; align-items: center; padding: 8px 14px; background: rgba(0,0,0,.4); color: #e8dcc4; }
+    .bk-bar input[type=range] { flex: 1; }
+    #bk-pos { min-width: 96px; text-align: right; font-size: .85rem; }
+    .bk-scaler { position: relative; flex: none; filter: drop-shadow(0 12px 22px rgba(0,0,0,.55)); }
+    .bk-book { position: absolute; left: 0; top: 0; transform-origin: 0 0; perspective: 2600px; }
+    .bk-pg { position: absolute; top: 0; width: 520px; height: 100%; box-sizing: border-box; background: #fdfaf1; padding: 34px 34px 40px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .bk-pg.l { left: 0; box-shadow: inset -18px 0 22px -16px rgba(0,0,0,.38); }
+    .bk-pg.r { left: 520px; box-shadow: inset 18px 0 22px -16px rgba(0,0,0,.38); }
+    .bk-book.one .bk-pg.l { display: none; }
+    .bk-book.one .bk-pg.r { left: 0; box-shadow: none; }
+    .bk-pg.bk-blank { background: #f1ebdb; }
+    .bk-leaf { position: absolute; top: 0; left: 520px; width: 520px; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; z-index: 5; }
+    .bk-book.one .bk-leaf { left: 0; }
+    .bk-leaf .bk-pg { left: 0; }
+    .bk-leaf .fr { box-shadow: inset 18px 0 22px -16px rgba(0,0,0,.38); }
+    .bk-leaf .bc { transform: rotateY(180deg); box-shadow: inset -18px 0 22px -16px rgba(0,0,0,.38); }
+    .bk-pdf .bk-pg { padding: 0; }
+    .bk-pdf .bk-pg img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .bk-pg-in { overflow: hidden; font-family: Georgia, 'Times New Roman', serif; line-height: 1.6; color: #2b2118; text-align: justify; overflow-wrap: anywhere; }
+    .bk-pg > .bk-pg-in { height: 100%; }
+    .bk-pg-in p { margin: 0 0 .6em; }
+    .bk-pg-in h1, .bk-pg-in h2, .bk-pg-in h3, .bk-pg-in h4 { text-align: left; line-height: 1.3; margin: .4em 0 .5em; color: #1f160d; }
+    .bk-pg-in h1 { font-size: 1.5em; } .bk-pg-in h2 { font-size: 1.3em; } .bk-pg-in h3 { font-size: 1.15em; }
+    .bk-pg-in ul, .bk-pg-in ol { margin: 0 0 .6em; padding-left: 1.4em; }
+    .bk-pg-in table { border-collapse: collapse; width: 100%; font-size: .9em; }
+    .bk-pg-in td, .bk-pg-in th { border: 1px solid #cbbfa6; padding: 3px 6px; }
+    .bk-pg-in blockquote { margin: 0 0 .6em; padding-left: .9em; border-left: 3px solid #cbbfa6; font-style: italic; }
+    .bk-no { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font-size: 12px; font-style: normal; color: #8b7d66; }
   </style>
 </head>
 <body>
@@ -2858,7 +2905,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       {
         id: 'reading',
         title: 'Đọc sách',
-        shortDesc: 'Tủ sách gợi ý theo chủ đề, tóm tắt sách hay và nhật ký đọc sách cùng lớp.',
+        shortDesc: 'Giá sách của lớp: chọn một cuốn (Word, PDF, EPUB) để đọc với hiệu ứng lật trang hoặc tải về.',
         tag: 'VĂN HÓA ĐỌC',
         items: [
           { name: 'Tủ sách nuôi dưỡng tâm hồn & tư duy', detail: 'Gợi ý sách văn học, kỹ năng đọc hiểu và sách truyền cảm hứng sống đẹp.' },
@@ -3255,7 +3302,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
-      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset();
+      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset(); bkReset();
       const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
       const kgRootOut = document.getElementById('kg-root'); if (kgRootOut) kgRootOut.innerHTML = '';
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
@@ -4834,6 +4881,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       } else if (moduleId === 'references' && currentUser) {
         interactiveArea.innerHTML = '<div id="rf-root"></div>';
         rfOpenModule();
+      } else if (moduleId === 'reading' && currentUser) {
+        interactiveArea.innerHTML = '<div id="bk-root"></div>';
+        bkOpenModule();
       } else if (moduleId === 'teaching-tools' && currentUser) {
         interactiveArea.innerHTML = '<div id="tt-root"></div>';
         ttOpenModule();
@@ -4862,7 +4912,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       `).join('');
       const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
       if (studentCM) { itemsGrid.innerHTML = ''; return; }
-      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'references' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
+      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'references' || moduleId === 'reading' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
       itemsGrid.innerHTML = staffManager
         ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
         : itemsHTML;
@@ -7052,6 +7102,496 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (prevHandler) document.removeEventListener('keydown', prevHandler);
       document.addEventListener('keydown', rfKeyHandler);
       await rendition.display();
+    }
+
+    /* ================= ĐỌC SÁCH: giá sách + đọc có hiệu ứng lật trang =================
+       Giống mục Tài liệu tham khảo (Quản trị viên / Trợ lý thêm sách, mọi người đọc), nhưng hiển thị như giá sách.
+       Supabase (bảng app_backups): bookdoc-<id> = thông tin sách (gồm bìa nhỏ); bookpart-<id>-<v>-<nnn> = nội dung tệp (base64, cắt phần).
+       PDF: lật từng trang như bản gốc. Word (.docx) và EPUB: tự chia thành các trang rồi lật; có chỉnh cỡ chữ. Nhớ trang đang đọc trên máy. */
+    const BK_W = 520;
+    let bkDocs = [], bkLoaded = false, bkOnline = true, bkMode = 'list', bkDraft = null, bkBusy = false, bkQuery = '', bkFilter = 'all', bkBlobs = {}, bkRd = null;
+
+    function bkCanEdit() { return myRank() >= 2; }
+    function bkFind(id) { return bkDocs.find(d => d.id === id); }
+    function bkReset() { bkDocs = []; bkLoaded = false; bkMode = 'list'; bkDraft = null; bkBusy = false; bkBlobs = {}; bkClose(); bkCloseDetail(); const r = document.getElementById('bk-root'); if (r) r.innerHTML = ''; }
+    function bkOpenModule() { bkMode = 'list'; bkDraft = null; bkRender(); bkLoad(); }
+    async function bkLoad() {
+      if (!currentUser) return;
+      if (!cloudCfg()) { bkOnline = false; bkLoaded = true; bkRender(); return; }
+      try {
+        const rows = await blList('bookdoc-', 1000);
+        bkDocs = (rows || []).filter(d => d && d.id && d.title); bkOnline = true;
+      } catch (e) { bkOnline = true; alert('Không tải được giá sách (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      bkLoaded = true;
+      if (document.getElementById('bk-root') && bkMode === 'list') bkRender();
+    }
+
+    /* ---- Giá sách ---- */
+    function bkHue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+    function bkCoverHTML(d) {
+      const h = bkHue(d.title);
+      const img = d.cover ? `<img src="${d.cover}" alt="" draggable="false">`
+        : `<div class="bk-gen" style="background:linear-gradient(145deg,hsl(${h} 42% 34%),hsl(${(h + 45) % 360} 48% 18%));"><span>${escapeHtml(d.title)}</span></div>`;
+      return `<div class="bk-cv">${img}<i class="bk-tag">${RF_LABEL[d.ext] || ''}</i></div>`;
+    }
+    function bkRender() {
+      const root = document.getElementById('bk-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      if (bkMode === 'form' && bkDraft && bkCanEdit()) { root.innerHTML = bkFormHTML(); return; }
+      bkMode = 'list';
+      const tb = (k, l) => `<button type="button" class="btn ${bkFilter === k ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="bkFilter='${k}'; bkRender()">${l}</button>`;
+      root.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          ${bkCanEdit() && bkOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="bkNew()">＋ Thêm sách</button>' : ''}
+          ${bkOnline ? '<button type="button" class="btn btn-outline btn-sm" onclick="bkLoad()">Tải lại</button>' : ''}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+          <input type="text" class="form-input" style="max-width:320px;" placeholder="Tìm theo tên sách, người đăng, chú thích..." value="${escapeHtml(bkQuery)}" oninput="bkQuery=this.value; bkRenderList()">
+          ${tb('all', 'Tất cả')}${tb('pdf', 'PDF')}${tb('word', 'Word')}${tb('epub', 'EPUB')}
+        </div>
+        <div id="bk-list"></div>`;
+      bkRenderList();
+    }
+    function bkRenderList() {
+      const box = document.getElementById('bk-list');
+      if (!box) return;
+      if (!bkOnline) { box.innerHTML = '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và xem sách được. Quản trị viên cần kết nối Supabase trước.</div>'; return; }
+      if (!bkLoaded) { box.innerHTML = '<div style="text-align:center; padding:18px; color:var(--ink-muted);">Đang tải giá sách...</div>'; return; }
+      const kw = slugVN(bkQuery || '');
+      const list = bkDocs.filter(d => (bkFilter === 'all' || (bkFilter === 'word' ? (d.ext === 'docx' || d.ext === 'doc') : d.ext === bkFilter))
+        && (!kw || slugVN([d.title, d.uploader, d.note].join(' ')).includes(kw))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">${bkDocs.length ? 'Không có sách nào phù hợp.' : 'Giá sách còn trống.' + (bkCanEdit() ? ' Bấm "＋ Thêm sách" để tải Word, PDF hoặc EPUB lên.' : ' Thầy sẽ bổ sung dần.')}</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="bk-shelf">${list.map(d => `<div class="bk-item" onclick="bkDetail('${escapeHtml(d.id)}')" title="${escapeHtml(d.title)}">${bkCoverHTML(d)}<div class="bk-cap">${escapeHtml(d.title)}</div></div>`).join('')}</div>`;
+    }
+    function bkCloseDetail() { const e = document.getElementById('bk-detail'); if (e) e.remove(); }
+    function bkDetail(id) {
+      const d = bkFind(id); if (!d) return;
+      bkCloseDetail();
+      const o = document.createElement('div'); o.id = 'bk-detail'; o.className = 'bk-modal';
+      o.onclick = e => { if (e.target === o) bkCloseDetail(); };
+      const i = escapeHtml(d.id), edit = bkCanEdit();
+      o.innerHTML = `<div class="bk-dcard">${bkCoverHTML(d)}<div style="flex:1; min-width:200px;">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary);">${RF_LABEL[d.ext] || ''} • ${rfFmtSize(d.size)}</div>
+          <h3 style="color:var(--blue-deep); margin:2px 0 4px; overflow-wrap:anywhere;">${escapeHtml(d.title)}</h3>
+          <div style="font-size:0.82rem; color:var(--ink-muted); margin-bottom:8px;">Người đăng tải: <b>${escapeHtml(d.uploader || '—')}</b> • ${blShortDate(d.createdAt)}</div>
+          ${d.note ? `<p style="font-size:0.88rem; white-space:pre-wrap; margin-bottom:10px; overflow-wrap:anywhere;">${escapeHtml(d.note)}</p>` : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${rfCanRead(d) ? `<button type="button" class="btn btn-primary btn-sm" onclick="bkRead('${i}')">📖 Đọc sách</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="bkDownload('${i}')">⬇ Tải về</button>
+            ${edit ? `<button type="button" class="btn btn-outline btn-sm" onclick="bkCloseDetail(); bkEdit('${i}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="bkDelete('${i}')">Xóa</button>` : ''}
+            <button type="button" class="btn btn-outline btn-sm" onclick="bkCloseDetail()">Đóng</button>
+          </div>
+          ${!rfCanRead(d) ? '<div style="font-size:0.76rem; color:var(--ink-muted); margin-top:6px;">Tệp Word đời cũ (.doc) chỉ tải về, chưa đọc trực tiếp được.</div>' : ''}
+        </div></div>`;
+      document.body.appendChild(o);
+    }
+
+    /* ---- Thêm / sửa / xóa ---- */
+    function bkNew() { bkDraft = { editId: '', title: '', uploader: currentUser.fullName || '', note: '', file: null, sending: false, progress: '' }; bkMode = 'form'; bkRender(); }
+    function bkEdit(id) {
+      const d = bkFind(id); if (!d || !bkCanEdit()) return;
+      bkDraft = { editId: id, title: d.title, uploader: d.uploader || '', note: d.note || '', file: null, sending: false, progress: '' }; bkMode = 'form'; bkRender();
+    }
+    function bkCancel() { bkDraft = null; bkMode = 'list'; bkRender(); }
+    function bkPickFile(inp) {
+      const f = inp.files && inp.files[0]; if (!bkDraft) return;
+      bkDraft.file = f || null;
+      const info = document.getElementById('bk-file-info'), nm = document.getElementById('bk-title');
+      if (f) {
+        const ext = rfExt(f.name);
+        if (!bkDraft.title.trim()) { bkDraft.title = f.name.replace(/\.[a-z0-9]+$/i, ''); if (nm) nm.value = bkDraft.title; }
+        if (info) info.textContent = f.name + ' • ' + rfFmtSize(f.size) + (!RF_MIME[ext] ? ' — định dạng chưa hỗ trợ (chỉ Word, PDF, EPUB)' : f.size > RF_MAX ? ' — quá lớn (tối đa ' + rfFmtSize(RF_MAX) + ')' : '');
+      } else if (info) info.textContent = '';
+    }
+    function bkFormHTML() {
+      const d = bkDraft;
+      return `<div class="as-card">
+        <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa thông tin sách' : 'Thêm sách lên giá'}</h3>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Hỗ trợ <b>Word (.docx, .doc)</b>, <b>PDF</b>, <b>EPUB</b>, tối đa ${rfFmtSize(RF_MAX)} mỗi tệp. Bìa sách tự lấy từ trang đầu PDF hoặc ảnh bìa EPUB (Word dùng bìa tự tạo). Học sinh đọc với hiệu ứng lật trang hoặc tải về.</div>
+        <div class="form-group"><label class="form-label">Tên sách *</label><input class="form-input" id="bk-title" type="text" maxlength="200" value="${escapeHtml(d.title)}" oninput="bkDraft.title = this.value"></div>
+        <div class="form-group"><label class="form-label">Người đăng tải</label><input class="form-input" type="text" maxlength="120" value="${escapeHtml(d.uploader)}" oninput="bkDraft.uploader = this.value"></div>
+        <div class="form-group"><label class="form-label">Chú thích</label><textarea class="form-input" rows="4" maxlength="1000" placeholder="Giới thiệu ngắn, tác giả, dành cho khối lớp nào..." oninput="bkDraft.note = this.value">${escapeHtml(d.note)}</textarea></div>
+        <div class="form-group"><label class="form-label">${d.editId ? 'Thay tệp (bỏ trống nếu chỉ đổi thông tin)' : 'Tệp sách *'}</label><input type="file" accept=".docx,.doc,.pdf,.epub" onchange="bkPickFile(this)"><div id="bk-file-info" style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary" onclick="bkSave()" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Đang tải lên...' : 'Lưu sách'}</button>
+          <button type="button" class="btn btn-outline" onclick="bkCancel()" ${d.sending ? 'disabled' : ''}>Hủy</button>
+          <span id="bk-progress" style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(d.progress)}</span>
+        </div></div>`;
+    }
+    async function bkSave() {
+      const d = bkDraft; if (!d || bkBusy || !bkCanEdit()) return;
+      const title = d.title.trim();
+      if (!title) return alert('Hãy nhập tên sách.');
+      if (!d.editId && !d.file) return alert('Hãy chọn tệp sách (Word, PDF hoặc EPUB).');
+      if (d.file) {
+        if (!RF_MIME[rfExt(d.file.name)]) return alert('Chỉ hỗ trợ tệp Word (.docx, .doc), PDF và EPUB.');
+        if (d.file.size > RF_MAX) return alert('Tệp quá lớn (tối đa ' + rfFmtSize(RF_MAX) + ').');
+      }
+      if (!cloudCfg()) return alert('Chưa kết nối Supabase nên chưa thêm sách được.');
+      bkBusy = true; d.sending = true; bkRender();
+      const say = t => { d.progress = t; const el = document.getElementById('bk-progress'); if (el) el.textContent = t; };
+      try {
+        const id = d.editId || 'bk-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const meta = d.editId ? await asCloudGet('bookdoc-' + id) : null;
+        if (d.editId && !meta) throw new Error('Cuốn sách này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.');
+        const oldV = meta && meta.v;
+        let v = oldV, chunks = meta && meta.chunks, size = meta && meta.size, ext = meta && meta.ext, filename = meta && meta.filename, cover = (meta && meta.cover) || '';
+        if (d.file) {
+          say('Đang tạo bìa sách...');
+          try { cover = await bkMakeCover(d.file, rfExt(d.file.name)); } catch (e) { cover = ''; }
+          say('Đang đọc tệp...');
+          const b64 = await rfFileToB64(d.file);
+          v = Date.now().toString(36);
+          const n = Math.ceil(b64.length / RF_CHUNK);
+          try {
+            for (let i = 0; i < n; i++) {
+              say('Đang tải lên ' + (i + 1) + '/' + n + '...');
+              await asCloudPut('bookpart-' + id + '-' + v + '-' + String(i).padStart(3, '0'), { n: i, b: b64.slice(i * RF_CHUNK, (i + 1) * RF_CHUNK) });
+            }
+          } catch (e) { try { await blDeleteRows('like.' + encodeURIComponent('bookpart-' + id + '-' + v + '-') + '*'); } catch (e2) {} throw e; }
+          chunks = n; size = d.file.size; ext = rfExt(d.file.name); filename = d.file.name;
+        }
+        const next = Object.assign({}, meta || {}, { id, title, uploader: d.uploader.trim(), note: d.note.trim(), ext, filename, size, v, chunks, cover, updatedAt: Date.now() });
+        if (!meta) { next.createdAt = Date.now(); next.addedBy = currentUser.fullName; }
+        say('Đang lưu...');
+        await asCloudPut('bookdoc-' + id, next);
+        if (d.file && oldV) { try { await blDeleteRows('like.' + encodeURIComponent('bookpart-' + id + '-' + oldV + '-') + '*'); } catch (e) {} }
+        const i = bkDocs.findIndex(x => x.id === id);
+        if (i >= 0) bkDocs[i] = next; else bkDocs.push(next);
+        Object.keys(bkBlobs).forEach(k => { if (k.startsWith(id + ':')) delete bkBlobs[k]; });
+      } catch (e) {
+        bkBusy = false; d.sending = false; bkRender();
+        return alert('Chưa lưu được sách (' + (e.message || e) + ').');
+      }
+      bkBusy = false; bkDraft = null; bkMode = 'list'; bkRender();
+    }
+    async function bkDelete(id) {
+      const d = bkFind(id); if (!d || !bkCanEdit() || bkBusy) return;
+      if (!confirm('Xóa sách "' + d.title + '"? Không thể khôi phục.')) return;
+      bkBusy = true;
+      try {
+        await blDeleteRows('eq.' + encodeURIComponent('bookdoc-' + id));
+        await blDeleteRows('like.' + encodeURIComponent('bookpart-' + id + '-') + '*');
+        bkDocs = bkDocs.filter(x => x.id !== id);
+        Object.keys(bkBlobs).forEach(k => { if (k.startsWith(id + ':')) delete bkBlobs[k]; });
+      } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
+      bkBusy = false; bkCloseDetail(); bkRender();
+    }
+    async function bkGetBlob(d, onProgress) {
+      const key = d.id + ':' + d.v;
+      if (bkBlobs[key]) return bkBlobs[key];
+      const parts = new Array(d.chunks), queue = Array.from({ length: d.chunks }, (_, i) => i);
+      let done = 0;
+      const worker = async () => {
+        while (queue.length) {
+          const i = queue.shift();
+          const row = await asCloudGet('bookpart-' + d.id + '-' + d.v + '-' + String(i).padStart(3, '0'));
+          if (!row || typeof row.b !== 'string') throw new Error('Thiếu phần ' + (i + 1) + '/' + d.chunks + ' của tệp');
+          parts[i] = rfB64ToBytes(row.b); done++;
+          if (onProgress) onProgress(done, d.chunks);
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      return (bkBlobs[key] = new Blob(parts, { type: RF_MIME[d.ext] || 'application/octet-stream' }));
+    }
+    async function bkDownload(id) {
+      const d = bkFind(id); if (!d) return;
+      try {
+        const blob = await bkGetBlob(d);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = d.filename || (d.title + '.' + d.ext);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (e) { alert('Chưa tải được sách (' + (e.message || e) + ').'); }
+    }
+
+    /* ---- PDF, EPUB, bìa sách ---- */
+    async function bkPdfInit() {
+      await rfLoadScript(RF_LIBS.pdf);
+      if (!window.__rfPdfWorker) { window.__rfPdfWorker = URL.createObjectURL(new Blob(['importScripts("' + RF_LIBS.pdfWorker + '");'], { type: 'text/javascript' })); pdfjsLib.GlobalWorkerOptions.workerSrc = window.__rfPdfWorker; }
+    }
+    async function bkPdfPage(R, n, node) {
+      const key = n + '@' + R.q.toFixed(1); let u = R.cache.get(key);
+      if (!u) {
+        const pg = await R.pdf.getPage(n + 1), v1 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: BK_W * R.q / v1.width });
+        const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+        const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+        await pg.render({ canvasContext: cx, viewport: vp }).promise;
+        u = c.toDataURL('image/jpeg', 0.88); R.cache.set(key, u);
+        if (R.cache.size > 16) R.cache.delete(R.cache.keys().next().value);
+      }
+      if (node && node.dataset.n == n) node.innerHTML = '<img src="' + u + '" draggable="false" alt="">';
+    }
+    function bkImgToJpeg(blob, w) {
+      return new Promise((ok, no) => {
+        const u = URL.createObjectURL(blob), im = new Image();
+        im.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(im.naturalHeight * w / im.naturalWidth); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.72)); };
+        im.onerror = () => { URL.revokeObjectURL(u); no(new Error('Không đọc được ảnh bìa')); };
+        im.src = u;
+      });
+    }
+    async function bkEpubOpen(blob) {
+      await rfLoadScript(RF_LIBS.jszip);
+      const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+      const txt = async p => { const f = zip.file(p); return f ? await f.async('string') : ''; };
+      const xml = s => new DOMParser().parseFromString(s, 'application/xml');
+      const rootFile = xml(await txt('META-INF/container.xml')).querySelector('rootfile');
+      const opfPath = rootFile && rootFile.getAttribute('full-path');
+      if (!opfPath) throw new Error('Tệp EPUB không hợp lệ');
+      const opf = xml(await txt(opfPath));
+      const res = (from, rel) => { let p = new URL(String(rel).split('#')[0], 'http://z/' + from).pathname.slice(1); try { p = decodeURIComponent(p); } catch (e) {} return p; };
+      const man = {};
+      opf.querySelectorAll('manifest > item').forEach(i => { man[i.getAttribute('id')] = { href: res(opfPath, i.getAttribute('href') || ''), type: i.getAttribute('media-type') || '', prop: i.getAttribute('properties') || '' }; });
+      const spine = [...opf.querySelectorAll('spine > itemref')].map(r => man[r.getAttribute('idref')]).filter(Boolean);
+      return { zip, txt, res, man, spine, opf };
+    }
+    async function bkEpubCover(o) {
+      let it = Object.values(o.man).find(i => /cover-image/.test(i.prop));
+      if (!it) { const m = o.opf.querySelector('meta[name="cover"]'); if (m) it = o.man[m.getAttribute('content')]; }
+      if (!it || !/^image\//.test(it.type)) return null;
+      const f = o.zip.file(it.href);
+      return f ? new Blob([await f.async('uint8array')], { type: it.type }) : null;
+    }
+    async function bkEpubHtml(o, urls) {
+      const out = [];
+      for (const it of o.spine) {
+        if (!/html|xml/.test(it.type)) continue;
+        const doc = new DOMParser().parseFromString(await o.txt(it.href), 'text/html');
+        doc.querySelectorAll('svg,script,style,link,meta,iframe,object,embed,form,video,audio').forEach(n => n.remove());
+        doc.querySelectorAll('[style]').forEach(n => n.removeAttribute('style'));
+        for (const im of [...doc.querySelectorAll('img')]) {
+          const s = im.getAttribute('src') || '';
+          if (/^data:/.test(s)) continue;
+          const f = /^(https?:|blob:)/.test(s) ? null : o.zip.file(o.res(it.href, s));
+          if (!f) { im.remove(); continue; }
+          const e = rfExt(s), u = URL.createObjectURL(new Blob([await f.async('uint8array')], { type: 'image/' + (e === 'jpg' ? 'jpeg' : e === 'svg' ? 'svg+xml' : e || 'png') }));
+          urls.push(u); im.setAttribute('src', u);
+        }
+        const b = doc.body;
+        if (!b || (!b.textContent.trim() && !b.querySelector('img'))) continue;
+        out.push('<div data-brk="1">' + rfSanitize(b.innerHTML) + '</div>');
+      }
+      return out.join('');
+    }
+    async function bkMakeCover(file, ext) {
+      if (ext === 'pdf') {
+        await bkPdfInit();
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        try {
+          const pg = await pdf.getPage(1), v = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: 260 / v.width });
+          const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+          const cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+          await pg.render({ canvasContext: cx, viewport: vp }).promise;
+          return c.toDataURL('image/jpeg', 0.72);
+        } finally { try { pdf.destroy(); } catch (e) {} }
+      }
+      if (ext === 'epub') { const img = await bkEpubCover(await bkEpubOpen(file)); return img ? await bkImgToJpeg(img, 260) : ''; }
+      return '';
+    }
+
+    /* ---- Chia Word / EPUB thành các trang cố định (để lật được) ---- */
+    async function bkPaginate(html, fs, w, h, progress) {
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed; left:-99999px; top:0; visibility:hidden;';
+      const pg = document.createElement('div');
+      pg.className = 'bk-pg-in'; pg.style.cssText = 'width:' + w + 'px; height:' + h + 'px; font-size:' + fs + 'px;';
+      host.appendChild(pg); document.body.appendChild(host);
+      try {
+        const src = document.createElement('div'); src.innerHTML = html;
+        await Promise.all([...src.querySelectorAll('img')].map(im => new Promise(r => {
+          const t = new Image(); let fin = false;
+          const ok = good => { if (fin) return; fin = true; if (good) { im.dataset.w = t.naturalWidth; im.dataset.h = t.naturalHeight; } else im.remove(); r(); };
+          t.onload = () => ok(true); t.onerror = () => ok(false); t.src = im.src; setTimeout(() => ok(!!t.naturalWidth), 5000);
+        })));
+        src.querySelectorAll('img').forEach(im => {
+          const nw = +im.dataset.w, nh = +im.dataset.h;
+          if (!nw || !nh) { im.remove(); return; }
+          const k = Math.min(1, w / nw, h * 0.85 / nh);
+          im.removeAttribute('width'); im.removeAttribute('height');
+          im.style.cssText = 'width:' + Math.round(nw * k) + 'px; height:' + Math.round(nh * k) + 'px; margin:8px auto; display:' + (nw > 80 ? 'block' : 'inline-block') + ';';
+        });
+        const blocks = [], BLK = /^(P|H[1-6]|DIV|SECTION|UL|OL|TABLE|BLOCKQUOTE|PRE|FIGURE|IMG)$/;
+        const walk = (el, brk) => {
+          for (const n of [...el.childNodes]) {
+            if (n.nodeType === 3) { if (n.textContent.trim()) { const p = document.createElement('p'); p.textContent = n.textContent; blocks.push({ el: p, brk }); brk = false; } continue; }
+            if (n.nodeType !== 1) continue;
+            if (/^(DIV|SECTION|ARTICLE|MAIN|FIGURE)$/.test(n.tagName) && [...n.children].some(c => BLK.test(c.tagName))) walk(n, brk || n.dataset.brk === '1');
+            else blocks.push({ el: n, brk });
+            brk = false;
+          }
+        };
+        walk(src, false);
+        const pages = [], fits = () => pg.scrollHeight <= h + 1, flush = () => { pages.push(pg.innerHTML); pg.innerHTML = ''; };
+        let cnt = 0;
+        for (const b of blocks) {
+          if (++cnt % 40 === 0) { progress(Math.round(cnt * 100 / blocks.length)); await new Promise(r => setTimeout(r)); }
+          if (b.brk && pg.innerHTML) flush();
+          const el = b.el.cloneNode(true);
+          pg.appendChild(el);
+          if (fits()) continue;
+          pg.removeChild(el);
+          if (pg.innerHTML) flush();
+          pg.appendChild(el);
+          if (fits()) continue;
+          if (/^(P|H[1-6]|BLOCKQUOTE|DIV|LI)$/.test(el.tagName) && !el.querySelector('img,table')) {   // đoạn dài hơn một trang: cắt theo từ
+            pg.removeChild(el);
+            const words = el.textContent.match(/\S+\s*/g) || []; let i = 0;
+            while (i < words.length) {
+              const part = el.cloneNode(false); pg.appendChild(part);
+              let lo = 1, hi = words.length - i, best = 1;
+              while (lo <= hi) { const mid = (lo + hi) >> 1; part.textContent = words.slice(i, i + mid).join(''); if (fits()) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+              part.textContent = words.slice(i, i + best).join(''); i += best;
+              if (i < words.length) flush();
+            }
+          }
+        }
+        if (pg.innerHTML) flush();
+        return pages.length ? pages : ['<p style="color:#6b7280;">Sách không có nội dung chữ để hiển thị.</p>'];
+      } finally { document.body.removeChild(host); }
+    }
+
+    /* ---- Giao diện đọc: sách hai trang, lật trang 3D ---- */
+    function bkClose() {
+      const R = bkRd; bkRd = null;
+      if (R) {
+        if (R.off) R.off();
+        try { if (R.pdf) R.pdf.destroy(); } catch (e) {}
+        (R.urls || []).forEach(u => URL.revokeObjectURL(u));
+        if (R.o && R.o.parentNode) R.o.parentNode.removeChild(R.o);
+      }
+      document.body.style.overflow = '';
+    }
+    async function bkRead(id) {
+      bkCloseDetail(); bkClose();
+      const d = bkFind(id); if (!d || !rfCanRead(d)) return;
+      const o = document.createElement('div'); o.id = 'bk-overlay';
+      const wb = 'class="btn btn-outline btn-sm" style="background:#fff;"';
+      o.innerHTML = `<div class="bk-top"><strong>${escapeHtml(d.title)}</strong><span id="bk-tools" style="display:flex; gap:6px; align-items:center;"></span><button type="button" ${wb} id="bk-dl">⬇ Tải về</button><button type="button" ${wb} id="bk-x">✕ Đóng</button></div>
+        <div id="bk-stage"><div id="bk-msg" style="padding:20px; text-align:center;">Đang tải sách...</div></div>
+        <div class="bk-bar"><button type="button" ${wb} id="bk-pv" title="Trang trước">◀</button><input type="range" id="bk-range" min="1" max="1" value="1"><button type="button" ${wb} id="bk-nx" title="Trang sau">▶</button><span id="bk-pos"></span></div>`;
+      document.body.appendChild(o); document.body.style.overflow = 'hidden';
+      const R = bkRd = { d, o, pos: 0, count: 0, H: 720, k: 1, q: 1, fs: 18, single: false, anim: false, busy: false, pdf: null, pages: [], html: '', cache: new Map(), urls: [] };
+      const $ = s => o.querySelector(s), stage = $('#bk-stage'), alive = () => bkRd === R;
+      const mk = c => { const e = document.createElement('div'); e.className = 'bk-pg ' + c; return e; };
+      const say = t => { const m = $('#bk-msg'); if (m) m.textContent = t; else $('#bk-pos').textContent = t; };
+
+      const fill = (node, n) => {
+        node.dataset.n = n; node.innerHTML = '';
+        const none = n < 0 || n >= R.count;
+        node.classList.toggle('bk-blank', none);
+        if (none) return;
+        if (R.pdf) bkPdfPage(R, n, node).catch(() => {});
+        else node.innerHTML = '<div class="bk-pg-in" style="font-size:' + R.fs + 'px;">' + R.pages[n] + '</div><i class="bk-no">' + (n + 1) + '</i>';
+      };
+      const show = () => {
+        if (!R.single) fill(R.L, R.pos);
+        fill(R.Rr, R.single ? R.pos : R.pos + 1);
+        const last = Math.min(R.count, R.pos + (R.single ? 1 : 2));
+        $('#bk-pos').textContent = (last === R.pos + 1 ? (R.pos + 1) : (R.pos + 1) + '–' + last) + ' / ' + R.count;
+        $('#bk-range').value = R.pos + 1;
+        if (R.pdf) [R.pos - 2, R.pos - 1, R.pos + 2, R.pos + 3, R.pos + 4].forEach(n => { if (n >= 0 && n < R.count) bkPdfPage(R, n, null).catch(() => {}); });
+        try { localStorage.setItem('bkpos-' + d.id + '-' + d.v, String(R.pos / R.count)); } catch (e) {}
+      };
+      const layout = () => {
+        const aw = stage.clientWidth - 20, ah = stage.clientHeight - 24;
+        R.single = aw < 760;
+        const bw = (R.single ? 1 : 2) * BK_W;
+        R.k = Math.max(0.2, Math.min(aw / bw, ah / R.H, 1.7));
+        R.scaler.style.width = bw * R.k + 'px'; R.scaler.style.height = R.H * R.k + 'px';
+        R.book.style.cssText = 'width:' + bw + 'px; height:' + R.H + 'px; transform:scale(' + R.k + ');';
+        R.book.classList.toggle('one', R.single);
+        R.q = Math.min(2.5, Math.max(1, R.k * (window.devicePixelRatio || 1)));
+        if (!R.single) R.pos &= ~1;
+        $('#bk-range').max = Math.max(1, R.count);
+        show();
+      };
+      const go = dir => {
+        if (R.anim || R.busy || !R.book || !R.count) return;
+        const np = R.pos + dir * (R.single ? 1 : 2);
+        if (np < 0 || np >= R.count) return;
+        R.anim = true;
+        const leaf = document.createElement('div'); leaf.className = 'bk-leaf';
+        const fr = mk('fr'), bc = mk('bc'); leaf.append(fr, bc); R.book.appendChild(leaf);
+        let from = 0, to = -180;
+        if (R.single) { fill(fr, R.pos); fill(bc, -1); fill(R.Rr, np); }
+        else if (dir > 0) { fill(fr, R.pos + 1); fill(bc, np); fill(R.Rr, np + 1); }
+        else { fill(fr, np + 1); fill(bc, R.pos); fill(R.L, np); from = -180; to = 0; }
+        leaf.style.transform = 'rotateY(' + from + 'deg)'; void leaf.offsetWidth;
+        leaf.style.transition = 'transform .85s cubic-bezier(.45,.05,.25,1)'; leaf.style.transform = 'rotateY(' + to + 'deg)';
+        let done = false;
+        const end = () => { if (done) return; done = true; R.pos = np; leaf.remove(); R.anim = false; if (alive()) show(); };
+        leaf.addEventListener('transitionend', end); setTimeout(end, 1000);
+      };
+      const paginate = async () => {
+        R.busy = true;
+        try { R.pages = await bkPaginate(R.html, R.fs, BK_W - 68, R.H - 74, p => say('Đang chia trang... ' + p + '%')); R.count = R.pages.length; }
+        finally { R.busy = false; }
+      };
+      const build = () => {
+        stage.innerHTML = '<div class="bk-scaler"><div class="bk-book' + (R.pdf ? ' bk-pdf' : '') + '"><div class="bk-pg l"></div><div class="bk-pg r"></div></div></div>';
+        R.scaler = stage.firstChild; R.book = R.scaler.firstChild; R.L = R.book.children[0]; R.Rr = R.book.children[1];
+        let saved = 0; try { saved = parseFloat(localStorage.getItem('bkpos-' + d.id + '-' + d.v)) || 0; } catch (e) {}
+        R.pos = Math.max(0, Math.min(R.count - 1, Math.floor(saved * R.count)));
+        layout();
+        if (!R.pdf) [['A−', -1, 'Chữ nhỏ hơn'], ['A+', 1, 'Chữ lớn hơn']].forEach(([t, s, tip]) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline btn-sm'; b.style.background = '#fff'; b.textContent = t; b.title = tip;
+          b.onclick = async () => {
+            if (R.anim || R.busy) return;
+            const fs = Math.max(13, Math.min(26, R.fs + s)); if (fs === R.fs) return;
+            const f = R.pos / R.count; R.fs = fs;
+            await paginate(); if (!alive()) return;
+            R.pos = Math.max(0, Math.min(R.count - 1, Math.floor(f * R.count))); layout();
+          };
+          $('#bk-tools').appendChild(b);
+        });
+      };
+
+      $('#bk-x').onclick = bkClose; $('#bk-dl').onclick = () => bkDownload(id);
+      $('#bk-pv').onclick = () => go(-1); $('#bk-nx').onclick = () => go(1);
+      $('#bk-range').oninput = e => { if (R.anim || R.busy || !R.count) return; R.pos = Math.max(0, Math.min(R.count - 1, (+e.target.value) - 1)); if (!R.single) R.pos &= ~1; show(); };
+      let sx = null;
+      stage.onpointerdown = e => { sx = e.clientX; };
+      stage.onpointerup = e => {
+        if (sx === null || !R.scaler) return;
+        const dx = e.clientX - sx; sx = null;
+        if (Math.abs(dx) > 50) return go(dx < 0 ? 1 : -1);
+        const r = R.scaler.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right) return;
+        const rel = (e.clientX - r.left) / r.width;
+        go(R.single ? (rel < 0.33 ? -1 : 1) : (rel < 0.5 ? -1 : 1));
+      };
+      const key = ev => {
+        if (ev.key === 'Escape') bkClose();
+        else if (/^(ArrowRight|PageDown| )$/.test(ev.key)) { ev.preventDefault(); go(1); }
+        else if (/^(ArrowLeft|PageUp)$/.test(ev.key)) { ev.preventDefault(); go(-1); }
+      };
+      let rt; const rs = () => { clearTimeout(rt); rt = setTimeout(() => { if (alive() && R.book && !R.anim) layout(); }, 150); };
+      document.addEventListener('keydown', key); window.addEventListener('resize', rs);
+      R.off = () => { document.removeEventListener('keydown', key); window.removeEventListener('resize', rs); clearTimeout(rt); };
+
+      try {
+        const blob = await bkGetBlob(d, (n, t) => { if (alive()) say('Đang tải sách... ' + n + '/' + t); });
+        if (!alive()) return;
+        say('Đang mở sách...');
+        if (d.ext === 'pdf') {
+          await bkPdfInit();
+          R.pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+          const v = (await R.pdf.getPage(1)).getViewport({ scale: 1 });
+          R.H = Math.round(BK_W * Math.min(1.7, Math.max(0.9, v.height / v.width))); R.count = R.pdf.numPages;
+        } else {
+          if (d.ext === 'docx') { await rfLoadScript(RF_LIBS.mammoth); R.html = rfSanitize((await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() })).value); }
+          else R.html = await bkEpubHtml(await bkEpubOpen(blob), R.urls);
+          if (!alive()) return;
+          await paginate();
+        }
+        if (!alive()) return;
+        build();
+      } catch (e) {
+        if (alive()) stage.innerHTML = '<div style="max-width:420px; padding:20px; text-align:center;">Không mở được sách: ' + escapeHtml(e.message || String(e)) + '<br><br>Bạn vẫn có thể bấm <b>"⬇ Tải về"</b> để đọc bằng ứng dụng trên máy.</div>';
+      }
     }
 
     /* ================= CÔNG CỤ DẠY HỌC: 5 thẻ (Chung, Khối 6, 7, 8, 9) + thêm công cụ bằng tệp HTML =================
