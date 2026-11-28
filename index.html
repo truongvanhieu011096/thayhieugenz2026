@@ -1555,30 +1555,29 @@
     .as-passage-head { font-weight: 700; font-size: 0.8rem; letter-spacing: .6px; text-transform: uppercase; color: var(--gold-vintage); margin-bottom: 8px; }
     .as-passage-body { white-space: pre-wrap; line-height: 1.8; font-size: 1rem; max-height: 55vh; overflow-y: auto; padding-right: 6px; overflow-wrap: anywhere; }
     .bl-imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin: 12px 0; }
-    .bl-imgs img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-vintage); cursor: zoom-in; }
+    .bl-imgs img { width: 100%; height: auto; max-height: 260px; object-fit: contain; background: #F3F0E8; border-radius: 8px; border: 1px solid var(--border-vintage); cursor: zoom-in; }
     .bl-imgs img.full { grid-column: 1 / -1; max-height: none; object-fit: contain; cursor: zoom-out; }
-    .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-bottom: 8px; }
-    .bl-grid.feat { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-    .bl-tile { border: 1px solid var(--border-vintage); background: #fff; border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 8px rgba(30,58,95,.07); transition: transform .15s ease, box-shadow .15s ease; }
+    .bl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; margin-bottom: 8px; }
+    .bl-grid.feat { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+    .bl-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .bl-tile { aspect-ratio: 1 / 1; border: 1px solid var(--border-vintage); background: #fff; border-radius: var(--radius-md); overflow: hidden; display: flex; flex-direction: column; cursor: pointer; box-shadow: 0 2px 8px rgba(30,58,95,.07); transition: transform .15s ease, box-shadow .15s ease; }
     .bl-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(30,58,95,.14); }
-    .bl-tile-main { cursor: pointer; display: flex; flex-direction: column; flex: 1; }
-    .bl-cover { position: relative; aspect-ratio: 16 / 9; background: linear-gradient(135deg, var(--blue-soft), var(--gold-soft)); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    .bl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .bl-cover { position: relative; flex: 1 1 auto; min-height: 0; background: #F3F0E8; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .bl-cover img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+    .bl-cover.ph { background: linear-gradient(135deg, var(--blue-soft), var(--gold-soft)); }
     .bl-ph { font-size: 2.6rem; opacity: .45; color: var(--blue-deep); }
     .bl-badge-wrap { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
     .bl-badge-wrap .as-chip { box-shadow: 0 1px 4px rgba(0,0,0,.2); }
     .bl-count { position: absolute; right: 8px; bottom: 8px; background: rgba(0,0,0,.62); color: #fff; border-radius: 999px; padding: 2px 9px; font-size: 0.76rem; font-weight: 700; }
-    .bl-tile-body { padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 4px; }
-    .bl-tile-title { font-weight: 700; color: var(--blue-deep); font-size: 1.02rem; line-height: 1.35; overflow-wrap: anywhere; }
-    .bl-grid.feat .bl-tile-title { font-size: 1.12rem; }
-    .bl-tile-meta { font-size: 0.78rem; color: var(--ink-muted); }
-    .bl-tile-ex { font-size: 0.88rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-    .bl-tile-react { font-size: 0.84rem; color: var(--ink-muted); margin-top: 2px; }
-    .bl-tile-tools { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 12px 12px; border-top: 1px dashed var(--border-vintage); background: var(--bg-card-tint); }
+    .bl-tile-body { flex: none; padding: 10px 12px 11px; border-top: 1px solid var(--border-vintage); }
+    .bl-tile-title { font-weight: 700; color: var(--blue-deep); font-size: 0.96rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .bl-grid.feat .bl-tile-title { font-size: 1.04rem; }
+    .bl-tile-author { font-size: 0.8rem; color: var(--ink-muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bl-tile-tools { display: flex; gap: 6px; flex-wrap: wrap; }
     .bl-mod { border: 2px solid var(--gold-vintage); background: #FFFBF0; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 22px; }
     .bl-mod-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 0; border-top: 1px dashed var(--border-vintage); }
-    .bl-mod-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; background: var(--blue-soft); display: flex; align-items: center; justify-content: center; }
-    .bl-hero { width: 100%; max-height: 400px; object-fit: cover; border-radius: 10px; margin-bottom: 14px; display: block; }
+    .bl-mod-thumb { width: 72px; height: 54px; object-fit: contain; border-radius: 6px; flex: none; background: #F3F0E8; display: flex; align-items: center; justify-content: center; }
+    .bl-hero { width: 100%; max-height: 480px; height: auto; object-fit: contain; background: #F3F0E8; border-radius: 10px; margin-bottom: 14px; display: block; }
     .bl-body { white-space: pre-wrap; line-height: 1.85; font-size: 1.02rem; overflow-wrap: anywhere; }
     .bl-react { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     .bl-rbtn { border: 1px solid var(--border-vintage); background: #fff; border-radius: 999px; padding: 7px 16px; cursor: pointer; font-weight: 700; font-size: 0.92rem; font-family: inherit; }
@@ -6526,7 +6525,7 @@ grant select, insert, update, delete on public.app_backups to anon;
        Khi nhóm quản lý bật hiển thị (status = 'visible') thì cả lớp mới thấy, thả tim và cổ vũ.
        Dòng Supabase (bảng app_backups): blog-<id> = bài viết (chữ); blogimg-<id> = ảnh (nén JPEG, tải khi mở bài); blogr-<id>-<userId> = tim / cổ vũ của từng em. */
     const BL_PREFIX = 'blog-', BL_IMG = 'blogimg-', BL_REACT = 'blogr-', BL_MAX_IMG = 4;
-    let blMode = 'list', blPosts = [], blReacts = {}, blLoaded = false, blOnline = true, blDraft = null, blViewId = null, blTab = 'pending', blBusy = false, blImgCache = {}, blNote = '';
+    let blMode = 'list', blBack = 'list', blPosts = [], blReacts = {}, blLoaded = false, blOnline = true, blDraft = null, blViewId = null, blTab = 'pending', blBusy = false, blImgCache = {}, blNote = '';
 
     function blReset() {
       blMode = 'list'; blPosts = []; blReacts = {}; blLoaded = false; blDraft = null; blViewId = null; blImgCache = {}; blNote = ''; blBusy = false;
@@ -6551,7 +6550,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     function blOpenModule() {
-      blMode = 'list'; blViewId = null; blDraft = null; blNote = '';
+      blMode = 'list'; blBack = 'list'; blViewId = null; blDraft = null; blNote = '';
       blRender(); blLoad();
     }
     async function blLoad() {
@@ -6578,7 +6577,8 @@ grant select, insert, update, delete on public.app_backups to anon;
       const root = document.getElementById('bl-root');
       if (!root) return;
       if (!currentUser) { root.innerHTML = ''; return; }
-      if (blMode === 'write' && blDraft) root.innerHTML = blWriteHTML();
+      if (blMode === 'mod' && blIsStaff()) root.innerHTML = blModHTML();
+      else if (blMode === 'write' && blDraft) root.innerHTML = blWriteHTML();
       else if (blMode === 'view' && blFind(blViewId) && blCanSee(blFind(blViewId))) root.innerHTML = blViewHTML();
       else { blMode = 'list'; root.innerHTML = blListHTML(); }
     }
@@ -6645,16 +6645,14 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
     function blShortDate(ms) { return ms ? new Date(ms).toLocaleDateString('vi-VN') : ''; }
     function blTileHTML(p, staff) {
-      const r = blReacts[p.id] || { heart: 0, cheer: 0 }, i = escapeHtml(p.id);
-      const cover = blSafeImg(p.thumb) ? `<img src="${p.thumb}" alt="" loading="lazy">` : '<span class="bl-ph">✒</span>';
-      const excerpt = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+      const i = escapeHtml(p.id);
+      const has = blSafeImg(p.thumb);
+      const cover = has ? `<img src="${p.thumb}" alt="" loading="lazy">` : '<span class="bl-ph">✒</span>';
       const tools = staff ? `<div class="bl-tile-tools"><button type="button" class="btn btn-outline btn-sm" onclick="blEdit('${i}')">Sửa</button>${blFlagBtns(p)}<button type="button" class="btn btn-outline btn-sm" onclick="blSetStatus('${i}', 'hidden')">Ẩn bài</button><button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${i}')">Xóa</button></div>` : '';
-      return `<div class="bl-tile"><div class="bl-tile-main" role="button" tabindex="0" onclick="blOpen('${i}')" onkeydown="if (event.key === 'Enter') blOpen('${i}')">
-        <div class="bl-cover">${cover}<div class="bl-badge-wrap">${blBadges(p)}</div>${p.imgCount > 1 ? `<span class="bl-count">${p.imgCount} ảnh</span>` : ''}</div>
-        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div>
-          <div class="bl-tile-meta">${escapeHtml(p.author || 'Học viên')} • ${blShortDate(p.createdAt)}</div>
-          ${excerpt ? `<div class="bl-tile-ex">${escapeHtml(excerpt)}</div>` : ''}
-          <div class="bl-tile-react">❤️ ${r.heart} &nbsp; 👏 ${r.cheer}</div></div></div>${tools}</div>`;
+      return `<div class="bl-cell"><div class="bl-tile" role="button" tabindex="0" onclick="blOpen('${i}')" onkeydown="if (event.key === 'Enter') blOpen('${i}')">
+        <div class="bl-cover ${has ? '' : 'ph'}">${cover}<div class="bl-badge-wrap">${blBadges(p)}</div>${p.imgCount > 1 ? `<span class="bl-count">${p.imgCount} ảnh</span>` : ''}</div>
+        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div><div class="bl-tile-author">${escapeHtml(p.author || 'Học viên')}</div></div>
+      </div>${tools}</div>`;
     }
     // Phần hiển thị chung cho cả lớp: bài ghim, bài nổi bật, các bài còn lại (đều là bài đã được duyệt)
     function blFeedHTML(vis, staff, firstTight) {
@@ -6684,28 +6682,35 @@ grant select, insert, update, delete on public.app_backups to anon;
           <button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${i}')">Xóa</button>
         </div></div>`;
     }
-    function blModPanelHTML() {
+    function blPendingCount() { return blPosts.filter(p => p.status !== 'visible' && p.status !== 'hidden').length; }
+    function blModHTML() {
       const pend = blPosts.filter(p => p.status !== 'visible' && p.status !== 'hidden').sort(blByNew);
       const hid = blPosts.filter(p => p.status === 'hidden').sort(blByNew);
-      return `<div class="bl-mod">
+      return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="blMode='list'; blRender(); blScrollTop()">← Về trang blog</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="blLoad()">Tải lại</button></div>
+        ${blNote ? `<div class="alert-box alert-info" style="font-size:0.88rem;">${escapeHtml(blNote)}</div>` : ''}
+        <div class="bl-mod">
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
           <div style="font-weight:800; color:var(--gold-vintage); font-size:1.05rem;">🛡 Kiểm duyệt bài viết</div>
           <span class="as-chip ${pend.length ? 'warn' : 'ok'}">${pend.length ? pend.length + ' bài chờ duyệt' : 'Không có bài chờ duyệt'}</span></div>
-        <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 6px;">Bài do học sinh đăng chỉ hiện ở khu vực này cho tới khi thầy cô bấm <b>"Bật hiển thị"</b>; sau đó bài mới xuất hiện bên dưới cho cả lớp thấy, thả tim và cổ vũ.</div>
-        ${pend.map(p => blModRow(p, false)).join('')}
+        <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 6px;">Bài do học sinh đăng chỉ hiện ở đây cho tới khi thầy cô bấm <b>"Bật hiển thị"</b>; sau đó bài xuất hiện ở trang blog cho cả lớp thấy, thả tim và cổ vũ.</div>
+        ${pend.length ? pend.map(p => blModRow(p, false)).join('') : '<div style="text-align:center; padding:18px; color:var(--ink-muted); border-top:1px dashed var(--border-vintage);">Hiện không có bài nào chờ duyệt.</div>'}
         ${hid.length ? `<details style="margin-top:8px;"><summary style="cursor:pointer; font-weight:700; color:var(--blue-primary);">Bài đã ẩn (${hid.length})</summary>${hid.map(p => blModRow(p, true)).join('')}</details>` : ''}
       </div>`;
     }
     function blListHTML() {
       const staff = blIsStaff();
-      const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      const pendN = staff ? blPendingCount() : 0;
+      const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
         ${blOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="blNew()">✎ Viết bài mới</button>' : ''}
+        ${staff && blOnline ? `<button type="button" class="btn btn-secondary btn-sm" onclick="blMode='mod'; blRender(); blScrollTop()">🛡 Kiểm duyệt bài viết${blLoaded ? ` <span class="as-chip ${pendN ? 'warn' : 'ok'}" style="margin-left:4px;">${pendN}</span>` : ''}</button>` : ''}
         <button type="button" class="btn btn-outline btn-sm" onclick="blLoad()">Tải lại</button></div>`;
       const note = blNote ? `<div class="alert-box alert-info" style="font-size:0.88rem;">${escapeHtml(blNote)}</div>` : '';
       if (!blOnline) return head + '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa đăng và xem bài viết của cả lớp được. Quản trị viên cần kết nối Supabase trước.</div>';
       if (!blLoaded) return head + '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Đang tải bài viết...</div>';
       const vis = blPosts.filter(p => p.status === 'visible');
-      if (staff) return head + note + blModPanelHTML() + blFeedHTML(vis, true, true);
+      if (staff) return head + note + blFeedHTML(vis, true, true);
       const mine = blPosts.filter(p => p.userId === currentUser.id && p.status !== 'visible').sort(blByNew);
       return head + note
         + (mine.length ? `<div class="kg-section-title" style="margin-top:0;">Bài của em đang chờ duyệt</div><div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:8px;">Chỉ thầy cô và em thấy các bài này; khi được bật hiển thị, cả lớp sẽ thấy bài của em.</div>${mine.map(p => blCardHTML(p, { chip: true })).join('')}` : '')
@@ -6715,6 +6720,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     /* ---- Đọc bài ---- */
     async function blOpen(id) {
       const p = blFind(id); if (!p) return;
+      if (blMode === 'list' || blMode === 'mod') blBack = blMode;
       blViewId = id; blMode = 'view'; blRender(); blScrollTop();
       if (p.imgCount && !blImgCache[id]) {
         try { const d = await asCloudGet(BL_IMG + id); blImgCache[id] = (d && Array.isArray(d.images) ? d.images : []).filter(blSafeImg); }
@@ -6739,7 +6745,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         ? `<div class="bl-react"><button type="button" class="bl-rbtn ${r.mine && r.mine.heart ? 'on-heart' : ''}" onclick="blReact('${escapeHtml(p.id)}', 'heart')">❤️ Thả tim · ${r.heart}</button><button type="button" class="bl-rbtn ${r.mine && r.mine.cheer ? 'on-cheer' : ''}" onclick="blReact('${escapeHtml(p.id)}', 'cheer')">👏 Cổ vũ · ${r.cheer}</button></div>`
         : `<div class="alert-box alert-info" style="font-size:0.86rem; margin-top:12px;">Bài này chưa được hiển thị cho cả lớp. Khi nhóm quản lý bật hiển thị, mọi người sẽ thấy và thả tim, cổ vũ được.</div>`;
       return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-          <button type="button" class="btn btn-outline btn-sm" onclick="blMode='list'; blViewId=null; blRender(); blScrollTop()">← Danh sách bài viết</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="blMode = (blBack === 'mod' && blIsStaff()) ? 'mod' : 'list'; blViewId = null; blRender(); blScrollTop()">${blBack === 'mod' && blIsStaff() ? '← Về mục kiểm duyệt' : '← Danh sách bài viết'}</button>
           ${staff ? `<button type="button" class="btn btn-outline btn-sm" onclick="blEdit('${escapeHtml(p.id)}')">Sửa bài</button>${blFlagBtns(p)}<button type="button" class="btn btn-outline btn-sm" onclick="blSetStatus('${escapeHtml(p.id)}', '${p.status === 'visible' ? 'hidden' : 'visible'}')">${p.status === 'visible' ? 'Ẩn bài' : 'Bật hiển thị'}</button>` : ''}
           ${staff || mine ? `<button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${escapeHtml(p.id)}')">Xóa bài</button>` : ''}
         </div>
@@ -6791,7 +6797,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         await blDeleteRows('eq.' + encodeURIComponent(BL_IMG + id));
         await blDeleteRows('like.' + encodeURIComponent(BL_REACT + id + '-') + '*');
         blPosts = blPosts.filter(x => x.id !== id); delete blReacts[id]; delete blImgCache[id];
-        if (blViewId === id) { blViewId = null; blMode = 'list'; }
+        if (blViewId === id) { blViewId = null; blMode = (blBack === 'mod' && blIsStaff()) ? 'mod' : 'list'; }
       } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
       blBusy = false; blRender();
     }
