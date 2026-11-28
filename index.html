@@ -7501,11 +7501,11 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (showStatus) setLoginSyncStatus('Đang tải dữ liệu mới nhất...');
       const isAdmin = currentUser && currentUser.role === 'admin';
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 7000);
+      const timer = setTimeout(() => ctrl.abort(), 30000);
       try {
         // 1) Cài đặt chung (pop-up, bật/tắt chức năng...) do admin đẩy lên bản 'main'
         if (!isAdmin) {
-          const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.main&select=data,updated_at`, { headers: cloudHeaders(sb), signal: ctrl.signal });
+          const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.main&select=data,updated_at`, { headers: cloudHeaders(sb), signal: ctrl.signal, cache: 'no-store' });
           if (!res.ok) throw new Error(String(res.status));
           const rows = await res.json();
           if (rows.length && rows[0].data && rows[0].data.settings) {
@@ -7589,7 +7589,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       };
     }
 
-    function fetchT(url, opts = {}, ms = 8000) {
+    function fetchT(url, opts = {}, ms = 30000) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), ms);
       return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
