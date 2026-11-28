@@ -1484,6 +1484,22 @@
       .auth-card { padding: 24px 18px; }
       .fixed-copyright-bar { font-size: 0.75rem; }
     }
+
+    /* ===== Quản lý lớp học theo năm học ===== */
+    .cm-year { margin-bottom: 12px; border: 1px solid var(--border-vintage); border-radius: var(--radius-md); background: var(--bg-card); overflow: hidden; }
+    .cm-year-head { cursor: pointer; padding: 12px 16px; font-weight: 700; font-size: 1.02rem; color: var(--blue-deep); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--bg-card-tint); }
+    .cm-year[open] > .cm-year-head { border-bottom: 1px solid var(--border-vintage); margin-bottom: 10px; }
+    .cm-class { margin: 0 12px 10px; border: 1px solid var(--border-vintage); border-radius: var(--radius-sm); background: var(--bg-card-tint); }
+    .cm-class-head { cursor: pointer; padding: 9px 14px; font-weight: 700; color: var(--blue-deep); display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cm-meta { font-size: 0.82rem; font-weight: 600; color: var(--ink-muted); }
+    .cm-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 4px 12px 10px; }
+    .cm-add { display: flex; gap: 6px; flex: 1 1 280px; min-width: 220px; }
+    .cm-add .form-input { flex: 1; }
+    .cm-chip { display: inline-block; font-size: 0.68rem; font-weight: 700; color: var(--gold-vintage); border: 1px solid var(--gold-vintage); border-radius: 999px; padding: 0 7px; margin-left: 4px; vertical-align: middle; }
+    .cm-chip-soft { color: var(--ink-muted); border-color: var(--border-vintage); }
+    .cm-pick-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 6px; border-bottom: 1px dashed var(--border-vintage); }
+    .cm-extra { grid-column: 1 / -1; }
+    .cm-extra > summary { cursor: pointer; font-weight: 700; color: var(--blue-deep); padding: 6px 2px; }
   </style>
 </head>
 <body>
@@ -1554,6 +1570,63 @@
   </section>
 
   <!-- ==================== MODAL TẠO TÀI KHOẢN MỚI (ADMIN) ==================== -->
+  <!-- ==================== MODAL TẠO LỚP / DÁN THÊM DANH SÁCH HỌC SINH ==================== -->
+  <div id="cm-modal" class="modal-backdrop hidden">
+    <div class="vintage-card vintage-double-border modal-card" style="max-width:780px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
+        <div>
+          <h3 id="cm-modal-title" class="serif-title" style="color:var(--blue-deep); font-size:1.3rem;">Tạo lớp mới</h3>
+          <p style="font-size:0.84rem; color:var(--ink-muted);">Tài khoản học sinh được tạo sẵn: ID = viết tắt họ tên + lớp (Nguyễn Văn An, lớp 6/10 → nvan610), mật khẩu mặc định 000000.</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="cmCloseClassModal()">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="form-group">
+          <label class="form-label" for="cm-name">Tên lớp *</label>
+          <input class="form-input" id="cm-name" type="text" placeholder="Ví dụ: 6/10 hoặc 9A1" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="cm-year">Năm học *</label>
+          <select class="form-select" id="cm-year"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="cm-names">Danh sách học sinh <span style="font-weight:400; color:var(--ink-muted);">(không bắt buộc)</span></label>
+        <textarea class="form-textarea" id="cm-names" rows="8" placeholder="Nguyễn Văn An&#10;Trần Thị Bích&#10;Lê Hoàng Cường"></textarea>
+        <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:4px;">Dán cả danh sách lớp, mỗi dòng một học sinh. Dán từ Excel có cột STT cũng được (tự bỏ STT và dòng tiêu đề). Có thể để trống để tạo lớp rồi thêm từng em sau.</div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="cmPreview()">Xem trước</button>
+      </div>
+      <div id="cm-preview"></div>
+      <div id="cm-result" class="hidden"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" id="cm-close-btn" class="btn btn-outline" onclick="cmCloseClassModal()">Hủy</button>
+        <button type="button" id="cm-confirm-btn" class="btn btn-primary" onclick="cmConfirm()">Tạo lớp &amp; tài khoản</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL GÁN TÀI KHOẢN CÓ SẴN CHO HỌC SINH ==================== -->
+  <div id="cm-pick-modal" class="modal-backdrop hidden" style="z-index:70;">
+    <div class="vintage-card vintage-double-border modal-card" style="max-width:640px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
+        <div>
+          <h3 id="cm-pick-title" class="serif-title" style="color:var(--blue-deep); font-size:1.25rem;">Gán tài khoản</h3>
+          <p id="cm-pick-hint" style="font-size:0.84rem; color:var(--ink-muted);"></p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="cmClosePick()">✕</button>
+      </div>
+      <div class="form-group">
+        <input class="form-input" id="cm-pick-q" type="text" placeholder="Tìm theo họ tên, ID hoặc lớp..." oninput="cmRenderPick()" />
+      </div>
+      <div id="cm-pick-list" style="max-height:46vh; overflow:auto;"></div>
+      <div style="display:flex; justify-content:flex-end; margin-top:12px;">
+        <button type="button" class="btn btn-outline" onclick="cmClosePick()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <div id="create-user-modal" class="modal-backdrop hidden">
     <div class="vintage-card vintage-double-border modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
@@ -2680,6 +2753,8 @@ grant select, insert, update, delete on public.app_backups to anon;
         },
         // Thông báo của quản trị viên gửi tới người dùng (hiển thị ở Trang chủ)
         announcements: [],
+        // Danh sách lớp học theo năm học (mục Quản lý lớp học); đồng bộ cùng cài đặt lên Supabase
+        classes: [],
         // Bài viết hiển thị ở Trang chủ (pinned = bài ghim, featured = bài nổi bật); nằm trong settings để đồng bộ Supabase
         posts: [
           { id: 'p-001', title: 'Tản văn: Một ngày sống chậm lại', excerpt: 'Những trang viết nhỏ ghi lại cảm xúc chân thật từ đời sống quanh ta.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-27', pinned: false, featured: true },
@@ -3438,7 +3513,8 @@ grant select, insert, update, delete on public.app_backups to anon;
             </div>
             <div class="mc-emblem">${MEMBER_EMBLEM[role]}</div>
           </div>
-        </div>`;
+        </div>
+        ${isStudent && currentUser.password === '000000' && isFeatureEnabled('editPersonalProfile') ? '<div class="alert-box alert-info" style="margin-top:12px; font-size:0.84rem;">Bạn đang dùng mật khẩu mặc định (000000). Hãy bấm <strong>Chỉnh sửa thông tin</strong> để đổi mật khẩu mới nhé.</div>' : ''}`;
     }
 
     function toggleEditProfile(editing) {
@@ -3587,6 +3663,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
       renderUsersTable();
       updateAutoSaveUI();
+      if (document.getElementById('cm-root') && typeof renderClassManager === 'function') renderClassManager();
     }
 
     function setUserFilter(filter) {
@@ -4351,12 +4428,8 @@ grant select, insert, update, delete on public.app_backups to anon;
 
       const interactiveArea = document.getElementById('mod-interactive-area');
       if (moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1) {
-        interactiveArea.innerHTML = `
-          <div class="alert-box alert-info" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:0;">
-            <span>Bạn có quyền điều hành lớp học. Mở nhanh bảng quản trị tài khoản &amp; phân công chức vụ:</span>
-            <button type="button" class="btn btn-primary btn-sm" onclick="switchMainView('admin')">Mở Quản lý tài khoản &amp; Phân công</button>
-          </div>
-        `;
+        interactiveArea.innerHTML = '<div id="cm-root"></div>';
+        renderClassManager();
       } else {
         interactiveArea.innerHTML = `
           <div class="alert-box alert-info" style="margin-bottom:0;">
@@ -4366,13 +4439,500 @@ grant select, insert, update, delete on public.app_backups to anon;
       }
 
       const itemsGrid = document.getElementById('mod-items-grid');
-      itemsGrid.innerHTML = mod.items.map((it, idx) => `
+      const itemsHTML = mod.items.map((it, idx) => `
         <div class="workspace-box">
           <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">MỤC ${idx + 1}</div>
           <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px;">${escapeHtml(it.name)}</div>
           <p style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(it.detail)}</p>
         </div>
       `).join('');
+      const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
+      itemsGrid.innerHTML = staffManager
+        ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
+        : itemsHTML;
+    }
+
+    /* ================= QUẢN LÝ LỚP HỌC THEO NĂM HỌC ================= */
+    // Dữ liệu lớp nằm trong appState.settings.classes (tự đồng bộ cùng cài đặt lên Supabase):
+    //   { id, name, schoolYear: '2026-2027', createdAt, students: [{ sid, fullName, userId, auto }] }
+    // Học sinh vẫn là tài khoản trong appState.users; trường "grade" của tài khoản được cập nhật theo tên lớp.
+    const CLASS_DEFAULT_PASS = '000000';
+    const cmOpenState = new Map();   // trạng thái mở/đóng của từng năm học & từng lớp
+    let cmYearFilter = 'all';
+    let cmPlan = null;               // bản xem trước khi tạo lớp / dán thêm danh sách
+    let cmPick = null;               // đang chọn tài khoản có sẵn để gán
+
+    function cmClasses() { if (!Array.isArray(appState.settings.classes)) appState.settings.classes = []; return appState.settings.classes; }
+    function cmFind(id) { return cmClasses().find(c => c.id === id); }
+    function cmCanManage() { return !!currentUser && currentUser.role === 'admin'; }
+    function cmYearStart(y) { return parseInt(String(y), 10) || 0; }
+    function cmCurrentYear() { const d = new Date(); const s = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1; return s + '-' + (s + 1); }
+    function cmNormYear(v) { const m = String(v || '').trim().match(/^(\d{4})\s*[-–\/]\s*(\d{4})$/); return m ? m[1] + '-' + m[2] : ''; }
+    function cmYearOptions() {
+      const s = cmYearStart(cmCurrentYear());
+      const set = new Set();
+      for (let i = s + 2; i >= s - 6; i--) set.add(i + '-' + (i + 1));
+      cmClasses().forEach(c => set.add(c.schoolYear));
+      return [...set].sort((a, b) => cmYearStart(b) - cmYearStart(a));
+    }
+
+    // ID = viết tắt họ + đệm, ghép tên, rồi tên lớp. Ví dụ: Nguyễn Văn An, lớp 6/10 -> nvan610
+    function cmUsernameBase(fullName, className) {
+      const w = slugVN(fullName).split(/\s+/).filter(Boolean);
+      if (!w.length) return '';
+      const cls = slugVN(className).replace(/[^a-z0-9]/g, '');
+      return w.slice(0, -1).map(x => x[0]).join('') + w[w.length - 1] + cls;
+    }
+    function cmTakenSet() {
+      const s = new Set(appState.users.map(u => String(u.username).toLowerCase()));
+      s.add(String(ADMIN_ACCOUNT.username).toLowerCase());
+      return s;
+    }
+    function cmUniqueUsername(base, taken) {
+      let u = base, n = 2;
+      while (taken.has(u.toLowerCase())) { u = base + n; n++; }
+      taken.add(u.toLowerCase());
+      return u;
+    }
+
+    // Mỗi dòng một học sinh. Dán từ Excel có cột STT thì tự bỏ STT; dòng tiêu đề tự bỏ qua.
+    function cmParseNames(text) {
+      const skip = ['ho ten', 'ho va ten', 'hoten', 'ten', 'stt', 'danh sach', 'ho va ten hoc sinh', 'ten hoc sinh'];
+      const out = [];
+      String(text || '').split(/\r?\n/).forEach(line => {
+        const cells = line.split(/\t|;|\|/).map(x => x.trim()).filter(Boolean);
+        if (!cells.length) return;
+        let name = /^\d+[.)]?$/.test(cells[0]) && cells[1] ? cells[1] : cells[0];
+        name = name.replace(/^\d+\s*[.)\-]\s*/, '').replace(/\s+/g, ' ').trim();
+        if (!name || skip.includes(slugVN(name))) return;
+        out.push(name);
+      });
+      return out;
+    }
+
+    function cmAddEntry(cls, fullName, userId, auto) {
+      cls.students.push({ sid: 's-' + Date.now() + '-' + Math.floor(Math.random() * 1e6), fullName, userId, auto: !!auto });
+    }
+    function cmUsedElsewhere(userId, exceptSid) {
+      return cmClasses().some(c => c.students.some(s => s.userId === userId && s.sid !== exceptSid));
+    }
+    // Tạo tài khoản mặc định (ID theo lớp, pass 000000) và đưa vào danh sách lớp
+    function cmMakeStudent(cls, name, username) {
+      const err = createAccountRecord({ fullName: name, username, password: CLASS_DEFAULT_PASS, grade: cls.name, role: 'student' });
+      if (err) return { error: err };
+      const u = appState.users.find(x => x.username === username);
+      cmAddEntry(cls, name, u ? u.id : '', true);
+      return { user: u };
+    }
+    // Gán tài khoản vào lớp: cập nhật "Lớp" của tài khoản, tài khoản đang chờ duyệt thì được duyệt luôn
+    function cmLinkAccount(cls, user) {
+      if (user.status === 'pending') { user.status = 'approved'; user.rejectReason = ''; }
+      cmSyncGrade(user.id);
+    }
+    // "Lớp" hiển thị trên thẻ thành viên = lớp thuộc năm học mới nhất mà học sinh tham gia
+    function cmSyncGrade(userId, removedName) {
+      const u = appState.users.find(x => x.id === userId);
+      if (!u) return;
+      let best = null;
+      cmClasses().forEach(c => {
+        if (c.students.some(s => s.userId === userId) && (!best || cmYearStart(c.schoolYear) > cmYearStart(best.schoolYear))) best = c;
+      });
+      if (best) u.grade = best.name;
+      else if (removedName && u.grade === removedName) u.grade = '';
+    }
+    function cmRefresh() {
+      persistState();
+      refreshAdminViews();   // đã gồm vẽ lại bảng quản lý lớp nếu đang mở
+    }
+
+    /* ---------- Tạo lớp / dán thêm danh sách ---------- */
+    function cmOpenClassModal(classId) {
+      if (!cmCanManage()) return;
+      const cls = classId ? cmFind(classId) : null;
+      cmPlan = { mode: cls ? 'append' : 'create', classId: cls ? cls.id : '', rows: [], key: '' };
+      const sel = document.getElementById('cm-year');
+      sel.innerHTML = cmYearOptions().map(y => `<option value="${y}">${y}</option>`).join('');
+      sel.value = cls ? cls.schoolYear : (cmYearFilter !== 'all' ? cmYearFilter : cmCurrentYear());
+      sel.disabled = !!cls;
+      const nm = document.getElementById('cm-name');
+      nm.value = cls ? cls.name : '';
+      nm.disabled = !!cls;
+      document.getElementById('cm-names').value = '';
+      document.getElementById('cm-modal-title').textContent = cls ? 'Dán thêm danh sách vào lớp ' + cls.name + ' (' + cls.schoolYear + ')' : 'Tạo lớp mới';
+      document.getElementById('cm-preview').innerHTML = '';
+      const res = document.getElementById('cm-result');
+      res.className = 'hidden'; res.innerHTML = '';
+      const btn = document.getElementById('cm-confirm-btn');
+      btn.textContent = cls ? 'Thêm vào lớp' : 'Tạo lớp & tài khoản';
+      btn.classList.remove('hidden');
+      document.getElementById('cm-close-btn').textContent = 'Hủy';
+      document.getElementById('cm-modal').classList.remove('hidden');
+      (cls ? document.getElementById('cm-names') : nm).focus();
+    }
+    function cmCloseClassModal() {
+      document.getElementById('cm-modal').classList.add('hidden');
+      cmPlan = null;
+    }
+    function cmPlanKey() {
+      return [document.getElementById('cm-name').value.trim(), document.getElementById('cm-year').value, document.getElementById('cm-names').value].join('\u0001');
+    }
+    function cmClassDup(name, year, exceptId) {
+      return cmClasses().some(c => c.id !== exceptId && c.schoolYear === year && slugVN(c.name).replace(/\s+/g, '') === slugVN(name).replace(/\s+/g, ''));
+    }
+    // Dựng bản xem trước. Trả về true nếu hợp lệ.
+    function cmPreview() {
+      if (!cmPlan) return false;
+      const out = document.getElementById('cm-preview');
+      document.getElementById('cm-result').className = 'hidden';
+      const name = document.getElementById('cm-name').value.trim();
+      const year = document.getElementById('cm-year').value;
+      const text = document.getElementById('cm-names').value;
+      const cls = cmPlan.mode === 'append' ? cmFind(cmPlan.classId) : null;
+      if (!name) { out.innerHTML = '<div class="alert-box alert-error">Hãy nhập tên lớp.</div>'; return false; }
+      if (cmPlan.mode === 'create' && cmClassDup(name, year)) { out.innerHTML = `<div class="alert-box alert-error">Năm học ${escapeHtml(year)} đã có lớp "${escapeHtml(name)}" rồi.</div>`; return false; }
+      const names = cmParseNames(text);
+      cmPlan.key = cmPlanKey();
+      if (!names.length) {
+        cmPlan.rows = [];
+        out.innerHTML = cmPlan.mode === 'create'
+          ? '<div class="alert-box alert-info">Chưa có danh sách học sinh — lớp sẽ được tạo trống, bạn có thể thêm học sinh sau.</div>'
+          : '<div class="alert-box alert-error">Hãy dán danh sách học sinh vào ô phía trên.</div>';
+        return cmPlan.mode === 'create';
+      }
+      const taken = cmTakenSet();
+      const inClass = new Set(cls ? cls.students.map(s => s.userId) : []);
+      cmPlan.rows = names.map(n => {
+        const base = cmUsernameBase(n, name);
+        const key = slugVN(n);
+        const matches = appState.users.filter(u => rankOf(u) === 0 && slugVN(u.fullName) === key && !inClass.has(u.id));
+        return { name: n, username: base ? cmUniqueUsername(base, taken) : '', useId: '', matches, error: base ? '' : 'Tên không hợp lệ' };
+      });
+      const bad = cmPlan.rows.filter(r => r.error).length;
+      const dupNames = cmPlan.rows.filter(r => r.matches.length).length;
+      out.innerHTML = `
+        <div style="font-size:0.85rem; margin-bottom:6px;"><strong>${cmPlan.rows.length - bad}</strong> học sinh • lớp <strong>${escapeHtml(name)}</strong> • năm học <strong>${escapeHtml(year)}</strong> • mật khẩu mặc định <strong>${CLASS_DEFAULT_PASS}</strong>${bad ? ` • <span style="color:var(--danger-text);">${bad} dòng lỗi (bỏ qua)</span>` : ''}</div>
+        ${dupNames ? `<div class="alert-box alert-info" style="font-size:0.82rem;">Có ${dupNames} học sinh trùng tên với tài khoản đã có (ví dụ em đã tự đăng ký). Chọn ở cột cuối nếu muốn dùng lại tài khoản đó thay vì tạo mới.</div>` : ''}
+        <div class="table-wrap" style="max-height:280px; overflow:auto;">
+          <table><thead><tr><th>#</th><th>Họ và tên</th><th>ID sẽ tạo</th><th>Tài khoản có sẵn</th></tr></thead><tbody>
+          ${cmPlan.rows.map((r, i) => `<tr>
+            <td>${i + 1}</td><td>${escapeHtml(r.name)}</td>
+            <td>${r.error ? `<span style="color:var(--danger-text);">${escapeHtml(r.error)}</span>` : `<strong>${escapeHtml(r.username)}</strong>`}</td>
+            <td>${r.matches.length ? `<select class="form-select" style="min-width:200px;" onchange="cmPlan.rows[${i}].useId=this.value"><option value="">Tạo tài khoản mới</option>${r.matches.map(u => `<option value="${escapeHtml(u.id)}">Dùng ${escapeHtml(u.username)} (${escapeHtml(u.grade || 'chưa xếp lớp')}${u.provider === 'form' ? ', tự đăng ký' : ''})</option>`).join('')}</select>` : '—'}</td>
+          </tr>`).join('')}
+          </tbody></table>
+        </div>
+        <div style="font-size:0.78rem; color:var(--ink-muted); margin-top:6px;">Kiểm tra xong, bấm nút xác nhận phía dưới để tạo.</div>`;
+      return true;
+    }
+
+    function cmConfirm() {
+      if (!cmCanManage() || !cmPlan) return;
+      const name = document.getElementById('cm-name').value.trim();
+      const year = document.getElementById('cm-year').value;
+      const hasNames = cmParseNames(document.getElementById('cm-names').value).length > 0;
+      // Có danh sách nhưng chưa xem trước (hoặc đã sửa sau khi xem trước): hiện bản xem trước để kiểm tra rồi mới tạo
+      if (hasNames && cmPlan.key !== cmPlanKey()) { cmPreview(); return; }
+      if (!cmPlan.key || !hasNames) { if (!cmPreview()) return; }
+
+      let cls;
+      if (cmPlan.mode === 'create') {
+        cls = { id: 'c-' + Date.now() + '-' + Math.floor(Math.random() * 1e4), name, schoolYear: year, createdAt: new Date().toLocaleString('vi-VN'), students: [] };
+        cmClasses().push(cls);
+      } else {
+        cls = cmFind(cmPlan.classId);
+        if (!cls) { alert('Không tìm thấy lớp.'); return; }
+      }
+      let created = 0, linked = 0;
+      const failed = [];
+      cmPlan.rows.filter(r => !r.error).forEach(r => {
+        if (r.useId) {
+          const u = appState.users.find(x => x.id === r.useId);
+          if (u) { cmAddEntry(cls, r.name, u.id, false); cmLinkAccount(cls, u); linked++; return; }
+        }
+        const res = cmMakeStudent(cls, r.name, r.username);
+        if (res.error) failed.push(r.name + ': ' + res.error); else created++;
+      });
+      cmOpenState.set('y:' + cls.schoolYear, true);
+      cmOpenState.set('c:' + cls.id, true);
+      if (cmYearFilter !== 'all' && cmYearFilter !== cls.schoolYear) cmYearFilter = 'all';
+      cmRefresh();
+
+      const res = document.getElementById('cm-result');
+      res.className = 'alert-box alert-success';
+      res.innerHTML = `Đã ${cmPlan.mode === 'create' ? 'tạo lớp <strong>' + escapeHtml(cls.name) + '</strong> (' + escapeHtml(cls.schoolYear) + ')' : 'cập nhật lớp <strong>' + escapeHtml(cls.name) + '</strong>'}: <strong>${created}</strong> tài khoản mới${linked ? `, <strong>${linked}</strong> tài khoản có sẵn được gán` : ''}.
+        ${created ? `<button type="button" class="btn btn-primary btn-sm" style="margin-left:8px;" onclick="cmDownloadCSV('${cls.id}')">Tải danh sách ID/mật khẩu (.CSV)</button>` : ''}
+        ${failed.length ? `<div style="margin-top:8px; color:var(--danger-text);">${failed.length} dòng bị bỏ qua: ${escapeHtml(failed.join(' • '))}</div>` : ''}`;
+      document.getElementById('cm-preview').innerHTML = '';
+      document.getElementById('cm-confirm-btn').classList.add('hidden');
+      document.getElementById('cm-close-btn').textContent = 'Đóng';
+      cmPlan.rows = []; cmPlan.key = '';
+    }
+
+    function cmDownloadCSV(classId) {
+      const cls = cmFind(classId);
+      if (!cls || !cmCanManage()) return;
+      const rows = [['STT', 'HoTen', 'ID', 'MatKhau', 'Lop', 'NamHoc']];
+      cmSortedStudents(cls).forEach((s, i) => {
+        const u = appState.users.find(x => x.id === s.userId);
+        rows.push([i + 1, s.fullName, u ? u.username : '', u ? (u.password === CLASS_DEFAULT_PASS ? CLASS_DEFAULT_PASS : '(đã đổi)') : '', cls.name, cls.schoolYear]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = 'lop-' + (slugVN(cls.name).replace(/\s+/g, '') || 'lop') + '-' + cls.schoolYear + '.csv';
+      a.click();
+    }
+
+    /* ---------- Thêm từng học sinh ---------- */
+    function cmAddOne(classId) {
+      if (!cmCanManage()) return;
+      const cls = cmFind(classId);
+      const inp = document.getElementById('cm-add-' + classId);
+      if (!cls || !inp) return;
+      const name = cmParseNames(inp.value)[0];
+      if (!name) { inp.focus(); return; }
+      const base = cmUsernameBase(name, cls.name);
+      if (!base) { alert('Họ tên không hợp lệ.'); return; }
+      const res = cmMakeStudent(cls, name, cmUniqueUsername(base, cmTakenSet()));
+      if (res.error) { alert(res.error); return; }
+      inp.value = '';
+      cmOpenState.set('c:' + cls.id, true);
+      cmRefresh();
+      const again = document.getElementById('cm-add-' + classId);
+      if (again) again.focus();
+    }
+
+    /* ---------- Gán tài khoản có sẵn (học sinh tự đăng ký) ---------- */
+    function cmOpenPick(classId, sid) {
+      if (!cmCanManage()) return;
+      const cls = cmFind(classId);
+      if (!cls) return;
+      const entry = sid ? cls.students.find(s => s.sid === sid) : null;
+      cmPick = { classId, sid: sid || '' };
+      document.getElementById('cm-pick-title').textContent = entry ? 'Gán tài khoản cho: ' + entry.fullName : 'Thêm học sinh đã có tài khoản vào lớp ' + cls.name;
+      document.getElementById('cm-pick-hint').textContent = entry
+        ? 'Chọn tài khoản em đã tự đăng ký. Nếu tài khoản hiện tại do hệ thống tạo tự động thì sẽ được thay bằng tài khoản bạn chọn.'
+        : 'Chọn tài khoản học sinh đã có để đưa vào lớp (tài khoản đang chờ duyệt sẽ được duyệt luôn).';
+      const q = document.getElementById('cm-pick-q');
+      q.value = entry ? givenName(entry.fullName) : '';
+      document.getElementById('cm-pick-modal').classList.remove('hidden');
+      cmRenderPick();
+      q.focus();
+    }
+    function cmClosePick() {
+      document.getElementById('cm-pick-modal').classList.add('hidden');
+      cmPick = null;
+    }
+    function cmRenderPick() {
+      const box = document.getElementById('cm-pick-list');
+      if (!box || !cmPick) return;
+      const cls = cmFind(cmPick.classId);
+      if (!cls) { box.innerHTML = ''; return; }
+      const kw = slugVN(document.getElementById('cm-pick-q').value || '');
+      const inClass = new Set(cls.students.map(s => s.userId));
+      const list = appState.users
+        .filter(u => rankOf(u) === 0 && !inClass.has(u.id) && (!kw || slugVN([u.fullName, u.username, u.grade].join(' ')).includes(kw)))
+        .sort((a, b) => (b.provider === 'form') - (a.provider === 'form') || (b.status === 'pending') - (a.status === 'pending') || a.fullName.localeCompare(b.fullName, 'vi'));
+      if (!list.length) { box.innerHTML = '<div style="text-align:center; padding:18px; color:var(--ink-muted);">Không tìm thấy tài khoản học sinh phù hợp.</div>'; return; }
+      box.innerHTML = list.slice(0, 60).map(u => {
+        const st = u.status === 'approved' ? '<span class="status-pill status-approved">Đã duyệt</span>' : u.status === 'pending' ? '<span class="status-pill status-pending">Chờ duyệt</span>' : '<span class="status-pill status-rejected">Khóa</span>';
+        return `<div class="cm-pick-row">
+          <div><div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(u.fullName)} ${u.provider === 'form' ? '<span class="cm-chip">Tự đăng ký</span>' : ''}</div>
+          <div style="font-size:0.8rem; color:var(--ink-muted);">ID: ${escapeHtml(u.username)} • Lớp: ${escapeHtml(u.grade || '—')}</div></div>
+          <div style="display:flex; gap:8px; align-items:center;">${st}<button type="button" class="btn btn-primary btn-sm" onclick="cmPickAccount('${u.id}')">Chọn</button></div>
+        </div>`;
+      }).join('') + (list.length > 60 ? '<div style="font-size:0.8rem; color:var(--ink-muted); padding:8px;">Còn nhiều kết quả — hãy gõ thêm từ khóa để thu hẹp.</div>' : '');
+    }
+    function cmPickAccount(userId) {
+      if (!cmCanManage() || !cmPick) return;
+      const cls = cmFind(cmPick.classId);
+      const u = appState.users.find(x => x.id === userId);
+      if (!cls || !u) return;
+      if (cmPick.sid) {
+        const e = cls.students.find(s => s.sid === cmPick.sid);
+        if (!e) return;
+        const old = appState.users.find(x => x.id === e.userId);
+        const dropOld = !!(old && old.id !== u.id && e.auto && old.provider === 'admin-created' && !cmUsedElsewhere(old.id, e.sid));
+        if (dropOld && !confirm('Tài khoản tự tạo "' + old.username + '" của em ' + e.fullName + ' sẽ bị xóa và thay bằng tài khoản "' + u.username + '". Tiếp tục?')) return;
+        e.userId = u.id; e.auto = false;
+        if (dropOld) appState.users = appState.users.filter(x => x.id !== old.id);
+        else if (old && old.id !== u.id) cmSyncGrade(old.id, cls.name);
+      } else {
+        if (cls.students.some(s => s.userId === u.id)) return;
+        cmAddEntry(cls, u.fullName, u.id, false);
+      }
+      cmLinkAccount(cls, u);
+      cmOpenState.set('c:' + cls.id, true);
+      cmClosePick();
+      cmRefresh();
+    }
+
+    /* ---------- Sửa / xóa lớp, gỡ học sinh ---------- */
+    function cmEditClass(id) {
+      const cls = cmFind(id);
+      if (!cls || !cmCanManage()) return;
+      const nm = prompt('Tên lớp:', cls.name);
+      if (nm === null) return;
+      const yr = prompt('Năm học (ví dụ 2026-2027):', cls.schoolYear);
+      if (yr === null) return;
+      const name = nm.trim(), year = cmNormYear(yr);
+      if (!name) { alert('Tên lớp không được để trống.'); return; }
+      if (!year) { alert('Năm học cần có dạng 2026-2027.'); return; }
+      if (cmClassDup(name, year, cls.id)) { alert('Năm học ' + year + ' đã có lớp "' + name + '".'); return; }
+      cls.name = name; cls.schoolYear = year;
+      cls.students.forEach(s => cmSyncGrade(s.userId));
+      cmOpenState.set('y:' + year, true);
+      cmRefresh();
+    }
+    function cmDeleteClass(id) {
+      const cls = cmFind(id);
+      if (!cls || !cmCanManage()) return;
+      if (!confirm('Xóa lớp "' + cls.name + '" (' + cls.schoolYear + ') cùng danh sách ' + cls.students.length + ' học sinh?\n(Tài khoản học sinh chưa bị xóa nếu bạn chọn giữ lại ở bước sau.)')) return;
+      appState.settings.classes = cmClasses().filter(c => c.id !== id);
+      const autoUsers = cls.students
+        .filter(s => s.auto)
+        .map(s => appState.users.find(x => x.id === s.userId))
+        .filter(u => u && u.provider === 'admin-created' && !cmUsedElsewhere(u.id, ''));
+      if (autoUsers.length && confirm('Có ' + autoUsers.length + ' tài khoản do hệ thống tạo tự động cho lớp này. Xóa luôn các tài khoản đó?\n\nOK = xóa • Hủy = giữ lại')) {
+        const drop = new Set(autoUsers.map(u => u.id));
+        appState.users = appState.users.filter(u => !drop.has(u.id));
+      }
+      cls.students.forEach(s => cmSyncGrade(s.userId, cls.name));
+      cmRefresh();
+    }
+    function cmRemoveStudent(classId, sid) {
+      if (!cmCanManage()) return;
+      const cls = cmFind(classId);
+      const e = cls && cls.students.find(s => s.sid === sid);
+      if (!e) return;
+      if (!confirm('Gỡ "' + e.fullName + '" khỏi lớp ' + cls.name + '?')) return;
+      const u = appState.users.find(x => x.id === e.userId);
+      cls.students = cls.students.filter(s => s.sid !== sid);
+      if (u) {
+        if (e.auto && u.provider === 'admin-created' && !cmUsedElsewhere(u.id, '') &&
+            confirm('Tài khoản "' + u.username + '" do hệ thống tạo riêng cho em này. Xóa luôn tài khoản?\n\nOK = xóa tài khoản • Hủy = giữ lại')) {
+          appState.users = appState.users.filter(x => x.id !== u.id);
+        } else {
+          cmSyncGrade(u.id, cls.name);
+        }
+      }
+      cmRefresh();
+    }
+
+    /* ---------- Hiển thị theo năm học ---------- */
+    function cmSetYearFilter(v) { cmYearFilter = v; renderClassManager(); }
+    function cmSetAll(open) {
+      document.querySelectorAll('#cm-root details[data-key]').forEach(d => { d.open = open; cmOpenState.set(d.dataset.key, open); });
+    }
+    function cmSortedStudents(c) {
+      return [...c.students].sort((a, b) => givenName(a.fullName).localeCompare(givenName(b.fullName), 'vi') || a.fullName.localeCompare(b.fullName, 'vi'));
+    }
+
+    function cmClassHTML(c, manage) {
+      const key = 'c:' + c.id;
+      const open = cmOpenState.get(key) === true;
+      const rows = cmSortedStudents(c);
+      const actions = manage ? `
+        <div class="cm-actions">
+          <div class="cm-add">
+            <input id="cm-add-${c.id}" class="form-input" type="text" placeholder="Thêm 1 học sinh: nhập họ tên rồi Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();cmAddOne('${c.id}');}" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="cmAddOne('${c.id}')">+ Thêm</button>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="cmOpenPick('${c.id}','')">+ Học sinh đã có tài khoản</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="cmOpenClassModal('${c.id}')">Dán thêm danh sách</button>
+          <button type="button" class="btn btn-gold btn-sm" onclick="cmDownloadCSV('${c.id}')">Tải ID/mật khẩu (.CSV)</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="cmEditClass('${c.id}')">Sửa tên / năm học</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="cmDeleteClass('${c.id}')">Xóa lớp</button>
+        </div>` : '';
+      const body = rows.length ? rows.map((s, i) => {
+        const u = appState.users.find(x => x.id === s.userId);
+        const st = !u ? '<span class="status-pill status-rejected">Tài khoản đã xóa</span>'
+          : u.status === 'approved' ? '<span class="status-pill status-approved">Đã duyệt</span>'
+          : u.status === 'pending' ? '<span class="status-pill status-pending">Chờ duyệt</span>'
+          : '<span class="status-pill status-rejected">Từ chối / Khóa</span>';
+        const origin = u ? (u.provider === 'form' ? '<span class="cm-chip">Tự đăng ký</span>' : (s.auto ? '<span class="cm-chip cm-chip-soft">Tạo tự động</span>' : '')) : '';
+        const pass = !u ? '—' : u.password === CLASS_DEFAULT_PASS ? (manage ? '<code>' + CLASS_DEFAULT_PASS + '</code> <span style="font-size:0.76rem; color:var(--ink-muted);">(mặc định)</span>' : 'Mặc định') : '<span style="color:var(--success-text);">Đã đổi</span>';
+        return `<tr>
+          <td style="color:var(--ink-muted);">${i + 1}</td>
+          <td style="font-weight:700; color:var(--blue-deep);">${escapeHtml(s.fullName)} ${origin}</td>
+          <td>${u ? escapeHtml(u.username) : '—'}</td>
+          <td>${pass}</td>
+          <td>${st}</td>
+          ${manage ? `<td><div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="cmOpenPick('${c.id}','${s.sid}')">Gán tài khoản</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="cmRemoveStudent('${c.id}','${s.sid}')">Gỡ khỏi lớp</button>
+          </div></td>` : ''}
+        </tr>`;
+      }).join('') : `<tr><td colspan="${manage ? 6 : 5}" style="text-align:center; color:var(--ink-muted); padding:14px;">Lớp chưa có học sinh.</td></tr>`;
+      return `
+        <details class="cm-class" data-key="${key}" ${open ? 'open' : ''} ontoggle="cmOpenState.set(this.dataset.key, this.open)">
+          <summary class="cm-class-head"><span>Lớp ${escapeHtml(c.name)}</span><span class="cm-meta">${c.students.length} học sinh</span></summary>
+          ${actions}
+          <div class="table-wrap" style="margin:0 12px 12px;">
+            <table>
+              <thead><tr><th>#</th><th>Họ và tên</th><th>ID đăng nhập</th><th>Mật khẩu</th><th>Tài khoản</th>${manage ? '<th>Thao tác</th>' : ''}</tr></thead>
+              <tbody>${body}</tbody>
+            </table>
+          </div>
+        </details>`;
+    }
+
+    function renderClassManager() {
+      const root = document.getElementById('cm-root');
+      if (!root) return;
+      if (myRank() < 1) { root.innerHTML = ''; return; }
+      const manage = cmCanManage();
+      const classes = cmClasses();
+      const years = [...new Set(classes.map(c => c.schoolYear))].sort((a, b) => cmYearStart(b) - cmYearStart(a));
+      if (cmYearFilter !== 'all' && !years.includes(cmYearFilter)) cmYearFilter = 'all';
+      const total = classes.reduce((n, c) => n + c.students.length, 0);
+      const shown = cmYearFilter === 'all' ? years : [cmYearFilter];
+      const cur = cmCurrentYear();
+
+      // Giữ lại nội dung đang gõ ở các ô "Thêm 1 học sinh" khi vẽ lại (ví dụ sau khi đồng bộ)
+      const typed = {};
+      root.querySelectorAll('input[id^="cm-add-"]').forEach(i => { if (i.value) typed[i.id] = i.value; });
+      const focusId = document.activeElement && document.activeElement.id && root.contains(document.activeElement) ? document.activeElement.id : '';
+
+      const yearsHTML = shown.map(y => {
+        const cs = classes.filter(c => c.schoolYear === y).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }));
+        const n = cs.reduce((s, c) => s + c.students.length, 0);
+        const key = 'y:' + y;
+        const open = cmOpenState.has(key) ? cmOpenState.get(key) : (y === years[0] || y === cur);
+        return `
+          <details class="cm-year" data-key="${key}" ${open ? 'open' : ''} ontoggle="cmOpenState.set(this.dataset.key, this.open)">
+            <summary class="cm-year-head"><span>Năm học ${escapeHtml(y)}${y === cur ? ' <span class="cm-chip">Hiện tại</span>' : ''}</span><span class="cm-meta">${cs.length} lớp • ${n} học sinh</span></summary>
+            ${cs.map(c => cmClassHTML(c, manage)).join('')}
+          </details>`;
+      }).join('');
+
+      root.innerHTML = `
+        <div class="stats-row" style="margin-bottom:14px;">
+          <div class="stat-box"><div class="stat-label">Năm học</div><div class="stat-val">${years.length}</div></div>
+          <div class="stat-box"><div class="stat-label">Số lớp</div><div class="stat-val">${classes.length}</div></div>
+          <div class="stat-box"><div class="stat-label">Tổng học sinh</div><div class="stat-val">${total}</div></div>
+        </div>
+        <div class="toolbar-row">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label for="cm-year-filter" class="form-label" style="margin:0;">Năm học</label>
+            <select id="cm-year-filter" class="form-select" style="max-width:190px;" onchange="cmSetYearFilter(this.value)">
+              <option value="all">Tất cả năm học</option>
+              ${years.map(y => `<option value="${escapeHtml(y)}" ${y === cmYearFilter ? 'selected' : ''}>${escapeHtml(y)}</option>`).join('')}
+            </select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="cmSetAll(true)">Mở rộng tất cả</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="cmSetAll(false)">Thu gọn tất cả</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${manage ? '<button type="button" class="btn btn-primary btn-sm" onclick="cmOpenClassModal()">+ Tạo lớp mới</button>' : ''}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchMainView('admin')">Quản lý tài khoản &amp; phân công</button>
+          </div>
+        </div>
+        ${manage ? `<p style="font-size:0.82rem; color:var(--ink-muted); margin:-4px 0 12px;">Tạo lớp sẽ tự tạo tài khoản cho từng học sinh: ID = viết tắt họ tên + lớp (vd. Nguyễn Văn An lớp 6/10 → <strong>nvan610</strong>), mật khẩu mặc định <strong>${CLASS_DEFAULT_PASS}</strong>. Học sinh đăng nhập rồi tự đổi mật khẩu trong Thẻ thành viên.</p>`
+          : '<div class="alert-box alert-info" style="font-size:0.84rem;">Bạn chỉ có quyền xem danh sách lớp. Việc tạo lớp, thêm học sinh và gán tài khoản do Quản trị viên thực hiện.</div>'}
+        ${yearsHTML || '<div style="text-align:center; padding:26px; color:var(--ink-muted);">Chưa có lớp nào.' + (manage ? ' Bấm <strong>+ Tạo lớp mới</strong> để bắt đầu.' : '') + '</div>'}`;
+
+      Object.keys(typed).forEach(id => { const el = document.getElementById(id); if (el) el.value = typed[id]; });
+      if (focusId) { const el = document.getElementById(focusId); if (el && el.tagName === 'INPUT') el.focus(); }
     }
 
     /* ================= SETTINGS, BACKUP, EXPORT & IMPORT ================= */
