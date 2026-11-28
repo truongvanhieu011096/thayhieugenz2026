@@ -2738,6 +2738,18 @@ grant select, insert, update, delete on public.app_backups to anon;
         title: 'Công cụ dạy học',
         shortDesc: 'Bộ công cụ hỗ trợ giảng dạy, lập dàn ý nhanh, đồng hồ bấm giờ & trình chiếu ý chính.',
         tag: 'GIẢNG DẠY & HỖ TRỢ',
+        // 5 thẻ: Chung + khối 6, 7, 8, 9. Công cụ dùng chung ở thẻ Chung; công cụ riêng từng khối thêm vào items của thẻ khối đó.
+        tabs: [
+          { id: 'chung', label: 'Chung', items: [
+            { name: 'Khung lập dàn ý Nghị luận 3 bước', detail: 'Gợi ý mở bài - triển khai luận điểm - liên hệ thực tiễn GenZ chuẩn cấu trúc.' },
+            { name: 'Đồng hồ bấm giờ luyện viết', detail: 'Thiết lập mốc thời gian 15 phút (NLXH) hoặc 45 phút (NLVH) sát giờ thi thật.' },
+            { name: 'Kho thẻ từ khóa & Biện pháp tu từ', detail: 'Tra cứu nhanh giá trị biểu cảm của ẩn dụ, điệp ngữ, tương phản trong tác phẩm.' }
+          ] },
+          { id: 'k6', label: 'Khối 6', items: [] },
+          { id: 'k7', label: 'Khối 7', items: [] },
+          { id: 'k8', label: 'Khối 8', items: [] },
+          { id: 'k9', label: 'Khối 9', items: [] }
+        ],
         items: [
           { name: 'Khung lập dàn ý Nghị luận 3 bước', detail: 'Gợi ý mở bài - triển khai luận điểm - liên hệ thực tiễn GenZ chuẩn cấu trúc.' },
           { name: 'Đồng hồ bấm giờ luyện viết', detail: 'Thiết lập mốc thời gian 15 phút (NLXH) hoặc 45 phút (NLVH) sát giờ thi thật.' },
@@ -3239,7 +3251,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
-      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset();
+      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset();
       const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
       const kgRootOut = document.getElementById('kg-root'); if (kgRootOut) kgRootOut.innerHTML = '';
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
@@ -4709,6 +4721,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       } else if (moduleId === 'lit-kingdom' && currentUser) {
         interactiveArea.innerHTML = '<div id="kg-root"></div>';
         renderKingdom();
+      } else if (moduleId === 'teaching-tools' && currentUser) {
+        interactiveArea.innerHTML = '<div id="tt-root"></div>';
+        ttOpenModule();
       } else if (moduleId === 'lit-blog' && currentUser) {
         interactiveArea.innerHTML = '<div id="bl-root"></div>';
         blOpenModule();
@@ -4734,7 +4749,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       `).join('');
       const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
       if (studentCM) { itemsGrid.innerHTML = ''; return; }
-      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
+      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
       itemsGrid.innerHTML = staffManager
         ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
         : itemsHTML;
@@ -6520,6 +6535,219 @@ grant select, insert, update, delete on public.app_backups to anon;
       }
     }
 
+    /* ================= CÔNG CỤ DẠY HỌC: 5 thẻ (Chung, Khối 6, 7, 8, 9) + thêm công cụ bằng tệp HTML =================
+       Quản trị viên / Trợ lý thêm tệp HTML vào từng thẻ; mọi người dùng bấm "Chạy" để mở công cụ ngay trong web.
+       Supabase (bảng app_backups): tool-<id> = thông tin công cụ { tab, name, desc, size, v, chunks };
+       toolhtml-<id>-<v>-<nnn> = nội dung tệp HTML, cắt thành nhiều phần để không quá nặng một dòng.
+       Công cụ chạy trong iframe sandbox (không có allow-same-origin) nên không đọc được dữ liệu của web chính. */
+    const TT_CHUNK = 600000, TT_MAX = 5 * 1024 * 1024;
+    let ttTab = 'chung', ttTools = [], ttLoaded = false, ttOnline = true, ttMode = 'list', ttDraft = null, ttBusy = false, ttHtml = {}, ttRunKeyHandler = null;
+
+    function ttCanEdit() { return myRank() >= 2; }
+    function ttFind(id) { return ttTools.find(t => t.id === id); }
+    function ttTabs() { const m = CLASS_MODULES.find(x => x.id === 'teaching-tools'); return (m && m.tabs) || []; }
+    function ttFmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB'; }
+    function ttReset() { ttTools = []; ttLoaded = false; ttMode = 'list'; ttDraft = null; ttBusy = false; ttHtml = {}; ttCloseRun(); const r = document.getElementById('tt-root'); if (r) r.innerHTML = ''; }
+    function ttOpenModule() { ttMode = 'list'; ttDraft = null; renderTeachingTools(); ttLoad(); }
+    function ttSetTab(id) { ttTab = id; renderTeachingTools(); }
+    async function ttLoad() {
+      if (!currentUser) return;
+      if (!cloudCfg()) { ttOnline = false; ttLoaded = true; renderTeachingTools(); return; }
+      try {
+        const rows = await blList('tool-', 500);
+        ttTools = (rows || []).filter(t => t && t.id && t.name);
+        ttOnline = true;
+      } catch (e) { ttOnline = true; alert('Không tải được danh sách công cụ (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      ttLoaded = true;
+      if (document.getElementById('tt-root') && ttMode === 'list') renderTeachingTools();
+    }
+
+    function renderTeachingTools() {
+      const root = document.getElementById('tt-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      root.innerHTML = (ttMode === 'form' && ttDraft && ttCanEdit()) ? ttFormHTML() : ttListHTML();
+    }
+    function ttListHTML() {
+      const tabs = ttTabs();
+      if (!tabs.length) return '';
+      if (!tabs.some(t => t.id === ttTab)) ttTab = tabs[0].id;
+      const cur = tabs.find(t => t.id === ttTab);
+      const canEdit = ttCanEdit();
+      const bar = `<div role="tablist" aria-label="Công cụ dạy học theo khối" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">${tabs.map(t => {
+        const n = ttTools.filter(x => x.tab === t.id).length;
+        return `<button type="button" role="tab" id="tt-tab-${t.id}" aria-selected="${t.id === ttTab}" aria-controls="tt-panel" class="btn ${t.id === ttTab ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="ttSetTab('${t.id}')">${escapeHtml(t.label)}${n ? ' (' + n + ')' : ''}</button>`;
+      }).join('')}</div>`;
+      const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        ${canEdit && ttOnline ? '<button type="button" class="btn btn-secondary btn-sm" onclick="ttNew()">＋ Thêm công cụ (tệp HTML)</button>' : ''}
+        ${ttOnline ? '<button type="button" class="btn btn-outline btn-sm" onclick="ttLoad()">Tải lại</button>' : ''}</div>`;
+      const mine = ttTools.filter(t => t.tab === cur.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const cards = mine.map(t => `
+        <div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">CÔNG CỤ HTML • ${ttFmtSize(t.size)}</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px; overflow-wrap:anywhere;">${escapeHtml(t.name)}</div>
+          ${t.desc ? `<p style="font-size:0.86rem; color:var(--ink-muted); white-space:pre-wrap; margin-bottom:8px;">${escapeHtml(t.desc)}</p>` : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="ttRun('${escapeHtml(t.id)}')">▶ Chạy</button>
+            ${canEdit ? `<button type="button" class="btn btn-outline btn-sm" onclick="ttEdit('${escapeHtml(t.id)}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="ttDelete('${escapeHtml(t.id)}')">Xóa</button>` : ''}
+          </div>
+        </div>`).join('');
+      const stat = (cur.items || []).map((it, idx) => `
+        <div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">GỢI Ý ${idx + 1}</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px;">${escapeHtml(it.name)}</div>
+          <p style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(it.detail)}</p>
+        </div>`).join('');
+      let body = '';
+      if (!ttOnline) body += '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và đồng bộ công cụ được. Quản trị viên cần kết nối Supabase trước.</div>';
+      else if (!ttLoaded) body += '<div style="text-align:center; padding:14px; color:var(--ink-muted);">Đang tải công cụ...</div>';
+      if (cards) body += `<div class="workspace-list">${cards}</div>`;
+      if (stat) body += `<div class="kg-section-title">Gợi ý công cụ</div><div class="workspace-list">${stat}</div>`;
+      if (!cards && !stat && ttLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có công cụ nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm công cụ" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
+      return bar + head + `<div role="tabpanel" id="tt-panel" aria-labelledby="tt-tab-${cur.id}">${body}</div>`;
+    }
+
+    /* ---- Thêm / sửa / xóa (Quản trị viên, Trợ lý) ---- */
+    function ttNew() { ttDraft = { editId: '', tab: ttTab, name: '', desc: '', file: null, sending: false }; ttMode = 'form'; renderTeachingTools(); }
+    function ttEdit(id) {
+      const t = ttFind(id); if (!t || !ttCanEdit()) return;
+      ttDraft = { editId: id, tab: t.tab, name: t.name, desc: t.desc || '', file: null, sending: false }; ttMode = 'form'; renderTeachingTools();
+    }
+    function ttCancel() { ttDraft = null; ttMode = 'list'; renderTeachingTools(); }
+    function ttPickFile(inp) {
+      const f = inp.files && inp.files[0]; if (!ttDraft) return;
+      ttDraft.file = f || null;
+      const info = document.getElementById('tt-file-info'), nm = document.getElementById('tt-name');
+      if (f) {
+        if (!ttDraft.name.trim()) { ttDraft.name = f.name.replace(/\.html?$/i, ''); if (nm) nm.value = ttDraft.name; }
+        if (info) info.textContent = f.name + ' • ' + ttFmtSize(f.size) + (f.size > TT_MAX ? ' — quá lớn (tối đa ' + ttFmtSize(TT_MAX) + ')' : '');
+      } else if (info) info.textContent = '';
+    }
+    function ttFormHTML() {
+      const d = ttDraft, tabs = ttTabs();
+      return `<div class="as-card">
+        <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa công cụ' : 'Thêm công cụ bằng tệp HTML'}</h3>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Công cụ được lưu lên Supabase và tự xuất hiện cho mọi người, bấm <b>"▶ Chạy"</b> là dùng được ngay. Nên dùng tệp HTML <b>tự chứa</b> (CSS, JS, ảnh nhúng sẵn trong một tệp), tối đa ${ttFmtSize(TT_MAX)}. Công cụ chạy trong khung riêng biệt: không đọc được dữ liệu của web, và dữ liệu công cụ tự lưu (nếu có) chỉ giữ trong lần chạy đó.</div>
+        <div class="form-group"><label class="form-label">Thẻ</label><select class="form-select" onchange="ttDraft.tab = this.value">${tabs.map(t => `<option value="${t.id}" ${t.id === d.tab ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Tên công cụ</label><input class="form-input" id="tt-name" type="text" maxlength="120" value="${escapeHtml(d.name)}" oninput="ttDraft.name = this.value"></div>
+        <div class="form-group"><label class="form-label">Mô tả ngắn (không bắt buộc)</label><textarea class="form-input" rows="3" maxlength="500" oninput="ttDraft.desc = this.value">${escapeHtml(d.desc)}</textarea></div>
+        <div class="form-group"><label class="form-label">${d.editId ? 'Thay tệp HTML (bỏ trống nếu chỉ đổi thông tin)' : 'Tệp HTML'}</label><input type="file" accept=".html,.htm,text/html" onchange="ttPickFile(this)"><div id="tt-file-info" style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="ttSave()" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Đang tải lên...' : 'Lưu công cụ'}</button>
+          <button type="button" class="btn btn-outline" onclick="ttCancel()" ${d.sending ? 'disabled' : ''}>Hủy</button>
+        </div></div>`;
+    }
+    async function ttSave() {
+      const d = ttDraft; if (!d || ttBusy || !ttCanEdit()) return;
+      const name = d.name.trim();
+      if (!name) return alert('Hãy nhập tên công cụ.');
+      if (!d.editId && !d.file) return alert('Hãy chọn tệp HTML để thêm.');
+      if (d.file && d.file.size > TT_MAX) return alert('Tệp quá lớn (tối đa ' + ttFmtSize(TT_MAX) + ').');
+      if (!cloudCfg()) return alert('Chưa kết nối Supabase nên chưa thêm công cụ được.');
+      ttBusy = true; d.sending = true; renderTeachingTools();
+      let next;
+      try {
+        let html = null;
+        if (d.file) { html = await d.file.text(); if (!/<[a-z!]/i.test(html)) throw new Error('Tệp này không giống một tệp HTML'); }
+        const id = d.editId || 'tl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const meta = d.editId ? await asCloudGet('tool-' + id) : null;
+        if (d.editId && !meta) throw new Error('Công cụ này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.');
+        const oldV = meta && meta.v;
+        let v = oldV, chunks = meta && meta.chunks, size = meta && meta.size;
+        if (html !== null) {
+          v = Date.now().toString(36);
+          const parts = [];
+          for (let i = 0; i < html.length; i += TT_CHUNK) parts.push(html.slice(i, i + TT_CHUNK));
+          try {
+            for (let i = 0; i < parts.length; i++) await asCloudPut('toolhtml-' + id + '-' + v + '-' + String(i).padStart(3, '0'), { tool: id, n: i, html: parts[i] });
+          } catch (e) { try { await blDeleteRows('like.' + encodeURIComponent('toolhtml-' + id + '-' + v + '-') + '*'); } catch (e2) {} throw e; }
+          chunks = parts.length; size = new Blob([html]).size;
+        }
+        next = Object.assign({}, meta || {}, { id, tab: d.tab, name, desc: d.desc.trim(), v, chunks, size, updatedAt: Date.now() });
+        if (!meta) { next.createdAt = Date.now(); next.addedBy = currentUser.fullName; }
+        await asCloudPut('tool-' + id, next);
+        if (html !== null && oldV) { try { await blDeleteRows('like.' + encodeURIComponent('toolhtml-' + id + '-' + oldV + '-') + '*'); } catch (e) {} }
+        const i = ttTools.findIndex(t => t.id === id);
+        if (i >= 0) ttTools[i] = next; else ttTools.push(next);
+        Object.keys(ttHtml).forEach(k => { if (k.startsWith(id + ':')) delete ttHtml[k]; });
+      } catch (e) {
+        ttBusy = false; d.sending = false; renderTeachingTools();
+        return alert('Chưa lưu được công cụ (' + (e.message || e) + ').');
+      }
+      ttBusy = false; ttDraft = null; ttMode = 'list'; ttTab = next.tab; renderTeachingTools();
+    }
+    async function ttDelete(id) {
+      const t = ttFind(id); if (!t || !ttCanEdit() || ttBusy) return;
+      if (!confirm('Xóa công cụ "' + t.name + '"? Không thể khôi phục.')) return;
+      ttBusy = true;
+      try {
+        await blDeleteRows('eq.' + encodeURIComponent('tool-' + id));
+        await blDeleteRows('like.' + encodeURIComponent('toolhtml-' + id + '-') + '*');
+        ttTools = ttTools.filter(x => x.id !== id);
+        Object.keys(ttHtml).forEach(k => { if (k.startsWith(id + ':')) delete ttHtml[k]; });
+      } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
+      ttBusy = false; renderTeachingTools();
+    }
+
+    /* ---- Chạy công cụ ---- */
+    async function ttGetHtml(t) {
+      const key = t.id + ':' + t.v;
+      if (ttHtml[key]) return ttHtml[key];
+      const rows = await blList('toolhtml-' + t.id + '-' + t.v + '-', 300, 60000);
+      const parts = (rows || []).filter(r => r && typeof r.html === 'string').sort((a, b) => a.n - b.n);
+      if (!parts.length || parts.length !== t.chunks) throw new Error('Tệp chưa tải đủ (' + parts.length + '/' + t.chunks + ' phần)');
+      return (ttHtml[key] = parts.map(r => r.html).join(''));
+    }
+    // Trong khung sandbox không có allow-same-origin, localStorage/sessionStorage bị chặn: thay bằng bộ nhớ tạm để công cụ không bị lỗi.
+    function ttInject(html) {
+      const shim = '<script>(function(){function mk(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}["localStorage","sessionStorage"].forEach(function(n){try{void window[n]}catch(e){try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(e2){}}})})();<\/script>';
+      let m;
+      if ((m = /<head[^>]*>/i.exec(html))) return html.slice(0, m.index + m[0].length) + shim + html.slice(m.index + m[0].length);
+      if ((m = /<html[^>]*>/i.exec(html))) return html.slice(0, m.index + m[0].length) + '<head>' + shim + '</head>' + html.slice(m.index + m[0].length);
+      if ((m = /^\s*<!doctype[^>]*>/i.exec(html))) return html.slice(0, m[0].length) + shim + html.slice(m[0].length);
+      return shim + html;
+    }
+    function ttCloseRun() {
+      const o = document.getElementById('tt-run-overlay');
+      if (o && o.parentNode) o.parentNode.removeChild(o);
+      if (ttRunKeyHandler) { document.removeEventListener('keydown', ttRunKeyHandler); ttRunKeyHandler = null; }
+      if (document.body) document.body.style.overflow = '';
+    }
+    async function ttRun(id) {
+      const t = ttFind(id); if (!t) return;
+      ttCloseRun();
+      const o = document.createElement('div');
+      o.id = 'tt-run-overlay';
+      o.style.cssText = 'position:fixed; inset:0; z-index:9999; background:#0f172a; display:flex; flex-direction:column;';
+      o.innerHTML = `<div style="display:flex; gap:10px; align-items:center; padding:8px 12px; background:var(--blue-deep); color:#fff;">
+          <strong style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.name)}</strong>
+          <button type="button" class="btn btn-outline btn-sm" id="tt-run-reload" style="background:#fff;">Tải lại</button>
+          <button type="button" class="btn btn-outline btn-sm" id="tt-run-close" style="background:#fff;">✕ Đóng</button></div>
+        <div id="tt-run-body" style="flex:1; min-height:0; background:#fff; display:flex; align-items:center; justify-content:center; color:var(--ink-muted);">Đang tải công cụ...</div>`;
+      document.body.appendChild(o); document.body.style.overflow = 'hidden';
+      o.querySelector('#tt-run-close').onclick = ttCloseRun;
+      ttRunKeyHandler = ev => { if (ev.key === 'Escape') ttCloseRun(); };
+      document.addEventListener('keydown', ttRunKeyHandler);
+      const body = o.querySelector('#tt-run-body');
+      let html;
+      try { html = await ttGetHtml(t); }
+      catch (e) { if (document.getElementById('tt-run-overlay') === o) body.textContent = 'Không mở được công cụ: ' + (e.message || e); return; }
+      if (document.getElementById('tt-run-overlay') !== o) return;
+      const mount = () => {
+        body.innerHTML = '';
+        const f = document.createElement('iframe');
+        f.title = t.name;
+        f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads');
+        f.setAttribute('allow', 'fullscreen; autoplay; clipboard-write');
+        f.setAttribute('allowfullscreen', '');
+        f.style.cssText = 'width:100%; height:100%; border:0; background:#fff;';
+        f.srcdoc = ttInject(html);
+        body.appendChild(f);
+      };
+      o.querySelector('#tt-run-reload').onclick = mount;
+      mount();
+    }
+
     /* ================= BLOG VĂN CHƯƠNG =================
        Mọi tài khoản đều được đăng bài (có thể kèm ảnh). Bài mới ở trạng thái "pending": chỉ Kiểm duyệt viên trở lên (và chính tác giả) thấy.
        Khi nhóm quản lý bật hiển thị (status = 'visible') thì cả lớp mới thấy, thả tim và cổ vũ.
@@ -6538,9 +6766,9 @@ grant select, insert, update, delete on public.app_backups to anon;
     function blScrollTop() { const r = document.getElementById('bl-root'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'start' }); }
     function blSafeImg(u) { return typeof u === 'string' && /^data:image\/(jpeg|png|webp|gif);base64,/.test(u); }
 
-    async function blList(prefix, limit) {
+    async function blList(prefix, limit, ms) {
       const sb = cloudCfg(); if (!sb) return undefined;
-      const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent(prefix)}*&select=data&limit=${limit}`, { headers: cloudHeaders(sb) }, 15000);
+      const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent(prefix)}*&select=data&limit=${limit}`, { headers: cloudHeaders(sb) }, ms || 15000);
       if (!res.ok) throw new Error(String(res.status));
       return (await res.json()).map(r => r.data).filter(Boolean);
     }
@@ -7501,11 +7729,11 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (showStatus) setLoginSyncStatus('Đang tải dữ liệu mới nhất...');
       const isAdmin = currentUser && currentUser.role === 'admin';
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 30000);
+      const timer = setTimeout(() => ctrl.abort(), 7000);
       try {
         // 1) Cài đặt chung (pop-up, bật/tắt chức năng...) do admin đẩy lên bản 'main'
         if (!isAdmin) {
-          const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.main&select=data,updated_at`, { headers: cloudHeaders(sb), signal: ctrl.signal, cache: 'no-store' });
+          const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.main&select=data,updated_at`, { headers: cloudHeaders(sb), signal: ctrl.signal });
           if (!res.ok) throw new Error(String(res.status));
           const rows = await res.json();
           if (rows.length && rows[0].data && rows[0].data.settings) {
@@ -7589,7 +7817,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       };
     }
 
-    function fetchT(url, opts = {}, ms = 30000) {
+    function fetchT(url, opts = {}, ms = 8000) {
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), ms);
       return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t));
