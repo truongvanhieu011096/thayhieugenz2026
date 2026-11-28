@@ -1549,6 +1549,11 @@
     .as-opt label { cursor: pointer; flex: 1; }
     .as-timer { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px; background: var(--blue-deep); color: #fff; border-radius: var(--radius-sm); font-weight: 700; }
     .as-timer.low { background: var(--danger-text); }
+    .as-timer .as-clock { font-size: 1.3rem; font-variant-numeric: tabular-nums; letter-spacing: .5px; white-space: nowrap; }
+    .as-timer-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .as-passage { border: 1px solid var(--border-vintage); border-left: 4px solid var(--gold-vintage); background: var(--bg-card-tint); border-radius: var(--radius-sm); padding: 12px 16px; margin-bottom: 14px; }
+    .as-passage-head { font-weight: 700; font-size: 0.8rem; letter-spacing: .6px; text-transform: uppercase; color: var(--gold-vintage); margin-bottom: 8px; }
+    .as-passage-body { white-space: pre-wrap; line-height: 1.8; font-size: 1rem; max-height: 55vh; overflow-y: auto; padding-right: 6px; overflow-wrap: anywhere; }
     .kg-card { border: 1px solid var(--border-vintage); background: var(--bg-card-tint); border-radius: var(--radius-md); padding: 16px 18px; margin-bottom: 14px; }
     .kg-points { font-size: 2rem; font-weight: 800; color: var(--blue-deep); line-height: 1.1; }
     .kg-rank { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-vintage); font-weight: 700; font-size: 0.86rem; }
@@ -5874,7 +5879,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
 
     /* ================= BÀI TẬP & BÀI KIỂM TRA =================
-       Đề (công khai, KHÔNG có đáp án): appState.settings.assignments = [{ id, kind: 'assignment'|'test', title, desc, classIds, opens, due, duration, questions: [{ id, type: 'mcq'|'short'|'essay', text, points, options }] }]
+       Đề (công khai, KHÔNG có đáp án): appState.settings.assignments = [{ id, kind: 'assignment'|'test', title, desc, passage (ngữ liệu hiển thị phía trên câu hỏi), classIds, opens, due, duration, questions: [{ id, type: 'mcq'|'short'|'essay', text, points, options }] }]
        Đáp án đúng: appState.settings.assignmentKeys[id][qid] = { correct, answers, note } (chỉ trên máy Quản trị viên / Trợ lý) và dòng key-<id> trên Supabase.
        Bài làm của học sinh: dòng sub-<id>-<userId> trên Supabase (bảng app_backups) = { startedAt, submittedAt, answers, auto, grade }.
        Bài kiểm tra: dòng bài làm được tạo ngay khi em bấm "Bắt đầu" (khóa lần làm), nên không thể làm lần 2 dù đổi máy. */
@@ -5968,7 +5973,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       return { id: 'q-' + Math.random().toString(36).slice(2, 8), type, text: '', points: 1, options: type === 'mcq' ? ['', '', '', ''] : [], correct: 0, answers: '', note: '' };
     }
     function asNew(kind) {
-      asDraft = { id: 'as-' + Date.now().toString(36), kind, isNew: true, title: '', desc: '', classIds: [], opens: '', due: '', duration: 45, questions: [asNewQuestion('mcq')] };
+      asDraft = { id: 'as-' + Date.now().toString(36), kind, isNew: true, title: '', desc: '', passage: '', classIds: [], opens: '', due: '', duration: 45, questions: [asNewQuestion('mcq')] };
       asMode = 'edit'; renderAssess();
     }
     async function asEdit(id) {
@@ -5977,7 +5982,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (!keys && cloudCfg()) { try { const d = await asCloudGet('key-' + id); if (d && d.keys) keys = d.keys; } catch (e) {} }
       keys = keys || {};
       asDraft = {
-        id: it.id, kind: it.kind, isNew: false, title: it.title, desc: it.desc || '', classIds: [...(it.classIds || [])],
+        id: it.id, kind: it.kind, isNew: false, title: it.title, desc: it.desc || '', passage: it.passage || '', classIds: [...(it.classIds || [])],
         opens: asToInput(it.opens), due: asToInput(it.due), duration: it.duration || 45,
         questions: (it.questions || []).map(q => {
           const k = keys[q.id] || {};
@@ -6048,6 +6053,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           <h3 style="color:var(--blue-deep); margin-bottom:12px;">${d.isNew ? 'Thêm' : 'Sửa'} ${isTest ? 'bài kiểm tra' : 'bài tập'}</h3>
           <div class="form-group"><label class="form-label">Tiêu đề</label><input class="form-input" type="text" value="${escapeHtml(d.title)}" oninput="asEdField('title', this.value)"></div>
           <div class="form-group"><label class="form-label">Hướng dẫn / mô tả</label><textarea class="form-input" rows="3" oninput="asEdField('desc', this.value)">${escapeHtml(d.desc)}</textarea></div>
+          <div class="form-group"><label class="form-label">Ngữ liệu (đoạn trích, bài thơ, văn bản… – hiển thị trong một khung phía trên các câu hỏi; không bắt buộc)</label><textarea class="form-input" rows="10" placeholder="Dán ngữ liệu vào đây. Xuống dòng, thụt đầu dòng được giữ nguyên (tiện cho thơ)." oninput="asEdField('passage', this.value)">${escapeHtml(d.passage || '')}</textarea></div>
           <div class="form-group"><span class="form-label">Lớp nhận đề</span>${classHTML}</div>
           <div style="display:flex; gap:14px; flex-wrap:wrap;">
             <div class="form-group"><label class="form-label">Mở từ (không bắt buộc)</label><input class="form-input" type="datetime-local" value="${escapeHtml(d.opens)}" onchange="asEdField('opens', this.value)"></div>
@@ -6098,7 +6104,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         }
         questions.push(pub);
       }
-      const item = { id: d.id, kind: d.kind, title: d.title.trim(), desc: d.desc.trim(), classIds: [...d.classIds], opens, due, duration: d.kind === 'test' ? dur : 0, questions, updatedAt: Date.now() };
+      const item = { id: d.id, kind: d.kind, title: d.title.trim(), desc: d.desc.trim(), passage: String(d.passage || '').replace(/^\s*\n/, '').trimEnd(), classIds: [...d.classIds], opens, due, duration: d.kind === 'test' ? dur : 0, questions, updatedAt: Date.now() };
       const all = asAll(), idx = all.findIndex(x => x.id === item.id);
       if (idx >= 0) all[idx] = item; else all.push(item);
       asKeys()[item.id] = keys;
@@ -6212,6 +6218,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         <div class="as-card"><div style="font-weight:700; color:var(--blue-deep); font-size:1.05rem;">${escapeHtml(item.title)}</div>
           <div style="font-size:0.84rem; color:var(--ink-muted);">Hạn nộp: ${asFmt(item.due)} • Đã nộp ${submitted}/${roster.length} học sinh • <button type="button" class="btn btn-outline btn-sm" onclick="asOpenGrade('${item.id}')">Tải lại</button></div></div>
         ${note ? `<div class="alert-box alert-info" style="font-size:0.86rem;">${escapeHtml(note)}</div>` : ''}
+        ${item.passage ? `<details class="as-card" style="padding:10px 14px;"><summary style="cursor:pointer; font-weight:700; color:var(--gold-vintage);">Ngữ liệu của đề</summary><div class="as-passage-body" style="margin-top:8px;">${escapeHtml(item.passage)}</div></details>` : ''}
         ${roster.length ? `<div class="table-wrap"><table class="gr-table" style="min-width:560px;"><thead><tr><th>Học sinh</th><th>Lớp</th><th>Trạng thái</th><th>Nộp lúc</th><th>Điểm</th></tr></thead><tbody>${body}</tbody></table></div>
         <p class="gr-formula">Trắc nghiệm và tự luận ngắn có đáp án được chấm tự động; tự luận do thầy nhập điểm từng câu. Điểm hiện cho học sinh sau khi bấm "Lưu điểm".</p>`
         : '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Các lớp được chọn chưa có học sinh gắn tài khoản.</div>'}`;
@@ -6362,9 +6369,10 @@ grant select, insert, update, delete on public.app_backups to anon;
         return `<div class="as-q"><div style="font-weight:700; margin-bottom:8px; white-space:pre-wrap;">Câu ${i + 1} <span style="font-weight:500; color:var(--ink-muted); font-size:0.84rem;">(${q.points} điểm)</span>. ${escapeHtml(q.text)}</div>${inp}</div>`;
       }).join('');
       return `
-        ${isTest ? `<div class="as-timer" id="as-timer"><span>${escapeHtml(it.title)}</span><span id="as-timer-text">--:--</span></div>`
+        ${isTest ? `<div class="as-timer" id="as-timer"><span class="as-timer-title">${escapeHtml(it.title)}</span><span><span style="font-size:0.78rem; font-weight:600; opacity:.85;">Thời gian còn lại&nbsp;</span><span class="as-clock" id="as-timer-text">--:--</span></span></div>`
           : `<div class="as-card"><div style="font-weight:700; color:var(--blue-deep); font-size:1.05rem;">${escapeHtml(it.title)}</div><div style="font-size:0.84rem; color:var(--ink-muted);">Hạn nộp: ${asFmt(it.due)}. Bài làm tự lưu nháp; em bấm "Nộp bài" khi hoàn thành.</div></div>`}
         ${it.desc ? `<div class="alert-box alert-info" style="font-size:0.88rem; white-space:pre-wrap;">${escapeHtml(it.desc)}</div>` : ''}
+        ${it.passage ? `<div class="as-passage"><div class="as-passage-head">Ngữ liệu</div><div class="as-passage-body">${escapeHtml(it.passage)}</div></div>` : ''}
         ${qs}
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
           <button type="button" class="btn btn-primary" onclick="asSubmitClick()">Nộp bài</button>
@@ -6393,9 +6401,9 @@ grant select, insert, update, delete on public.app_backups to anon;
         const left = asEndsAt(it, row) - Date.now();
         const el = document.getElementById('as-timer-text'), bar = document.getElementById('as-timer');
         if (left <= 0) { asStopTick(); asSubmitClick(true); return; }
-        const m = Math.floor(left / 60000), s2 = Math.floor((left % 60000) / 1000);
-        if (el) el.textContent = 'Còn ' + String(m).padStart(2, '0') + ':' + String(s2).padStart(2, '0');
-        if (bar) bar.classList.toggle('low', left < 60000);
+        const tot = Math.ceil(left / 1000), h = Math.floor(tot / 3600), m = Math.floor((tot % 3600) / 60), s2 = tot % 60, z2 = n => String(n).padStart(2, '0');
+        if (el) el.textContent = (h > 0 ? h + ':' : '') + z2(m) + ':' + z2(s2);
+        if (bar) bar.classList.toggle('low', left < 5 * 60000);
       };
       tickOnce(); asTick = setInterval(tickOnce, 1000);
     }
