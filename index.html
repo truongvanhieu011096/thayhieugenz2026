@@ -5884,7 +5884,7 @@ grant select, insert, update, delete on public.app_backups to anon;
        Bài làm của học sinh: dòng sub-<id>-<userId> trên Supabase (bảng app_backups) = { startedAt, submittedAt, answers, auto, grade }.
        Bài kiểm tra: dòng bài làm được tạo ngay khi em bấm "Bắt đầu" (khóa lần làm), nên không thể làm lần 2 dù đổi máy. */
     const AS_LS = 'thayhieugenz_sub_v1';
-    let asMode = 'list', asItemId = null, asDraft = null, asSubs = {}, asLoaded = false, asTick = null, asGrade = null, asBusy = false;
+    let asMode = 'list', asItemId = null, asDraft = null, asSubs = {}, asLoaded = false, asTick = null, asGrade = null, asBusy = false, asSheet = null, asSheetMsg = '';
 
     function asAll() { if (!Array.isArray(appState.settings.assignments)) appState.settings.assignments = []; return appState.settings.assignments; }
     function asKeys() { const k = appState.settings.assignmentKeys; if (!k || typeof k !== 'object' || Array.isArray(k)) appState.settings.assignmentKeys = {}; return appState.settings.assignmentKeys; }
@@ -5937,6 +5937,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (!currentUser) { root.innerHTML = ''; return; }
       const rk = myRank(), kind = asKind();
       if (rk >= 2 && asMode === 'edit' && asDraft) root.innerHTML = asEditorHTML();
+      else if (rk >= 2 && asMode === 'sheet' && asGrade && asSheet) root.innerHTML = asSheetHTML();
       else if (rk >= 2 && asMode === 'grade' && asGrade) root.innerHTML = asGradeHTML();
       else if (rk === 0 && asMode === 'take' && asFind(asItemId)) root.innerHTML = asTakeHTML();
       else { asMode = 'list'; root.innerHTML = rk >= 2 ? asStaffListHTML(kind) : rk === 1 ? asStaffListHTML(kind, true) : asStudentListHTML(kind); }
@@ -6196,21 +6197,9 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (row && row.submittedAt) {
           const sc = asScores(item, row, keys);
           score = sc.total + '/' + sc.max + (row.grade ? '' : ' <span style="font-size:0.74rem; color:var(--ink-muted);">(tạm tính)</span>');
-          detail = `<details style="margin-top:6px;"><summary style="cursor:pointer; color:var(--blue-primary); font-weight:600;">Xem bài &amp; chấm</summary>
-            <div style="margin-top:8px;">${(item.questions || []).map((q, i) => {
-              const ans = row.answers && row.answers[q.id];
-              const per = sc.per[q.id];
-              let ansTxt;
-              if (q.type === 'mcq') ansTxt = ans === undefined || ans === '' ? '<i>Bỏ trống</i>' : `${String.fromCharCode(65 + Number(ans))}. ${escapeHtml(q.options[Number(ans)] || '')} ${String(ans) === String((keys[q.id] || {}).correct) ? '✓' : '✗ (đúng: ' + String.fromCharCode(65 + Number((keys[q.id] || {}).correct || 0)) + ')'}`;
-              else ansTxt = ans ? `<div style="white-space:pre-wrap;">${escapeHtml(ans)}</div>` : '<i>Bỏ trống</i>';
-              const hint = q.type === 'short' && keys[q.id] && keys[q.id].answers && keys[q.id].answers.length ? `<div style="font-size:0.78rem; color:var(--ink-muted);">Đáp án: ${escapeHtml(keys[q.id].answers.join(' | '))}</div>` : (q.type === 'essay' && keys[q.id] && keys[q.id].note ? `<div style="font-size:0.78rem; color:var(--ink-muted); white-space:pre-wrap;">Gợi ý: ${escapeHtml(keys[q.id].note)}</div>` : '');
-              const inp = q.type === 'mcq' ? `<b>${per.value || 0}/${q.points}</b>` : `<input class="form-input kg-in" type="number" min="0" max="${q.points}" step="0.25" style="width:80px;" data-gs="${escapeHtml(r.userId)}|${q.id}" value="${per.value === null || per.value === undefined ? '' : per.value}" placeholder="0"> / ${q.points}`;
-              return `<div style="border-top:1px dashed var(--border-vintage); padding:8px 0;"><div style="font-weight:600;">Câu ${i + 1}. ${escapeHtml(q.text)}</div>${ansTxt}${hint}<div style="margin-top:4px;">Điểm: ${inp}</div></div>`;
-            }).join('')}
-              <textarea class="form-input" rows="2" placeholder="Nhận xét cho em..." data-gc="${escapeHtml(r.userId)}">${escapeHtml((row.grade && row.grade.comment) || '')}</textarea>
-              <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="asSaveGrade('${escapeHtml(r.userId)}')">Lưu điểm</button>
-            </div></details>`;
+          detail = `<div style="margin-top:6px;"><button type="button" class="btn btn-secondary btn-sm" onclick="asOpenSheet('${escapeHtml(r.userId)}')">Xem phiếu làm bài</button></div>`;
         }
+        if (!detail && row && row.startedAt) detail = `<div style="margin-top:6px;"><button type="button" class="btn btn-outline btn-sm" onclick="asOpenSheet('${escapeHtml(r.userId)}')">Xem phiếu</button></div>`;
         return `<tr><td class="gr-left">${escapeHtml(r.fullName)}${detail}</td><td>${escapeHtml(r.cls)}</td><td><span class="as-chip ${st.cls}">${st.label}</span></td><td>${row && row.submittedAt ? asFmt(row.submittedAt) : '—'}</td><td>${score}</td></tr>`;
       }).join('');
       return `
@@ -6222,6 +6211,70 @@ grant select, insert, update, delete on public.app_backups to anon;
         ${roster.length ? `<div class="table-wrap"><table class="gr-table" style="min-width:560px;"><thead><tr><th>Học sinh</th><th>Lớp</th><th>Trạng thái</th><th>Nộp lúc</th><th>Điểm</th></tr></thead><tbody>${body}</tbody></table></div>
         <p class="gr-formula">Trắc nghiệm và tự luận ngắn có đáp án được chấm tự động; tự luận do thầy nhập điểm từng câu. Điểm hiện cho học sinh sau khi bấm "Lưu điểm".</p>`
         : '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Các lớp được chọn chưa có học sinh gắn tài khoản.</div>'}`;
+    }
+    function asScrollTop() { const r = document.getElementById('as-root'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'start' }); }
+    function asOpenSheet(uid) { asSheet = { userId: uid }; asSheetMsg = ''; asMode = 'sheet'; renderAssess(); asScrollTop(); }
+    function asCloseSheet() { asSheet = null; asSheetMsg = ''; asMode = 'grade'; renderAssess(); }
+    function asSheetNav(d) {
+      const item = asGrade && asFind(asGrade.id); if (!item || !asSheet) return;
+      const list = asRoster(item).filter(r => asGrade.rows[r.userId]);
+      const j = list.findIndex(r => r.userId === asSheet.userId) + d;
+      if (j < 0 || j >= list.length) return;
+      asSheet.userId = list[j].userId; asSheetMsg = ''; renderAssess(); asScrollTop();
+    }
+    function asSheetHTML() {
+      const { id, rows, keys } = asGrade, item = asFind(id);
+      if (!item || !asSheet) return '';
+      const uid = asSheet.userId, row = rows[uid];
+      const roster = asRoster(item), me = roster.find(r => r.userId === uid) || { fullName: (row && row.fullName) || '', cls: '' };
+      const list = roster.filter(r => rows[r.userId]), idx = list.findIndex(r => r.userId === uid);
+      const nav = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="asCloseSheet()">← Danh sách bài nộp</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="asSheetNav(-1)" ${idx <= 0 ? 'disabled' : ''}>← Em trước</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="asSheetNav(1)" ${idx < 0 || idx >= list.length - 1 ? 'disabled' : ''}>Em sau →</button>
+        <span style="font-size:0.82rem; color:var(--ink-muted);">${idx >= 0 ? (idx + 1) + '/' + list.length + ' phiếu' : ''}</span></div>`;
+      if (!row) return nav + '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Em này chưa có phiếu làm bài.</div>';
+      const st = asStatus(item, row), submitted = !!row.submittedAt;
+      const used = row.startedAt && submitted ? Math.max(0, Math.round((row.submittedAt - row.startedAt) / 60000)) : null;
+      const sc = submitted ? asScores(item, row, keys) : null;
+      const head = `<div class="as-card">
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
+          <div><div style="font-weight:700; color:var(--blue-deep); font-size:1.1rem;">${escapeHtml(me.fullName)}${me.cls ? ' – Lớp ' + escapeHtml(me.cls) : ''}</div>
+            <div style="font-size:0.9rem; margin-top:2px;">${escapeHtml(item.title)}</div></div>
+          <span class="as-chip ${st.cls}">${st.label}</span></div>
+        <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:8px; line-height:1.7;">
+          ${row.startedAt ? 'Bắt đầu: <b>' + asFmt(row.startedAt) + '</b><br>' : ''}
+          ${submitted ? 'Nộp lúc: <b>' + asFmt(row.submittedAt) + '</b>' + (used !== null ? ' • Thời gian làm: <b>' + used + ' phút</b>' + (item.duration ? ' / ' + item.duration + ' phút' : '') : '') + '<br>' : ''}
+          ${sc ? 'Điểm: <b style="font-size:1rem; color:var(--blue-deep);">' + sc.total + '/' + sc.max + '</b>' + (row.grade ? ' (đã công bố)' : ' (tạm tính, chưa công bố cho em)') : ''}
+        </div></div>`;
+      const passage = item.passage ? `<div class="as-passage"><div class="as-passage-head">Ngữ liệu</div><div class="as-passage-body">${escapeHtml(item.passage)}</div></div>` : '';
+      if (!submitted) {
+        return nav + head + passage + `<div class="alert-box alert-info" style="font-size:0.86rem;">Em chưa nộp bài. Phần đã viết nháp chỉ lưu trên máy của học sinh nên thầy chưa xem được nội dung; sau khi nộp hoặc hết giờ tự nộp, phiếu sẽ hiện ở đây (bấm "Tải lại" ở danh sách bài nộp).</div>`;
+      }
+      const qs = (item.questions || []).map((q, i) => {
+        const k = keys[q.id] || {}, ans = row.answers && row.answers[q.id], per = sc.per[q.id];
+        let body, hint = '';
+        if (q.type === 'mcq') {
+          const picked = ans === undefined || ans === '' ? -1 : Number(ans), right = Number(k.correct);
+          body = (q.options || []).map((o, oi) => {
+            const bg = oi === right ? '#DDF3E4' : oi === picked ? '#FBE0DE' : 'transparent';
+            return `<div style="padding:5px 10px; border-radius:6px; margin:3px 0; background:${bg};"><b>${String.fromCharCode(65 + oi)}.</b> ${escapeHtml(o)}${oi === picked ? ' <b>← em chọn</b>' : ''}${oi === right ? ' <b style="color:var(--success-text);">✓ đáp án đúng</b>' : ''}</div>`;
+          }).join('') + (picked < 0 ? '<div style="font-size:0.84rem; color:var(--danger-text);"><i>Em bỏ trống câu này</i></div>' : '');
+        } else {
+          body = ans ? `<div style="white-space:pre-wrap; line-height:1.7; background:#fff; border:1px solid var(--border-vintage); border-radius:6px; padding:10px 12px;">${escapeHtml(ans)}</div>` : '<div style="color:var(--danger-text); font-size:0.84rem;"><i>Em bỏ trống câu này</i></div>';
+          if (q.type === 'short' && k.answers && k.answers.length) hint = `<div style="font-size:0.8rem; color:var(--ink-muted); margin-top:4px;">Đáp án: ${escapeHtml(k.answers.join(' | '))}</div>`;
+          if (q.type === 'essay' && k.note) hint = `<div style="font-size:0.8rem; color:var(--ink-muted); margin-top:4px; white-space:pre-wrap;">Gợi ý / thang điểm: ${escapeHtml(k.note)}</div>`;
+        }
+        const inp = q.type === 'mcq' ? `<b>${per.value || 0}/${q.points}</b>` : `<input class="form-input kg-in" type="number" min="0" max="${q.points}" step="0.25" style="width:80px;" data-gs="${escapeHtml(uid)}|${q.id}" value="${per.value === null || per.value === undefined ? '' : per.value}" placeholder="0"> / ${q.points}`;
+        return `<div class="as-q"><div style="font-weight:700; margin-bottom:8px; white-space:pre-wrap;">Câu ${i + 1} <span style="font-weight:500; color:var(--ink-muted); font-size:0.84rem;">(${q.points} điểm)</span>. ${escapeHtml(q.text)}</div>${body}${hint}<div style="margin-top:8px;">Điểm: ${inp}</div></div>`;
+      }).join('');
+      return nav + head + passage + qs + `<div class="as-card">
+        <label class="form-label">Nhận xét cho em</label>
+        <textarea class="form-input" rows="3" placeholder="Nhận xét cho em..." data-gc="${escapeHtml(uid)}">${escapeHtml((row.grade && row.grade.comment) || '')}</textarea>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:8px;">
+          <button type="button" class="btn btn-primary" onclick="asSaveGrade('${escapeHtml(uid)}')">Lưu điểm</button>
+          ${asSheetMsg ? `<span style="color:var(--success-text); font-weight:600; font-size:0.88rem;">${escapeHtml(asSheetMsg)}</span>` : ''}
+        </div></div>`;
     }
     async function asSaveGrade(userId) {
       if (!asGrade) return;
@@ -6241,6 +6294,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       row.grade.total = sc.total; row.grade.max = sc.max;
       try {
         await asCloudPut(asRid(item.id, userId), row);
+        if (asMode === 'sheet') asSheetMsg = '✓ Đã lưu điểm lúc ' + new Date().toLocaleTimeString('vi-VN');
         renderAssess();
       } catch (e) { alert('Chưa lưu được điểm lên Supabase: ' + (e.message || e)); }
     }
