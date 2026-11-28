@@ -1412,6 +1412,13 @@
     .post-item .post-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 0.85rem; color: var(--ink-muted); }
     .post-tools { display: flex; gap: 6px; flex-wrap: wrap; }
     .home-posts-more { margin-top: 14px; }
+    .bl-filter { margin-bottom: 14px; }
+    .bl-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .bl-chip { border: 1px solid var(--border-blue); background: #fff; color: var(--blue-deep); font-family: inherit; font-size: 0.84rem; font-weight: 600; padding: 5px 13px; border-radius: 999px; cursor: pointer; }
+    .bl-chip:hover { background: var(--blue-pale); }
+    .bl-chip.on { background: var(--blue-primary); border-color: var(--blue-primary); color: #fff; }
+    .bl-tile-cat { font-size: 0.76rem; color: var(--teal-accent); font-weight: 700; margin-top: 2px; }
+    .qt-quote { white-space: pre-line; }
     .ann-more { font-size: 0.85rem; color: var(--ink-muted); text-align: right; }
     .posts-empty {
       padding: 16px 18px; border-radius: 12px;
@@ -2271,6 +2278,9 @@
             <button type="button" id="subtab-kingdom-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('kingdom')">
               <span>Chức vụ &amp; Huy chương</span>
             </button>
+            <button type="button" id="subtab-quotes-btn" class="admin-menu-btn" onclick="switchAdminSubtab('quotes')">
+              <span>Kho trích dẫn &amp; nhận định</span>
+            </button>
             <button type="button" id="subtab-settings-btn" class="admin-menu-btn" onclick="switchAdminSubtab('settings')">
               <span>Cài đặt & Đồng bộ dữ liệu</span>
             </button>
@@ -2489,6 +2499,58 @@
             </div>
 
             <!-- SUBTAB 2: CÀI ĐẶT, SAO LƯU, XUẤT/NHẬP FILE & ĐỒNG BỘ SUPABASE -->
+            <!-- SUBTAB: KHO TRÍCH DẪN & NHẬN ĐỊNH (nhóm quản lý: Kiểm duyệt viên trở lên) -->
+            <div id="admin-subtab-quotes" class="vintage-card section-panel hidden">
+              <div class="panel-header">
+                <div>
+                  <h2>Kho trích dẫn &amp; nhận định văn học</h2>
+                  <p style="font-size:0.86rem; color:var(--ink-muted);">Trang chủ hiển thị <strong>ngẫu nhiên</strong> một câu trong kho này (tự đổi sau ít phút, hoặc bấm "Câu khác"). Nhóm quản lý (Kiểm duyệt viên trở lên) được thêm câu mới.</p>
+                </div>
+              </div>
+              <div id="qt-feedback" class="alert-box hidden"></div>
+              <div class="setting-card" style="margin-bottom:20px;">
+                <h3 id="qt-form-title">Thêm câu mới</h3>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px;">
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="qt-kind">Loại</label>
+                    <select class="form-input" id="qt-kind">
+                      <option value="Trích dẫn">Trích dẫn (câu thơ, câu văn)</option>
+                      <option value="Nhận định">Nhận định (lý luận, nhận định văn học)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="qt-who">Tác giả / người nói</label>
+                    <input class="form-input" id="qt-who" type="text" maxlength="80" placeholder="Ví dụ: Nguyễn Du" />
+                  </div>
+                  <div class="form-group" style="margin-bottom:0;">
+                    <label class="form-label" for="qt-work">Tác phẩm / nguồn <span style="font-weight:400; color:var(--ink-muted);">(không bắt buộc)</span></label>
+                    <input class="form-input" id="qt-work" type="text" maxlength="120" placeholder="Ví dụ: Truyện Kiều" />
+                  </div>
+                </div>
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label class="form-label" for="qt-text">Nội dung câu <span style="font-weight:400; color:var(--ink-muted);">(thơ có thể xuống dòng)</span></label>
+                  <textarea class="form-input" id="qt-text" rows="3" maxlength="700" style="resize:vertical;" placeholder="Nhập câu trích dẫn hoặc nhận định..."></textarea>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                  <button type="button" id="qt-save-btn" class="btn btn-primary btn-sm" onclick="saveQuote()">Thêm vào kho</button>
+                  <button type="button" id="qt-cancel-btn" class="btn btn-outline btn-sm hidden" onclick="cancelQuoteEdit()">Hủy sửa</button>
+                </div>
+              </div>
+              <div class="setting-card">
+                <h3>Danh sách trong kho</h3>
+                <div id="qt-summary" style="font-size:0.88rem; color:var(--ink-muted); margin-bottom:10px;"></div>
+                <div style="display:grid; grid-template-columns:2fr 1fr; gap:10px; margin-bottom:12px;">
+                  <input class="form-input" id="qt-q" type="search" placeholder="Tìm theo nội dung, tác giả, tác phẩm..." oninput="qtRenderList()" />
+                  <select class="form-input" id="qt-kindf" onchange="qtRenderList()">
+                    <option value="all">Tất cả loại</option>
+                    <option value="Trích dẫn">Trích dẫn</option>
+                    <option value="Nhận định">Nhận định</option>
+                  </select>
+                </div>
+                <div id="qt-list"></div>
+              </div>
+            </div>
+
             <div id="admin-subtab-settings" class="vintage-card section-panel hidden">
               <div class="panel-header">
                 <div>
@@ -3856,22 +3918,151 @@ grant select, insert, update, delete on public.app_backups to anon;
       { kind: 'Nhận định', text: 'Văn chương là một thứ khí giới thanh cao và đắc lực để vừa tố cáo và thay đổi một thế giới giả dối và tàn ác, vừa làm cho lòng người thêm trong sạch và phong phú hơn.', who: 'Thạch Lam', work: 'Theo dòng' },
       { kind: 'Nhận định', text: 'Văn học là nhân học.', who: 'M. Gorki', work: '' }
     ];
-    let quoteIndex = null;
+    /* Kho trích dẫn = câu mặc định (LITERARY_QUOTES, id d0, d1…) + câu do nhóm quản lý thêm (settings.quotes).
+       Nhóm quản lý có thể ẩn câu mặc định (settings.quotesHidden). Cả hai nằm trong settings nên đồng bộ Supabase. */
+    function qtDefaults() { return LITERARY_QUOTES.map((q, i) => ({ ...q, id: 'd' + i, builtin: true })); }
+    function qtCustom() {
+      const a = appState.settings && appState.settings.quotes;
+      return (Array.isArray(a) ? a : []).filter(q => q && q.id && q.text).map(q => ({ ...q, kind: q.kind === 'Nhận định' ? 'Nhận định' : 'Trích dẫn' }));
+    }
+    function qtHiddenSet() { const h = appState.settings && appState.settings.quotesHidden; return new Set(Array.isArray(h) ? h : []); }
+    function qtAll() { return qtDefaults().concat(qtCustom()); }
+    function qtIsHidden(q) { return q.builtin ? qtHiddenSet().has(q.id) : q.active === false; }
+    function qtActive() { return qtAll().filter(q => !qtIsHidden(q)); }
+
+    let quoteCurId = null;
+    // Mặc định giữ nguyên câu đang hiện (để đồng bộ dữ liệu không làm câu bị đổi); next = true thì bốc ngẫu nhiên một câu KHÁC
     function renderHomeQuote(next = false) {
       const t = document.getElementById('home-quote-text');
       const s = document.getElementById('home-quote-source');
       if (!t || !s) return;
-      if (quoteIndex === null) {
-        const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
-        quoteIndex = day % LITERARY_QUOTES.length;
-      } else if (next) {
-        quoteIndex = (quoteIndex + 1) % LITERARY_QUOTES.length;
+      const active = qtActive(), pool = active.length ? active : qtDefaults();
+      let q = pool.find(x => x.id === quoteCurId);
+      if (!q || next) {
+        const others = pool.filter(x => x.id !== quoteCurId);
+        const src = others.length ? others : pool;
+        q = src[Math.floor(Math.random() * src.length)];
+        quoteCurId = q.id;
       }
-      const q = LITERARY_QUOTES[quoteIndex];
       t.textContent = '“' + q.text + '”';
       const lb = document.getElementById('home-quote-label');
       if (lb) lb.textContent = q.kind === 'Nhận định' ? 'NHẬN ĐỊNH VĂN HỌC' : 'TRÍCH DẪN VĂN HỌC';
       s.innerHTML = '— <strong>' + escapeHtml(q.who) + '</strong>' + (q.work ? ' • <em>' + escapeHtml(q.work) + '</em>' : '');
+    }
+    // Tự đổi câu ngẫu nhiên mỗi 45 giây khi đang ở Trang chủ
+    setInterval(() => {
+      const home = document.getElementById('view-home');
+      if (document.hidden || !home || home.classList.contains('hidden') || !currentUser) return;
+      renderHomeQuote(true);
+    }, 45000);
+
+    /* ----- Quản lý kho trích dẫn (Kiểm duyệt viên trở lên) ----- */
+    let qtEditingId = null;
+    function qtFeedback(msg, type = 'success') {
+      const el = document.getElementById('qt-feedback'); if (!el) return;
+      el.className = 'alert-box ' + (type === 'error' ? 'alert-error' : type === 'info' ? 'alert-info' : 'alert-success');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(qtFeedback._t); qtFeedback._t = setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+    function qtCanEdit(q) { return !q.builtin && !!currentUser && (myRank() >= 2 || q.addedById === currentUser.id); }
+    function qtCanToggle(q) { return q.builtin ? myRank() >= 2 : qtCanEdit(q); }
+    function renderQuoteEditor() {
+      qtRenderList();
+      const btn = document.getElementById('qt-save-btn');
+      if (btn && !qtEditingId) btn.textContent = 'Thêm vào kho';
+    }
+    function qtRenderList() {
+      const box = document.getElementById('qt-list'); if (!box) return;
+      const q = slugVN(document.getElementById('qt-q')?.value || '');
+      const kf = document.getElementById('qt-kindf')?.value || 'all';
+      const all = qtAll();
+      const list = all.filter(x => (kf === 'all' || x.kind === kf) && (!q || slugVN([x.text, x.who, x.work].join(' ')).includes(q)));
+      const sum = document.getElementById('qt-summary');
+      if (sum) sum.textContent = 'Tổng ' + all.length + ' câu • đang hiển thị ngẫu nhiên ' + qtActive().length + ' câu' + (list.length !== all.length ? ' • khớp bộ lọc: ' + list.length : '') + '.';
+      if (!list.length) { box.innerHTML = '<div class="posts-empty">Không có câu nào khớp.</div>'; return; }
+      box.innerHTML = list.map(x => {
+        const hid = qtIsHidden(x), i = escapeHtml(x.id);
+        const prev = String(x.text).replace(/\n/g, ' / ');
+        const meta = [x.who, x.work, x.builtin ? 'Mặc định' : (x.addedBy ? 'Thêm bởi ' + x.addedBy : '')].filter(Boolean).map(escapeHtml).join(' • ');
+        return `<div class="ann-row">
+          <div class="ann-row-main">
+            <div class="ann-row-title">${escapeHtml(prev.length > 170 ? prev.slice(0, 170) + '…' : prev)}</div>
+            <div class="ann-row-meta"><span class="as-chip ${x.kind === 'Nhận định' ? 'warn' : 'ok'}">${escapeHtml(x.kind)}</span>${hid ? ' <span class="as-chip bad">Đang ẩn</span>' : ''} ${meta}</div>
+          </div>
+          <div class="ann-row-actions">
+            ${qtCanToggle(x) ? `<button type="button" class="btn btn-outline btn-sm" onclick="toggleQuote('${i}')">${hid ? 'Hiện' : 'Ẩn'}</button>` : ''}
+            ${qtCanEdit(x) ? `<button type="button" class="btn btn-secondary btn-sm" onclick="editQuote('${i}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="deleteQuote('${i}')">Xóa</button>` : ''}
+          </div></div>`;
+      }).join('');
+    }
+    function saveQuote() {
+      if (myRank() < 1) { qtFeedback('Chỉ nhóm quản lý mới được thêm câu.', 'error'); return; }
+      const g = id => (document.getElementById(id)?.value || '').trim();
+      const text = g('qt-text').replace(/\n{3,}/g, '\n\n'), who = g('qt-who'), work = g('qt-work');
+      const kind = g('qt-kind') === 'Nhận định' ? 'Nhận định' : 'Trích dẫn';
+      if (text.length < 5) { qtFeedback('Nội dung câu còn quá ngắn.', 'error'); return; }
+      if (!who) { qtFeedback('Hãy nhập tác giả hoặc người nói.', 'error'); return; }
+      const norm = s => slugVN(s).replace(/\s+/g, ' ');
+      if (qtAll().some(x => x.id !== qtEditingId && norm(x.text) === norm(text))) { qtFeedback('Câu này đã có trong kho.', 'error'); return; }
+      const list = qtCustom().map(({ kind: k, ...rest }) => ({ ...rest, kind: k }));
+      const now = new Date().toISOString();
+      if (qtEditingId) {
+        const x = list.find(y => y.id === qtEditingId);
+        if (!x || !qtCanEdit(x)) { qtFeedback('Bạn không có quyền sửa câu này.', 'error'); return; }
+        Object.assign(x, { kind, text, who, work, updatedAt: now });
+      } else {
+        list.push({ id: 'q-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kind, text, who, work, active: true, addedById: currentUser.id, addedBy: currentUser.fullName, createdAt: now });
+      }
+      const wasEdit = !!qtEditingId;
+      appState.settings.quotes = list;
+      persistState(true);
+      cancelQuoteEdit();
+      renderQuoteEditor(); renderHomeQuote();
+      qtFeedback((wasEdit ? 'Đã cập nhật câu.' : 'Đã thêm câu vào kho.') + syncNote(), 'success');
+    }
+    function editQuote(id) {
+      const x = qtCustom().find(y => y.id === id);
+      if (!x || !qtCanEdit(x)) return;
+      qtEditingId = id;
+      document.getElementById('qt-kind').value = x.kind;
+      document.getElementById('qt-text').value = x.text;
+      document.getElementById('qt-who').value = x.who || '';
+      document.getElementById('qt-work').value = x.work || '';
+      document.getElementById('qt-form-title').textContent = 'Sửa câu';
+      document.getElementById('qt-save-btn').textContent = 'Lưu chỉnh sửa';
+      document.getElementById('qt-cancel-btn').classList.remove('hidden');
+      document.getElementById('qt-text').focus();
+    }
+    function cancelQuoteEdit() {
+      qtEditingId = null;
+      ['qt-text', 'qt-who', 'qt-work'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+      const k = document.getElementById('qt-kind'); if (k) k.value = 'Trích dẫn';
+      const ft = document.getElementById('qt-form-title'); if (ft) ft.textContent = 'Thêm câu mới';
+      const sb = document.getElementById('qt-save-btn'); if (sb) sb.textContent = 'Thêm vào kho';
+      const cb = document.getElementById('qt-cancel-btn'); if (cb) cb.classList.add('hidden');
+    }
+    function toggleQuote(id) {
+      const x = qtAll().find(y => y.id === id);
+      if (!x || !qtCanToggle(x)) return;
+      if (x.builtin) {
+        const h = qtHiddenSet(); if (h.has(id)) h.delete(id); else h.add(id);
+        appState.settings.quotesHidden = [...h];
+      } else {
+        appState.settings.quotes = qtCustom().map(y => y.id === id ? { ...y, active: y.active === false } : y);
+      }
+      persistState(true);
+      renderQuoteEditor(); renderHomeQuote();
+      qtFeedback('Đã cập nhật trạng thái câu.' + syncNote(), 'info');
+    }
+    function deleteQuote(id) {
+      const x = qtCustom().find(y => y.id === id);
+      if (!x || !qtCanEdit(x)) return;
+      if (!confirm('Xóa câu này khỏi kho?')) return;
+      appState.settings.quotes = qtCustom().filter(y => y.id !== id);
+      if (qtEditingId === id) cancelQuoteEdit();
+      persistState(true);
+      renderQuoteEditor(); renderHomeQuote();
+      qtFeedback('Đã xóa câu.' + syncNote(), 'info');
     }
 
     /* ===== Trang chủ: bài viết nổi bật & bài ghim =====
@@ -3911,7 +4102,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         .sort((a, b) => (hearts[b.id] || 0) - (hearts[a.id] || 0) || (b.createdAt || 0) - (a.createdAt || 0))
         .slice(0, BL_AUTO_TOP).map(p => p.id));
       const blog = homeBlog.posts.map(p => ({
-        id: p.id, source: 'blog', title: p.title, author: p.author || 'Học viên',
+        id: p.id, source: 'blog', title: p.title, author: p.author || 'Học viên', category: blCatName(p.cat),
         ts: p.createdAt || 0, date: blShortDate(p.createdAt),
         excerpt: String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 150),
         pinned: !!p.pinned, featured: !!p.featured, auto: auto.has(p.id), hearts: hearts[p.id] || 0
@@ -4136,8 +4327,9 @@ grant select, insert, update, delete on public.app_backups to anon;
         subtab = 'accounts';
       }
       if (subtab === 'kingdom' && myRank() < 2) subtab = 'users';
+      if (subtab === 'quotes' && myRank() < 1) subtab = 'users';
       if ((subtab === 'accounts' || subtab === 'users') && myRank() < 1) subtab = 'users';
-      const ids = ['accounts', 'users', 'features', 'kingdom', 'settings'];
+      const ids = ['accounts', 'users', 'features', 'kingdom', 'quotes', 'settings'];
       ids.forEach(k => {
         const tab = document.getElementById('admin-subtab-' + k);
         const btn = document.getElementById('subtab-' + k + '-btn');
@@ -4147,6 +4339,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
       else if (subtab === 'kingdom') { renderKgConfigEditor(); }
+      else if (subtab === 'quotes') { renderQuoteEditor(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
     }
@@ -8973,7 +9166,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     let blMode = 'list', blBack = 'list', blPosts = [], blReacts = {}, blLoaded = false, blOnline = true, blDraft = null, blViewId = null, blTab = 'pending', blBusy = false, blImgCache = {}, blNote = '';
 
     function blReset() {
-      blMode = 'list'; blPosts = []; blReacts = {}; blLoaded = false; blDraft = null; blViewId = null; blImgCache = {}; blNote = ''; blBusy = false;
+      blMode = 'list'; blPosts = []; blReacts = {}; blLoaded = false; blDraft = null; blViewId = null; blImgCache = {}; blNote = ''; blBusy = false; blQ = ''; blCatF = 'all';
       const r = document.getElementById('bl-root'); if (r) r.innerHTML = '';
     }
     function blIsStaff() { return myRank() >= 1; }
@@ -9024,12 +9217,100 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (!root) return;
       if (!currentUser) { root.innerHTML = ''; return; }
       if (blMode === 'mod' && blIsStaff()) root.innerHTML = blModHTML();
+      else if (blMode === 'cats' && blCanManageCats()) root.innerHTML = blCatsHTML();
       else if (blMode === 'write' && blDraft) root.innerHTML = blWriteHTML();
       else if (blMode === 'view' && blFind(blViewId) && blCanSee(blFind(blViewId))) root.innerHTML = blViewHTML();
       else { blMode = 'list'; root.innerHTML = blListHTML(); }
     }
 
     // Bài nổi bật = do nhóm quản lý chỉ định (featured) HOẶC tự động: nhiều tim nhất (tối đa BL_AUTO_TOP bài, mỗi bài từ BL_AUTO_MIN tim trở lên)
+    let blQ = '', blCatF = 'all';   // tìm kiếm & lọc thể loại ở trang blog
+    /* Thể loại bài viết: settings.blogCategories = [{ id, name }]; chỉ Trợ lý quản trị viên trở lên thêm / đổi tên / xóa.
+       Mỗi bài có trường cat (id thể loại, có thể trống). Xóa thể loại thì bài về "Chưa phân loại". */
+    function blCats() { const a = appState.settings && appState.settings.blogCategories; return (Array.isArray(a) ? a : []).filter(c => c && c.id && c.name); }
+    function blCatName(id) { const c = blCats().find(x => x.id === id); return c ? c.name : ''; }
+    function blCatValid(id) { return !!blCatName(id); }
+    function blCanManageCats() { return myRank() >= 2; }
+    function blCatTag(p) { const n = blCatName(p.cat); return n ? `<div class="bl-tile-cat">🏷 ${escapeHtml(n)}</div>` : ''; }
+    function blSetCat(id) { blCatF = id; blRender(); }
+    function blMatch(p) {
+      if (blCatF === 'none') { if (blCatValid(p.cat)) return false; }
+      else if (blCatF !== 'all' && p.cat !== blCatF) return false;
+      const words = slugVN(blQ).split(/\s+/).filter(Boolean);
+      if (!words.length) return true;
+      const hay = slugVN([p.title, p.author, p.body, blCatName(p.cat)].join(' '));
+      return words.every(w => hay.includes(w));
+    }
+    function blFilterBarHTML() {
+      const vis = blPosts.filter(p => p.status === 'visible'), cats = blCats();
+      const chip = (id, label, n) => `<button type="button" class="bl-chip ${blCatF === id ? 'on' : ''}" onclick="blSetCat('${escapeHtml(id)}')">${escapeHtml(label)} (${n})</button>`;
+      const noCat = vis.filter(p => !blCatValid(p.cat)).length;
+      const chips = cats.length ? chip('all', 'Tất cả', vis.length) + cats.map(c => chip(c.id, c.name, vis.filter(p => p.cat === c.id).length)).join('') + (noCat ? chip('none', 'Chưa phân loại', noCat) : '') : '';
+      return `<div class="bl-filter">
+        <input class="form-input" id="bl-q" type="search" placeholder="Tìm bài viết theo tiêu đề, tác giả, nội dung hoặc thể loại..." value="${escapeHtml(blQ).replace(/"/g, '&quot;')}" oninput="blQ = this.value; blRefreshResults()">
+        ${chips ? `<div class="bl-chips">${chips}</div>` : ''}</div>`;
+    }
+    function blResultsHTML(staff, tight) {
+      const vis = blPosts.filter(p => p.status === 'visible');
+      if (!blQ.trim() && blCatF === 'all') return blFeedHTML(vis, staff, tight);
+      const res = blOrdered(vis.filter(blMatch));
+      const label = blCatF === 'none' ? 'Chưa phân loại' : blCatF !== 'all' ? blCatName(blCatF) : '';
+      const title = 'Kết quả' + (label ? ' • ' + escapeHtml(label) : '') + (blQ.trim() ? ' cho “' + escapeHtml(blQ.trim()) + '”' : '') + ' (' + res.length + ')';
+      return `<div class="kg-section-title" ${tight ? 'style="margin-top:0;"' : ''}>${title}</div>` + (res.length
+        ? `<div class="bl-grid">${res.map(p => blTileHTML(p, staff)).join('')}</div>`
+        : '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Không tìm thấy bài viết phù hợp.</div>');
+    }
+    let blResTight = false;
+    function blRefreshResults() { const el = document.getElementById('bl-results'); if (el) el.innerHTML = blResultsHTML(blIsStaff(), blResTight); }
+    function blCatsHTML() {
+      const cats = blCats();
+      const count = id => blPosts.filter(p => p.cat === id).length;
+      return `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="blMode='list'; blRender(); blScrollTop()">← Về trang blog</button></div>
+        ${blNote ? `<div class="alert-box alert-info" style="font-size:0.88rem;">${escapeHtml(blNote)}</div>` : ''}
+        <div class="as-card">
+          <h3 style="color:var(--blue-deep); margin-bottom:6px;">🏷 Thể loại bài viết</h3>
+          <div style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:12px;">Trợ lý quản trị viên và Quản trị viên thêm tên thể loại riêng cho blog (ví dụ: Tản văn, Cảm nhận thơ, Nghị luận xã hội…). Khi viết bài, mọi người chọn được thể loại; cả lớp lọc và tìm bài theo thể loại. Xóa một thể loại thì bài của thể loại đó chuyển về "Chưa phân loại".</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <input class="form-input" id="bl-cat-new" type="text" maxlength="40" placeholder="Tên thể loại mới" style="flex:1; min-width:200px;" onkeydown="if (event.key === 'Enter') blCatAdd()">
+            <button type="button" class="btn btn-primary btn-sm" onclick="blCatAdd()">Thêm thể loại</button></div>
+          ${cats.length ? cats.map(c => `<div class="ann-row"><div class="ann-row-main"><div class="ann-row-title">${escapeHtml(c.name)}</div><div class="ann-row-meta">${count(c.id)} bài</div></div>
+            <div class="ann-row-actions"><button type="button" class="btn btn-secondary btn-sm" onclick="blCatRename('${escapeHtml(c.id)}')">Đổi tên</button><button type="button" class="btn btn-outline btn-sm" onclick="blCatDelete('${escapeHtml(c.id)}')">Xóa</button></div></div>`).join('')
+            : '<div class="posts-empty">Chưa có thể loại nào. Nhập tên ở khung phía trên rồi bấm "Thêm thể loại".</div>'}
+        </div>`;
+    }
+    function blCatsDone(msg) { persistState(true); blNote = msg + syncNote(); blRender(); }
+    function blCatNameOk(name, exceptId) {
+      if (name.length < 2) { alert('Tên thể loại cần có ít nhất 2 ký tự.'); return false; }
+      if (blCats().some(c => c.id !== exceptId && slugVN(c.name) === slugVN(name))) { alert('Thể loại này đã có rồi.'); return false; }
+      return true;
+    }
+    function blCatAdd() {
+      if (!blCanManageCats()) return;
+      const inp = document.getElementById('bl-cat-new'), name = (inp ? inp.value : '').trim().replace(/\s+/g, ' ');
+      if (!blCatNameOk(name)) return;
+      appState.settings.blogCategories = blCats().concat([{ id: 'c-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), name }]);
+      blCatsDone('Đã thêm thể loại “' + name + '”.');
+      const n = document.getElementById('bl-cat-new'); if (n) n.focus();
+    }
+    function blCatRename(id) {
+      if (!blCanManageCats()) return;
+      const cur = blCatName(id); if (!cur) return;
+      const v = prompt('Đổi tên thể loại:', cur); if (v === null) return;
+      const name = v.trim().replace(/\s+/g, ' ');
+      if (!blCatNameOk(name, id)) return;
+      appState.settings.blogCategories = blCats().map(c => c.id === id ? { ...c, name } : c);
+      blCatsDone('Đã đổi tên thể loại thành “' + name + '”.');
+    }
+    function blCatDelete(id) {
+      if (!blCanManageCats()) return;
+      const nm = blCatName(id); if (!nm) return;
+      if (!confirm('Xóa thể loại “' + nm + '”? Các bài thuộc thể loại này sẽ chuyển về "Chưa phân loại".')) return;
+      appState.settings.blogCategories = blCats().filter(c => c.id !== id);
+      if (blCatF === id) blCatF = 'all';
+      blCatsDone('Đã xóa thể loại “' + nm + '”.');
+    }
+
     const BL_AUTO_TOP = 3, BL_AUTO_MIN = 3;
     function blAutoSet() {
       const arr = blPosts.filter(p => p.status === 'visible' && ((blReacts[p.id] || {}).heart || 0) >= BL_AUTO_MIN)
@@ -9097,7 +9378,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const tools = staff ? `<div class="bl-tile-tools"><button type="button" class="btn btn-outline btn-sm" onclick="blEdit('${i}')">Sửa</button>${blFlagBtns(p)}<button type="button" class="btn btn-outline btn-sm" onclick="blSetStatus('${i}', 'hidden')">Ẩn bài</button><button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${i}')">Xóa</button></div>` : '';
       return `<div class="bl-cell"><div class="bl-tile" role="button" tabindex="0" onclick="blOpen('${i}')" onkeydown="if (event.key === 'Enter') blOpen('${i}')">
         <div class="bl-cover ${has ? '' : 'ph'}">${cover}<div class="bl-badge-wrap">${blBadges(p)}</div>${p.imgCount > 1 ? `<span class="bl-count">${p.imgCount} ảnh</span>` : ''}</div>
-        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div><div class="bl-tile-author">${escapeHtml(p.author || 'Học viên')}</div></div>
+        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div><div class="bl-tile-author">${escapeHtml(p.author || 'Học viên')}</div>${blCatTag(p)}</div>
       </div>${tools}</div>`;
     }
     // Phần hiển thị chung cho cả lớp: bài ghim, bài nổi bật, các bài còn lại (đều là bài đã được duyệt)
@@ -9119,7 +9400,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const excerpt = String(p.body || '').replace(/\s+/g, ' ').trim().slice(0, 120);
       return `<div class="bl-mod-row">${th}
         <div style="flex:1; min-width:180px;"><div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(p.title)}</div>
-          <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}</div>
+          <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
           ${excerpt ? `<div style="font-size:0.85rem; margin-top:2px; overflow-wrap:anywhere;">${escapeHtml(excerpt)}${String(p.body || '').length > 120 ? '…' : ''}</div>` : ''}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="blOpen('${i}')">Đọc</button>
@@ -9151,16 +9432,17 @@ grant select, insert, update, delete on public.app_backups to anon;
       const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
         ${blOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="blNew()">✎ Viết bài mới</button>' : ''}
         ${staff && blOnline ? `<button type="button" class="btn btn-secondary btn-sm" onclick="blMode='mod'; blRender(); blScrollTop()">🛡 Kiểm duyệt bài viết${blLoaded ? ` <span class="as-chip ${pendN ? 'warn' : 'ok'}" style="margin-left:4px;">${pendN}</span>` : ''}</button>` : ''}
+        ${blCanManageCats() && blOnline ? '<button type="button" class="btn btn-secondary btn-sm" onclick="blMode=\'cats\'; blRender(); blScrollTop()">🏷 Thể loại</button>' : ''}
         <button type="button" class="btn btn-outline btn-sm" onclick="blLoad()">Tải lại</button></div>`;
       const note = blNote ? `<div class="alert-box alert-info" style="font-size:0.88rem;">${escapeHtml(blNote)}</div>` : '';
       if (!blOnline) return head + '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa đăng và xem bài viết của cả lớp được. Quản trị viên cần kết nối Supabase trước.</div>';
       if (!blLoaded) return head + '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Đang tải bài viết...</div>';
       const vis = blPosts.filter(p => p.status === 'visible');
-      if (staff) return head + note + blFeedHTML(vis, true, true);
+      if (staff) { blResTight = false; return head + note + blFilterBarHTML() + '<div id="bl-results">' + blResultsHTML(true, false) + '</div>'; }
       const mine = blPosts.filter(p => p.userId === currentUser.id && p.status !== 'visible').sort(blByNew);
       return head + note
         + (mine.length ? `<div class="kg-section-title" style="margin-top:0;">Bài của em đang chờ duyệt</div><div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:8px;">Chỉ thầy cô và em thấy các bài này; khi được bật hiển thị, cả lớp sẽ thấy bài của em.</div>${mine.map(p => blCardHTML(p, { chip: true })).join('')}` : '')
-        + blFeedHTML(vis, false, !mine.length);
+        + blFilterBarHTML() + (blResTight = !mine.length, '<div id="bl-results">' + blResultsHTML(false, blResTight) + '</div>');
     }
 
     /* ---- Đọc bài ---- */
@@ -9198,7 +9480,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         <div class="as-card">
           ${hero}
           <div style="font-weight:800; color:var(--blue-deep); font-size:1.25rem; line-height:1.35;">${escapeHtml(p.title)} ${p.status !== 'visible' ? blStatusChip(p) : blBadges(p)}</div>
-          <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 12px;">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.editedAt ? ' • đã chỉnh sửa' : ''}</div>
+          <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 12px;">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.editedAt ? ' • đã chỉnh sửa' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
           <div class="bl-body">${escapeHtml(p.body || '')}</div>
           ${gal}${reactions}
         </div>`;
@@ -9249,7 +9531,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     /* ---- Viết bài ---- */
-    function blNew() { blDraft = { title: '', body: '', images: [], busy: false, sending: false }; blMode = 'write'; blRender(); blScrollTop(); }
+    function blNew() { blDraft = { title: '', body: '', cat: '', images: [], busy: false, sending: false }; blMode = 'write'; blRender(); blScrollTop(); }
     function blCancel() {
       const back = blDraft && blDraft.editId;
       blDraft = null;
@@ -9267,7 +9549,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         catch (e) { blBusy = false; return alert('Chưa tải được ảnh của bài để sửa (' + (e.message || e) + '). Bấm Sửa lại sau nhé.'); }
         blBusy = false;
       }
-      blDraft = { editId: id, title: p.title, body: p.body || '', images: (imgs || []).slice(), busy: false, sending: false };
+      blDraft = { editId: id, title: p.title, body: p.body || '', cat: p.cat || '', images: (imgs || []).slice(), busy: false, sending: false };
       blMode = 'write'; blRender(); blScrollTop();
     }
     function blCompress(file) {
@@ -9331,6 +9613,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa bài viết' : 'Viết bài mới'}</h3>
         <div class="alert-box alert-info" style="font-size:0.86rem;">${d.editId ? 'Chỉnh sửa này giữ nguyên tác giả, ngày đăng và trạng thái hiển thị của bài.' : staff ? 'Bài của Kiểm duyệt viên trở lên được hiển thị ngay.' : 'Sau khi gửi, bài của em sẽ chờ thầy cô duyệt. Chỉ khi được bật hiển thị thì cả lớp mới thấy và thả tim, cổ vũ cho em.'}</div>
         <div class="form-group"><label class="form-label">Tiêu đề</label><input class="form-input" type="text" maxlength="150" value="${escapeHtml(d.title)}" oninput="blDraft.title = this.value"></div>
+        ${blCats().length ? `<div class="form-group"><label class="form-label">Thể loại <span style="font-weight:400; color:var(--ink-muted);">(không bắt buộc)</span></label><select class="form-input" onchange="blDraft.cat = this.value"><option value="">Chưa phân loại</option>${blCats().map(c => `<option value="${escapeHtml(c.id)}" ${d.cat === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}</select></div>` : ''}
         <div class="form-group"><label class="form-label">Nội dung bài viết</label><textarea class="form-input" rows="14" placeholder="Em viết bài ở đây..." oninput="blDraft.body = this.value">${escapeHtml(d.body)}</textarea></div>
         <div class="form-group"><label class="form-label">Hình ảnh (tối đa ${BL_MAX_IMG} ảnh, tự động thu nhỏ; ảnh đầu tiên là ảnh bìa nổi bật của bài)</label>
           ${d.images.length ? `<div class="bl-imgs">${d.images.map((u, i) => `<div style="position:relative;"><img src="${u}" alt="Ảnh đính kèm" style="max-height:160px;"><button type="button" class="btn btn-outline btn-sm" style="position:absolute; top:4px; right:4px; background:#fff;" onclick="blRemoveImg(${i})" aria-label="Bỏ ảnh">✕</button></div>`).join('')}</div>` : ''}
@@ -9357,7 +9640,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           const cur = await asCloudGet(BL_PREFIX + p.id);
           if (!cur) { d.sending = false; blRender(); return alert('Bài viết này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.'); }
           const thumb = d.images.length ? await blThumb(d.images[0]) : '';
-          const next = Object.assign({}, cur, { title, body, imgCount: d.images.length, thumb, editedBy: currentUser.fullName, editedAt: Date.now() });
+          const next = Object.assign({}, cur, { title, body, cat: blCatValid(d.cat) ? d.cat : '', imgCount: d.images.length, thumb, editedBy: currentUser.fullName, editedAt: Date.now() });
           if (d.images.length) await asCloudPut(BL_IMG + p.id, { images: d.images });
           else await blDeleteRows('eq.' + encodeURIComponent(BL_IMG + p.id));
           await asCloudPut(BL_PREFIX + p.id, next);
@@ -9372,7 +9655,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       d.sending = true; blRender();
       const id = 'bp-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const thumb = d.images.length ? await blThumb(d.images[0]) : '';
-      const post = { id, userId: currentUser.id, author: currentUser.fullName, title, body, imgCount: d.images.length, thumb, createdAt: Date.now(), status: blIsStaff() ? 'visible' : 'pending' };
+      const post = { id, userId: currentUser.id, author: currentUser.fullName, title, body, cat: blCatValid(d.cat) ? d.cat : '', imgCount: d.images.length, thumb, createdAt: Date.now(), status: blIsStaff() ? 'visible' : 'pending' };
       try {
         if (d.images.length) await asCloudPut(BL_IMG + id, { images: d.images });
         await asCloudPut(BL_PREFIX + id, post);
