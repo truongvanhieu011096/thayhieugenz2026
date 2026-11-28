@@ -12,7 +12,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-paper: #EBF5FC;
@@ -51,8 +51,10 @@
       padding: 0;
     }
 
+    html { font-size: 106%; }
+
     body {
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       background-color: var(--bg-paper);
       background-image:
         radial-gradient(rgba(46, 116, 181, 0.08) 1px, transparent 1px),
@@ -193,7 +195,7 @@
       gap: 8px;
       padding: 10px 18px;
       border-radius: var(--radius-sm);
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
@@ -292,7 +294,7 @@
       border: 1px solid var(--border-vintage);
       background: #FFFDF9;
       color: var(--ink-dark);
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       font-size: 0.93rem;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
@@ -365,7 +367,7 @@
       padding: 9px;
       border: none;
       background: transparent;
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       font-weight: 600;
       font-size: 0.92rem;
       color: var(--ink-muted);
@@ -397,18 +399,6 @@
 
     .divider-text span {
       padding: 0 10px;
-    }
-
-    .btn-google {
-      width: 100%;
-      background: #FFFDF9;
-      color: var(--ink-dark);
-      border: 1px solid var(--border-blue);
-      font-weight: 600;
-    }
-
-    .btn-google:hover {
-      background: var(--blue-pale);
     }
 
     .alert-box {
@@ -504,7 +494,7 @@
       border: 1px solid var(--border-blue);
       padding: 8px 16px;
       border-radius: var(--radius-sm);
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       font-size: 0.9rem;
       font-weight: 600;
       cursor: pointer;
@@ -859,7 +849,7 @@
       border: 1px solid transparent;
       background: transparent;
       color: var(--ink-dark);
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
@@ -1096,7 +1086,7 @@
       border: none;
       padding: 8px 12px;
       border-radius: var(--radius-sm);
-      font-family: 'Be Vietnam Pro', sans-serif;
+      font-family: 'Times New Roman', Tinos, 'Noto Serif', Times, serif;
       font-size: 0.88rem;
       font-weight: 600;
       color: var(--ink-dark);
@@ -1120,36 +1110,9 @@
       color: var(--blue-deep);
     }
 
-    .hub-sections-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-      gap: 14px;
-      margin-bottom: 6px;
-    }
 
-    .hub-tile {
-      padding: 15px 17px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-vintage);
-      border-radius: var(--radius-md);
-      box-shadow: 0 6px 18px rgba(24, 54, 84, 0.06);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 10px;
-      transition: transform 0.18s, border-color 0.18s;
-    }
 
-    .hub-tile:hover {
-      transform: translateY(-2px);
-      border-color: var(--blue-primary);
-    }
 
-    .hub-tile-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
 
     .hub-tile-icon {
       width: 36px;
@@ -1164,17 +1127,7 @@
       flex-shrink: 0;
     }
 
-    .hub-tile h4 {
-      font-family: 'Playfair Display', serif;
-      font-size: 1.05rem;
-      color: var(--blue-deep);
-    }
 
-    .hub-tile p {
-      font-size: 0.84rem;
-      color: var(--ink-muted);
-      line-height: 1.45;
-    }
 
     .module-workspace {
       padding: 20px 22px;
@@ -1370,6 +1323,72 @@
       flex-shrink: 0;
     }
 
+
+    /* ===== Thanh trên: thời gian thực & lời chúc ===== */
+    .topbar-brand { flex-wrap: wrap; }
+    .topbar-live { border-left: 2px solid var(--border-blue); padding-left: 14px; margin-left: 4px; line-height: 1.35; }
+    .topbar-time { font-size: 0.92rem; font-weight: 700; color: var(--blue-deep); font-variant-numeric: tabular-nums; }
+    .topbar-wish { font-size: 0.86rem; font-weight: 700; color: #9C6B14; max-width: 460px; }
+    .topbar-wish div + div { margin-top: 1px; }
+
+    /* ===== Thu gọn / mở rộng các mục trong Cài đặt ===== */
+    .collapse-toolbar { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
+    .setting-head-h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+    .setting-toggle {
+      width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--border-blue); background: var(--blue-pale); color: var(--blue-primary);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .setting-toggle:hover { background: #CFE5F8; }
+    .setting-toggle svg { transition: transform 0.2s; }
+    .setting-card.collapsed .setting-toggle svg { transform: rotate(-90deg); }
+    .setting-card.collapsed .setting-body { display: none; }
+    .setting-card.collapsed > h3 { margin-bottom: 0; }
+
+    /* ===== Trang chủ: trích dẫn, tổng quan, bài viết nổi bật & bài ghim ===== */
+    .quote-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.74rem; font-weight: 700; letter-spacing: 0.5px;
+      color: var(--gold-vintage); margin-bottom: 10px;
+    }
+    .quote-vintage blockquote { white-space: pre-line; }
+    .quote-next-btn {
+      border: 1px solid var(--border-vintage); background: transparent;
+      color: var(--blue-primary); font-size: 0.78rem; font-weight: 600;
+      padding: 4px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .quote-next-btn:hover { background: var(--blue-pale); }
+    .home-section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin: 4px 2px 12px;
+    }
+    .home-section-head h2 {
+      font-family: 'Playfair Display', serif; font-size: 1.32rem; color: var(--blue-deep);
+    }
+    .home-section-head span { font-size: 0.84rem; color: var(--ink-muted); }
+    .overview-tag { font-size: 0.8rem; font-weight: 700; color: var(--blue-primary); }
+    .posts-subtitle {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.84rem; font-weight: 700; letter-spacing: 0.3px;
+      color: var(--blue-mid); margin-bottom: 10px;
+    }
+    .post-item {
+      padding: 13px 15px; border-radius: var(--radius-sm);
+      background: var(--bg-card-tint); border: 1px solid var(--border-vintage);
+      margin-bottom: 10px; transition: box-shadow 0.2s, transform 0.2s;
+    }
+    .post-item.clickable { cursor: pointer; }
+    .post-item.clickable:hover { box-shadow: 0 8px 20px rgba(24, 54, 84, 0.1); transform: translateY(-1px); }
+    .post-item.is-pinned { border-left: 4px solid var(--gold-vintage); background: #FFF9EC; }
+    .post-item .post-meta { font-size: 0.78rem; color: var(--blue-mid); font-weight: 600; margin-bottom: 4px; }
+    .post-item .post-title { font-weight: 600; color: var(--blue-deep); margin-bottom: 4px; }
+    .post-item .post-excerpt { font-size: 0.88rem; color: var(--ink-muted); }
+    .posts-empty {
+      padding: 14px 16px; border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-vintage); color: var(--ink-muted);
+      font-size: 0.86rem; text-align: center;
+    }
+
     @media (max-width: 1100px) {
       .auth-shell, .hero-edu, .edu-bottom-grid, .admin-layout, .settings-grid { grid-template-columns: 1fr; }
       .stats-row { grid-template-columns: repeat(2, 1fr); }
@@ -1378,6 +1397,7 @@
     @media (max-width: 600px) {
       .edu-grid-4, .stats-row { grid-template-columns: 1fr; }
       .topbar-inner, .main-container { padding: 14px; }
+      .topbar-live { border-left: none; padding-left: 0; margin-left: 0; width: 100%; }
       .main-container { padding-bottom: 12px; }
       .auth-card { padding: 24px 18px; }
       .fixed-copyright-bar { font-size: 0.75rem; }
@@ -1423,17 +1443,6 @@
           <button type="button" id="login-refresh-btn" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="manualRefreshFromCloud()">Cập nhật dữ liệu mới nhất</button>
           <div id="login-sync-status" style="font-size:0.8rem; color:var(--ink-muted); margin-top:6px; text-align:center; min-height:1.1em;"></div>
 
-          <div class="divider-text"><span>hoặc tiếp tục với</span></div>
-
-          <button type="button" class="btn btn-google" onclick="startGoogleSignIn()">
-            <svg width="18" height="18" viewBox="0 0 48 48">
-              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-            </svg>
-            Tiếp tục với Google
-          </button>
         </form>
 
         <!-- Form Đăng ký thường -->
@@ -1461,30 +1470,6 @@
       </div>
     </div>
   </section>
-
-  <!-- ==================== MODAL ĐĂNG KÝ GOOGLE ĐẦY ĐỦ THÔNG TIN ==================== -->
-  <div id="google-modal" class="modal-backdrop hidden">
-    <div class="vintage-card vintage-double-border modal-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
-        <div>
-          <h3 class="serif-title" style="color:var(--blue-deep); font-size:1.3rem;">Tiếp tục với Google</h3>
-          <p style="font-size:0.84rem; color:var(--ink-muted);">Nhập Gmail để tiếp tục. Lần đầu sử dụng sẽ gửi hồ sơ về nhóm quản lý kiểm duyệt &amp; xếp lớp</p>
-        </div>
-        <button type="button" class="btn btn-outline btn-sm" onclick="closeGoogleModal()">✕</button>
-      </div>
-
-      <form onsubmit="handleGoogleSubmit(event)">
-        <div class="form-group">
-          <label class="form-label" for="gg-email">Tài khoản Google (Gmail) *</label>
-          <input class="form-input" id="gg-email" type="email" placeholder="tenban@gmail.com" required />
-        </div>
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
-          <button type="button" class="btn btn-outline" onclick="closeGoogleModal()">Hủy</button>
-          <button type="submit" class="btn btn-primary">Tiếp tục</button>
-        </div>
-      </form>
-    </div>
-  </div>
 
   <!-- ==================== MODAL TẠO TÀI KHOẢN MỚI (ADMIN) ==================== -->
   <div id="create-user-modal" class="modal-backdrop hidden">
@@ -1695,6 +1680,10 @@
             <div class="topbar-title">Thầy Hiếu GenZ</div>
             <div class="topbar-slogan">Lớp văn thầy Hiếu - Lớp học hạnh phúc</div>
           </div>
+          <div id="topbar-live" class="topbar-live">
+            <div id="topbar-time" class="topbar-time"></div>
+            <div id="topbar-wish" class="topbar-wish hidden"></div>
+          </div>
         </div>
 
         <nav class="topbar-nav">
@@ -1741,136 +1730,50 @@
       <section id="view-home">
         <div class="vintage-card vintage-double-border hero-edu">
           <div>
-            <span class="hero-tag">
-              <svg class="lux-svg-sm" viewBox="0 0 24 24">
-                <path d="M12 3l1.9 4.2L18 9.1l-4.1 1.9L12 15.2l-1.9-4.2L6 9.1l4.1-1.9L12 3z"/>
-                <path d="M19 15l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9.9-2z"/>
-              </svg>
-              <span>KHÔNG GIAN HỌC TẬP NGỮ VĂN • NIÊN KHÓA 2026</span>
-            </span>
             <h1>Chào mừng <span id="welcome-name" style="color:var(--blue-primary);">bạn</span> đến với Lớp văn thầy Hiếu</h1>
             <p>
-              Nơi mỗi trang văn không chỉ là những dòng chữ trên giấy thi, mà là hành trình thấu cảm cuộc sống, rèn tư duy phản biện sắc bén và nuôi dưỡng tâm hồn hạnh phúc theo cách gần gũi của thế hệ GenZ.
+              Lớp văn thầy Hiếu là không gian học Ngữ văn gần gũi và nhiều cảm hứng: nơi mỗi trang văn không chỉ là những dòng chữ trên giấy thi, mà là hành trình thấu cảm cuộc sống, rèn tư duy phản biện sắc bén và nuôi dưỡng tâm hồn hạnh phúc theo cách của thế hệ GenZ.
             </p>
-            <div style="display:flex; gap:12px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" onclick="openModuleView('references')">
-                Khám phá kho học liệu
-              </button>
-              <button type="button" class="btn btn-secondary" onclick="openModuleView('assignments')">
-                Lộ trình luyện viết
-              </button>
-            </div>
           </div>
 
-          <div class="quote-vintage">
-            <blockquote>
-              “Văn học là nhân học. Khi viết bằng sự chân thành và tư duy mạch lạc, mỗi bài làm của các em đều mang một thanh âm không thể trộn lẫn.”
-            </blockquote>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.86rem; color:var(--ink-muted);">
-              <span>— <strong>Thầy Hiếu GenZ</strong></span>
-              <span style="color:var(--gold-vintage); font-weight:600;">Lớp học hạnh phúc</span>
+          <div id="home-quote" class="quote-vintage">
+            <div class="quote-label">
+              <svg class="lux-svg-sm" viewBox="0 0 24 24">
+                <path d="M12 6.5C9.6 4.8 6.4 4.8 3.5 6v12.5c2.9-1.2 6.1-1.2 8.5.5 2.4-1.7 5.6-1.7 8.5-.5V6c-2.9-1.2-6.1-1.2-8.5.5z"/>
+                <line x1="12" y1="6.5" x2="12" y2="19"/>
+              </svg>
+              <span id="home-quote-label">TRÍCH DẪN VĂN HỌC</span>
+            </div>
+            <blockquote id="home-quote-text"></blockquote>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:0.86rem; color:var(--ink-muted);">
+              <span id="home-quote-source"></span>
+              <button type="button" class="quote-next-btn" onclick="renderHomeQuote(true)" title="Xem câu khác">Câu khác ↻</button>
             </div>
           </div>
         </div>
 
-        <!-- Trung tâm điều hướng nhanh các chuyên mục lớp học -->
-        <div id="home-hub-panel" class="vintage-card section-panel" style="margin-bottom:18px;">
-          <div class="panel-header" style="margin-bottom:12px;">
-            <div>
-              <h2>Trung tâm tổng hợp &amp; Điều hướng chuyên mục</h2>
-              <p style="font-size:0.84rem; color:var(--ink-muted);">Chọn nhanh phân khu học tập, rèn luyện và quản lý lớp học bên dưới</p>
-            </div>
-            <span class="hero-tag" style="margin-bottom:0;">10 CHUYÊN MỤC MỞ RỘNG</span>
+        <!-- Tổng quan về lớp học và giáo viên (nội dung chỉnh trong Cài đặt - chỉ Quản trị viên) -->
+        <div id="home-overview">
+          <div class="home-section-head">
+            <h2 id="home-overview-title"></h2>
+            <span id="home-overview-sub"></span>
           </div>
-          <div id="home-hub-grid" class="hub-sections-grid"></div>
+          <div id="home-overview-grid" class="edu-grid-4"></div>
         </div>
 
-        <!-- 4 Chuyên mục giáo dục đặc trưng -->
-        <div class="edu-grid-4">
-          <div class="vintage-card module-card">
-            <div>
-              <div class="module-icon">
-                <svg class="lux-svg" viewBox="0 0 24 24">
-                  <path d="M12 6.5C9.6 4.8 6.4 4.8 3.5 6v12.5c2.9-1.2 6.1-1.2 8.5.5 2.4-1.7 5.6-1.7 8.5-.5V6c-2.9-1.2-6.1-1.2-8.5.5z"/>
-                  <line x1="12" y1="6.5" x2="12" y2="19"/>
-                </svg>
-              </div>
-              <h3>Đọc hiểu & Cảm thụ văn học</h3>
-              <p>Phân tích chuyên sâu các tác phẩm thơ, truyện hiện đại và trung đại theo sơ đồ tư duy trực quan, dễ nhớ.</p>
-            </div>
-            <span style="font-size:0.8rem; font-weight:700; color:var(--blue-primary);">Chuyên đề nền tảng →</span>
-          </div>
-
-          <div class="vintage-card module-card">
-            <div>
-              <div class="module-icon">
-                <svg class="lux-svg" viewBox="0 0 24 24">
-                  <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
-                  <line x1="14.5" y1="5.5" x2="18.5" y2="9.5"/>
-                </svg>
-              </div>
-              <h3>Nghị luận xã hội GenZ</h3>
-              <p>Hệ thống dẫn chứng thời sự mới mẻ, cách mở bài ấn tượng và lập luận sắc sảo cho mọi vấn đề đời sống.</p>
-            </div>
-            <span style="font-size:0.8rem; font-weight:700; color:var(--blue-primary);">Kỹ năng viết sâu →</span>
-          </div>
-
-          <div class="vintage-card module-card">
-            <div>
-              <div class="module-icon">
-                <svg class="lux-svg" viewBox="0 0 24 24">
-                  <path d="M3 9l9-5 9 5"/>
-                  <line x1="5" y1="10" x2="5" y2="18"/>
-                  <line x1="9.5" y1="10" x2="9.5" y2="18"/>
-                  <line x1="14.5" y1="10" x2="14.5" y2="18"/>
-                  <line x1="19" y1="10" x2="19" y2="18"/>
-                  <line x1="3" y1="18" x2="21" y2="18"/>
-                  <line x1="2" y1="21" x2="22" y2="21"/>
-                </svg>
-              </div>
-              <h3>Phòng luyện đề & Chấm chữa</h3>
-              <p>Kho đề thi thử chuẩn cấu trúc mới, kèm nhận xét chi tiết từng luận điểm và diễn đạt từ thầy Hiếu.</p>
-            </div>
-            <span style="font-size:0.8rem; font-weight:700; color:var(--blue-primary);">Thực chiến phòng thi →</span>
-          </div>
-
-          <div class="vintage-card module-card">
-            <div>
-              <div class="module-icon">
-                <svg class="lux-svg" viewBox="0 0 24 24">
-                  <path d="M12 21c-4.5-3.4-8-6.4-8-10.3A4.2 4.2 0 0 1 8.2 6.5c1.6 0 3 .7 3.8 1.9.8-1.2 2.2-1.9 3.8-1.9A4.2 4.2 0 0 1 20 10.7c0 3.9-3.5 6.9-8 10.3z"/>
-                </svg>
-              </div>
-              <h3>Góc Sách hay & Tâm tình</h3>
-              <p>Không gian chia sẻ những cuốn sách đẹp, câu chuyện truyền cảm hứng để giữ lửa yêu văn mỗi ngày.</p>
-            </div>
-            <span style="font-size:0.8rem; font-weight:700; color:var(--blue-primary);">Lớp học hạnh phúc →</span>
-          </div>
-        </div>
-
-        <!-- Bảng tin lớp học & Thẻ hồ sơ học viên -->
+        <!-- Bài viết nổi bật, bài ghim & Thẻ thành viên -->
         <div class="edu-bottom-grid">
-          <div id="home-bulletin-panel" class="vintage-card section-panel">
+          <div id="home-posts-panel" class="vintage-card section-panel">
             <div class="panel-header">
-              <h2>Bảng tin Lớp văn thầy Hiếu</h2>
-              <span style="font-size:0.82rem; color:var(--ink-muted);">Cập nhật mới nhất</span>
+              <h2>Bài viết nổi bật</h2>
+              <span style="font-size:0.82rem; color:var(--ink-muted);">Bài ghim luôn hiển thị trên cùng</span>
             </div>
 
-            <div class="bulletin-item">
-              <div class="bulletin-meta">THÔNG BÁO KHAI GIẢNG • HỆ THỐNG LỚP HỌC</div>
-              <div style="font-weight:600; color:var(--blue-deep); margin-bottom:4px;">Hoàn thiện cổng xác thực thành viên & hồ sơ lớp học</div>
-              <p style="font-size:0.88rem; color:var(--ink-muted);">
-                Chào mừng các bạn học viên đã đăng ký tài khoản. Các chuyên mục bài giảng video, tài liệu PDF và nộp bài chấm chữa sẽ lần lượt được thầy cập nhật ngay sau giai đoạn ổn định danh sách lớp.
-              </p>
-            </div>
+            <div class="posts-subtitle"><svg class="lux-svg-sm" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3.5 3.5V14H6.5v-1.5L10 9z"/><line x1="12" y1="14" x2="12" y2="21"/></svg><span>Bài ghim</span></div>
+            <div id="home-pinned-list"></div>
 
-            <div class="bulletin-item">
-              <div class="bulletin-meta">GÓC DẶN DÒ • PHƯƠNG PHÁP HỌC VĂN</div>
-              <div style="font-weight:600; color:var(--blue-deep); margin-bottom:4px;">Chuẩn bị một cuốn sổ tay ghi chép ý tưởng & dẫn chứng</div>
-              <p style="font-size:0.88rem; color:var(--ink-muted);">
-                Mỗi tuần thầy sẽ gửi một chủ đề nghị luận mở để cả lớp cùng trao đổi quan điểm, rèn thói quen viết ngắn gọn mà giàu sức gợi.
-              </p>
-            </div>
+            <div class="posts-subtitle" style="margin-top:18px;"><svg class="lux-svg-sm" viewBox="0 0 24 24"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3l-6.1 3.3 1.4-6.8L2.2 9.1l6.9-.8z"/></svg><span>Bài viết nổi bật</span></div>
+            <div id="home-featured-list"></div>
           </div>
 
           <div id="home-profile-panel" class="vintage-card section-panel">
@@ -2024,7 +1927,7 @@
               <div class="panel-header">
                 <div>
                   <h2>Quản trị tài khoản &amp; Phân công lớp</h2>
-                  <p style="font-size:0.86rem; color:var(--ink-muted);">Kiểm duyệt tài khoản đăng ký mới / đăng nhập Google lần đầu, xếp lớp theo danh sách hoặc gán chức vụ</p>
+                  <p style="font-size:0.86rem; color:var(--ink-muted);">Kiểm duyệt tài khoản đăng ký mới, xếp lớp theo danh sách hoặc gán chức vụ</p>
                 </div>
                 <button type="button" id="btn-open-create-user" class="btn btn-primary btn-sm hidden" onclick="openCreateUserModal()">+ Tạo tài khoản mới</button>
               </div>
@@ -2071,6 +1974,10 @@
               </div>
 
               <div id="features-feedback" class="alert-box hidden"></div>
+              <div class="collapse-toolbar">
+                <button type="button" class="btn btn-outline btn-sm" onclick="setAllCardsCollapsed('admin-subtab-features', true)">Thu gọn tất cả</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setAllCardsCollapsed('admin-subtab-features', false)">Mở rộng tất cả</button>
+              </div>
 
               <!-- Cấu hình Pop-up chào mừng -->
               <div class="setting-card" style="margin-bottom:20px;">
@@ -2182,6 +2089,10 @@
               </div>
 
               <div id="settings-feedback" class="alert-box hidden"></div>
+              <div class="collapse-toolbar">
+                <button type="button" class="btn btn-outline btn-sm" onclick="setAllCardsCollapsed('admin-subtab-settings', true)">Thu gọn tất cả</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="setAllCardsCollapsed('admin-subtab-settings', false)">Mở rộng tất cả</button>
+              </div>
 
               <div class="settings-grid">
                 <!-- Tự động lưu & Chuẩn bị Supabase -->
@@ -2242,6 +2153,17 @@
                   <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
                   <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <button type="button" class="btn btn-gold btn-sm" onclick="document.getElementById('import-json-input').click()">Chọn tệp .JSON để nhập</button>
+                  </div>
+                </div>
+
+                <!-- Chỉnh sửa nội dung Tổng quan lớp học & giáo viên (chỉ Quản trị viên) -->
+                <div class="setting-card" style="grid-column: 1 / -1;">
+                  <h3>Nội dung Trang chủ: Tổng quan về lớp học &amp; giáo viên</h3>
+                  <p>Chỉnh sửa tiêu đề và 4 thẻ giới thiệu hiển thị ở Trang chủ. Chỉ Quản trị viên mới thấy và chỉnh được mục này.</p>
+                  <div id="ov-editor-fields"></div>
+                  <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveHomeOverview()">Lưu nội dung</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="resetHomeOverview()">Khôi phục mặc định</button>
                   </div>
                 </div>
 
@@ -2461,7 +2383,6 @@ grant select, insert, update, delete on public.app_backups to anon;
         'lit-blog': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>`,
         'reading': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M2 6c3.2-1.5 6.8-1.5 10 0 3.2-1.5 6.8-1.5 10 0v12.5c-3.2-1.5-6.8-1.5-10 0-3.2-1.5-6.8-1.5-10 0V6z"/><line x1="12" y1="6" x2="12" y2="18.5"/></svg>`,
         'welcomePopup': `<svg class="${sizeClass}" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><line x1="6" y1="12" x2="18" y2="12"/><circle cx="6" cy="9" r="0.8"/><circle cx="18" cy="9" r="0.8"/></svg>`,
-        'homeHubGrid': `<svg class="${sizeClass}" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>`,
         'moreMenuDropdown': `<svg class="${sizeClass}" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="14" y2="17"/></svg>`,
         'coreTopicsGrid': `<svg class="${sizeClass}" viewBox="0 0 24 24"><polygon points="12 2 15.1 8.5 22 9.3 17 14.1 18.2 21 12 17.6 5.8 21 7 14.1 2 9.3 8.9 8.5 12 2"/></svg>`,
         'bulletinBoard': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`,
@@ -2586,14 +2507,32 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     const FEATURE_DEFINITIONS = [
       { key: 'welcomePopup', label: 'Pop-up chào mừng khi đăng nhập', desc: 'Hiển thị thông báo chào mừng bằng bảng chữ LED chạy hoặc hình ảnh' },
-      { key: 'homeHubGrid', label: 'Lưới chuyên mục trên Trang chủ', desc: 'Hiển thị các thẻ điều hướng nhanh 10 chuyên mục trên Trang chủ' },
       { key: 'moreMenuDropdown', label: 'Menu thả xuống Chuyên mục lớp', desc: 'Hiển thị nút & menu điều hướng nhanh các chuyên mục trên thanh trên' },
-      { key: 'coreTopicsGrid', label: '4 Chuyên mục giáo dục đặc trưng', desc: 'Đọc hiểu, Nghị luận xã hội, Phòng luyện đề & Góc Sách hay' },
-      { key: 'bulletinBoard', label: 'Bảng tin lớp học', desc: 'Hiển thị thông báo & dặn dò từ thầy Hiếu trên Trang chủ' },
+      { key: 'liveGreeting', label: 'Thời gian thực & lời chúc ở thanh trên', desc: 'Hiển thị đồng hồ, ngày tháng và lời chúc nhân ngày lễ / sinh nhật của thành viên' },
+      { key: 'literaryQuote', label: 'Trích dẫn văn học', desc: 'Hiển thị câu trích dẫn văn học đổi theo ngày ở phần giới thiệu Trang chủ' },
+      { key: 'coreTopicsGrid', label: 'Tổng quan lớp học & giáo viên', desc: 'Giới thiệu về lớp học, thầy Hiếu, chương trình học và tinh thần lớp' },
+      { key: 'bulletinBoard', label: 'Bài viết nổi bật & bài ghim', desc: 'Hiển thị các bài được ghim và bài viết nổi bật trên Trang chủ' },
       { key: 'personalProfile', label: 'Thẻ thành viên', desc: 'Hiển thị thẻ thành viên (họ tên, chức vụ, lớp) trên Trang chủ' },
       { key: 'editPersonalProfile', label: 'Chức năng chỉnh sửa hồ sơ cá nhân', desc: 'Cho phép người dùng tự chỉnh sửa thông tin cá nhân của mình' },
       ...CLASS_MODULES.map(m => ({ key: m.id, label: `Chuyên mục: ${m.title}`, desc: m.shortDesc }))
     ];
+
+    const OVERVIEW_ICONS = [
+      '<path d="M12 6.5C9.6 4.8 6.4 4.8 3.5 6v12.5c2.9-1.2 6.1-1.2 8.5.5 2.4-1.7 5.6-1.7 8.5-.5V6c-2.9-1.2-6.1-1.2-8.5.5z"/><line x1="12" y1="6.5" x2="12" y2="19"/>',
+      '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/>',
+      '<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/><line x1="14.5" y1="5.5" x2="18.5" y2="9.5"/>',
+      '<path d="M12 21c-4.5-3.4-8-6.4-8-10.3A4.2 4.2 0 0 1 8.2 6.5c1.6 0 3 .7 3.8 1.9.8-1.2 2.2-1.9 3.8-1.9A4.2 4.2 0 0 1 20 10.7c0 3.9-3.5 6.9-8 10.3z"/>'
+    ];
+    const DEFAULT_HOME_OVERVIEW = {
+      title: 'Tổng quan về lớp học & giáo viên',
+      subtitle: 'Lớp văn thầy Hiếu • Lớp học hạnh phúc',
+      cards: [
+        { title: 'Về lớp học', body: 'Lớp văn thầy Hiếu là không gian học Ngữ văn gần gũi, nơi mỗi học viên được lắng nghe, được viết và được tiến bộ theo nhịp của riêng mình.', tag: 'Lớp học hạnh phúc' },
+        { title: 'Về thầy Hiếu', body: 'Thầy Hiếu GenZ đồng hành cùng học viên bằng cách giảng dạy gần gũi, dễ hiểu, giàu cảm hứng và luôn khuyến khích tư duy phản biện.', tag: 'Giáo viên Ngữ văn' },
+        { title: 'Chương trình học', body: 'Đọc hiểu & cảm thụ văn học, nghị luận xã hội, luyện đề và chấm chữa chi tiết, cùng góc sách hay để giữ lửa yêu văn mỗi ngày.', tag: 'Đọc hiểu • Nghị luận • Luyện đề' },
+        { title: 'Tinh thần của lớp', body: 'Viết bằng sự chân thành, học bằng sự thấu cảm. Mỗi bài làm là một thanh âm riêng không thể trộn lẫn của từng học viên.', tag: 'Chân thành • Thấu cảm • Sáng tạo' }
+      ]
+    };
 
     const DEFAULT_STATE = {
       settings: {
@@ -2618,10 +2557,16 @@ grant select, insert, update, delete on public.app_backups to anon;
           imageUrl: 'https://placehold.co/800x420/DCEEFB/1B4975?text=Lop+Van+Thay+Hieu+%E2%80%A2+Lop+Hoc+Hanh+Phuc',
           imageCaption: 'Chúc các em có những giờ học văn thật vui, sâu sắc và tràn đầy năng lượng!'
         },
+        // Bài viết hiển thị ở Trang chủ (pinned = bài ghim, featured = bài nổi bật); nằm trong settings để đồng bộ Supabase
+        posts: [
+          { id: 'p-001', title: 'Tản văn: Một ngày sống chậm lại', excerpt: 'Những trang viết nhỏ ghi lại cảm xúc chân thật từ đời sống quanh ta.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-27', pinned: false, featured: true },
+          { id: 'p-002', title: 'Góc nhìn GenZ: Đọc văn giữa kỷ nguyên số', excerpt: 'Trò chuyện về cách giữ sự tập trung và rung cảm trước cái đẹp.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-26', pinned: false, featured: true }
+        ],
         featureFlags: {
           welcomePopup: true,
-          homeHubGrid: true,
           moreMenuDropdown: true,
+          literaryQuote: true,
+          liveGreeting: true,
           coreTopicsGrid: true,
           bulletinBoard: true,
           personalProfile: true,
@@ -2649,7 +2594,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           grade: 'Lớp 12 - Luyện thi THPT QG',
           dob: '2009-05-14',
           note: 'Em muốn cải thiện phần Nghị luận văn học và đạt 8.5+ môn Văn ạ.',
-          provider: 'google',
+          provider: 'form',
           role: 'student',
           classPosition: '',
           status: 'pending',
@@ -2710,7 +2655,10 @@ grant select, insert, update, delete on public.app_backups to anon;
                   ...((parsed.settings && parsed.settings.supabase) || {})
                 },
                 welcomePopup: mergedPopup,
-                featureFlags: mergedFlags
+                featureFlags: mergedFlags,
+                posts: Array.isArray(parsed.settings && parsed.settings.posts) ? parsed.settings.posts
+                  : Array.isArray(parsed.posts) ? parsed.posts
+                  : JSON.parse(JSON.stringify(DEFAULT_STATE.settings.posts))
               },
               users: parsed.users.map(u => ({ ...u, role: normRole(u.role) }))
             };
@@ -2806,10 +2754,6 @@ grant select, insert, update, delete on public.app_backups to anon;
         showAuthAlert('ID hoặc Pass không chính xác.', 'error');
         return;
       }
-      if (found.provider === 'google') {
-        showAuthAlert('Tài khoản này sử dụng Google. Vui lòng bấm nút "Tiếp tục với Google".', 'info');
-        return;
-      }
 
       if (found.status === 'pending') {
         showAuthAlert('Tài khoản của bạn đang chờ thầy Hiếu phê duyệt. Vui lòng quay lại sau nhé!', 'info');
@@ -2874,108 +2818,6 @@ grant select, insert, update, delete on public.app_backups to anon;
       showAuthAlert('Đăng ký tài khoản thành công! Hồ sơ của bạn đang chờ nhóm quản lý kiểm duyệt và xếp lớp trước khi vào học.', 'success');
     }
 
-    function openGoogleModal() {
-      clearAuthAlert();
-      document.getElementById('google-modal').classList.remove('hidden');
-    }
-
-    function closeGoogleModal() {
-      document.getElementById('google-modal').classList.add('hidden');
-    }
-
-    async function handleGoogleSubmit(event) {
-      event.preventDefault();
-      const email = document.getElementById('gg-email').value.trim();
-      closeGoogleModal();
-      event.target.reset();
-      await googleAutoSignIn(email, '');
-    }
-
-    // Tự đăng ký (hoặc đăng nhập) theo email Google, không cần nhập thêm thông tin
-    async function googleAutoSignIn(email, name) {
-      clearAuthAlert();
-      email = String(email || '').trim();
-      if (!email) { showAuthAlert('Không lấy được email Google. Vui lòng thử lại.', 'error'); return; }
-      await syncProfiles();
-      const existing = appState.users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
-      if (existing) {
-        if (existing.status === 'approved') {
-          enterApp(existing);
-        } else if (existing.status === 'pending') {
-          showAuthAlert('Tài khoản Google này đã ghi nhận và đang chờ nhóm quản lý kiểm duyệt, xếp lớp.', 'info');
-        } else {
-          showAuthAlert('Tài khoản Google này hiện đang bị từ chối hoặc tạm khóa.', 'error');
-        }
-        return;
-      }
-      const newId = 'gg-' + Date.now();
-      markOwn(newId);
-      appState.users.unshift({
-        id: newId,
-        username: email,
-        password: '',
-        fullName: name || email.split('@')[0],
-        email,
-        phone: '',
-        grade: '',
-        dob: '',
-        note: '',
-        provider: 'google',
-        role: 'student',
-        classPosition: '',
-        status: 'pending',
-        rejectReason: '',
-        createdAt: new Date().toLocaleString('vi-VN')
-      });
-      persistState();
-      showAuthAlert('Đã ghi nhận tài khoản Google (' + email + '). Hồ sơ đang chờ nhóm quản lý kiểm duyệt và xếp lớp trước khi đăng nhập.', 'success');
-    }
-
-    // Đăng nhập Google thật qua Supabase Auth (nếu đã bật Google provider); nếu chưa thì dùng khung nhập Gmail
-    async function startGoogleSignIn() {
-      clearAuthAlert();
-      await configReady;
-      const sb = cloudCfg();
-      if (sb) {
-        try {
-          const r = await fetchT(`${sb.url}/auth/v1/settings`, { headers: { apikey: sb.anonKey } }, 6000);
-          if (r.ok) {
-            const st = await r.json();
-            if (st.external && st.external.google && /^https?:$/.test(location.protocol)) {
-              location.href = `${sb.url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
-              return;
-            }
-          }
-        } catch (e) { /* dùng phương án dự phòng */ }
-      }
-      openGoogleModal();
-    }
-
-    async function handleOAuthReturn() {
-      const h = location.hash || '';
-      if (h.indexOf('access_token=') < 0 && h.indexOf('error_description=') < 0) return;
-      await configReady;
-      const params = new URLSearchParams(h.replace(/^#/, ''));
-      history.replaceState(null, '', location.pathname + location.search);
-      if (params.get('error_description')) {
-        showAuthAlert('Đăng nhập Google chưa thành công: ' + params.get('error_description'), 'error');
-        return;
-      }
-      const token = params.get('access_token');
-      const sb = cloudCfg();
-      if (!sb || !token) return;
-      try {
-        const r = await fetchT(`${sb.url}/auth/v1/user`, { headers: { apikey: sb.anonKey, Authorization: 'Bearer ' + token } }, 8000);
-        if (!r.ok) throw new Error(String(r.status));
-        const u = await r.json();
-        const meta = u.user_metadata || {};
-        await googleAutoSignIn(u.email, meta.full_name || meta.name || '');
-      } catch (e) {
-        showAuthAlert('Không xác nhận được tài khoản Google (' + (e.message || '?') + '). Vui lòng thử lại.', 'error');
-      }
-    }
-    window.addEventListener('load', handleOAuthReturn);
-
     function enterApp(user) {
       if (user && user.id !== ADMIN_ACCOUNT.id && user.status !== 'approved') {
         showAuthAlert(
@@ -3028,6 +2870,10 @@ grant select, insert, update, delete on public.app_backups to anon;
       applyFeatureVisibility();
       renderClassModulesUI();
       renderMemberProfile();
+      renderHomeQuote();
+      renderHomePosts();
+      renderHomeOverview();
+      updateTopbarLive();
       refreshAdminViews();
       switchMainView('home');
       maybeShowWelcomePopup();
@@ -3075,16 +2921,21 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     function applyFeatureVisibility() {
-      const hubPanel = document.getElementById('home-hub-panel');
       const moreWrap = document.getElementById('nav-more-wrap');
-      const coreGrid = document.querySelector('.edu-grid-4');
-      const bulletinPanel = document.getElementById('home-bulletin-panel');
+      renderHomeOverview();
+      renderHomePosts();
+      const coreGrid = document.getElementById('home-overview');
+      const quoteBox = document.getElementById('home-quote');
+      const liveBox = document.getElementById('topbar-live');
+      const bulletinPanel = document.getElementById('home-posts-panel');
       const profilePanel = document.getElementById('home-profile-panel');
       const editBtn = document.getElementById('btn-edit-profile');
 
-      if (hubPanel) hubPanel.classList.toggle('hidden', !isFeatureEnabled('homeHubGrid'));
       if (moreWrap) moreWrap.classList.toggle('hidden', !isFeatureEnabled('moreMenuDropdown'));
       if (coreGrid) coreGrid.classList.toggle('hidden', !isFeatureEnabled('coreTopicsGrid'));
+      if (quoteBox) quoteBox.classList.toggle('hidden', !isFeatureEnabled('literaryQuote'));
+      if (liveBox) liveBox.classList.toggle('hidden', !isFeatureEnabled('liveGreeting'));
+      if (typeof updateTopbarLive === 'function') updateTopbarLive();
       if (bulletinPanel) bulletinPanel.classList.toggle('hidden', !isFeatureEnabled('bulletinBoard'));
       if (profilePanel) profilePanel.classList.toggle('hidden', !isFeatureEnabled('personalProfile'));
       if (!isFeatureEnabled('editPersonalProfile')) {
@@ -3102,6 +2953,160 @@ grant select, insert, update, delete on public.app_backups to anon;
       admin: '<svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 19h14"/></svg>'
     };
     // Số thẻ 16 chữ số (đúng chuẩn Luhn như thẻ thật), cố định theo ID tài khoản - chỉ để hiển thị
+
+    /* ===== Tổng quan lớp học & giáo viên: hiển thị + chỉnh sửa trong Cài đặt (chỉ QTV) ===== */
+    function getHomeOverview() {
+      const o = (appState.settings && appState.settings.homeOverview) || {};
+      const d = DEFAULT_HOME_OVERVIEW;
+      const saved = Array.isArray(o.cards) ? o.cards : [];
+      return {
+        title: typeof o.title === 'string' ? o.title : d.title,
+        subtitle: typeof o.subtitle === 'string' ? o.subtitle : d.subtitle,
+        cards: d.cards.map((c, i) => ({
+          title: saved[i] && typeof saved[i].title === 'string' ? saved[i].title : c.title,
+          body: saved[i] && typeof saved[i].body === 'string' ? saved[i].body : c.body,
+          tag: saved[i] && typeof saved[i].tag === 'string' ? saved[i].tag : c.tag
+        }))
+      };
+    }
+    function renderHomeOverview() {
+      const grid = document.getElementById('home-overview-grid');
+      if (!grid) return;
+      const o = getHomeOverview();
+      document.getElementById('home-overview-title').textContent = o.title;
+      document.getElementById('home-overview-sub').textContent = o.subtitle;
+      grid.innerHTML = o.cards.map((c, i) => `
+        <div class="vintage-card module-card">
+          <div>
+            <div class="module-icon"><svg class="lux-svg" viewBox="0 0 24 24">${OVERVIEW_ICONS[i]}</svg></div>
+            <h3>${escapeHtml(c.title)}</h3>
+            <p>${escapeHtml(c.body)}</p>
+          </div>
+          ${c.tag ? `<span class="overview-tag">${escapeHtml(c.tag)}</span>` : ''}
+        </div>`).join('');
+    }
+    function renderOverviewEditor() {
+      const box = document.getElementById('ov-editor-fields');
+      if (!box) return;
+      const o = getHomeOverview();
+      const attr = v => escapeHtml(v).replace(/"/g, '&quot;');
+      box.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="ov-title">Tiêu đề phần Tổng quan</label>
+            <input class="form-input" id="ov-title" type="text" value="${attr(o.title)}" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" for="ov-sub">Dòng phụ bên phải tiêu đề</label>
+            <input class="form-input" id="ov-sub" type="text" value="${attr(o.subtitle)}" />
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:14px;">
+          ${o.cards.map((c, i) => `
+            <div style="background:var(--bg-card-tint); border:1px solid var(--border-vintage); border-radius:var(--radius-sm); padding:12px 14px;">
+              <div style="font-weight:700; color:var(--blue-deep); font-size:0.86rem; margin-bottom:8px;">Thẻ ${i + 1}</div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label class="form-label" for="ov-c${i}-title">Tiêu đề thẻ</label>
+                <input class="form-input" id="ov-c${i}-title" type="text" value="${attr(c.title)}" />
+              </div>
+              <div class="form-group" style="margin-bottom:8px;">
+                <label class="form-label" for="ov-c${i}-body">Nội dung</label>
+                <textarea class="form-input" id="ov-c${i}-body" rows="4" style="resize:vertical;">${escapeHtml(c.body)}</textarea>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label class="form-label" for="ov-c${i}-tag">Dòng nhãn dưới thẻ <span style="font-weight:400; color:var(--ink-muted);">(để trống nếu không cần)</span></label>
+                <input class="form-input" id="ov-c${i}-tag" type="text" value="${attr(c.tag)}" />
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+    function saveHomeOverview() {
+      if (!currentUser || currentUser.role !== 'admin') { showSettingsFeedback('Chỉ Quản trị viên mới được chỉnh sửa phần này.', 'error'); return; }
+      const val = id => (document.getElementById(id)?.value || '').trim();
+      const cards = DEFAULT_HOME_OVERVIEW.cards.map((_, i) => ({ title: val('ov-c' + i + '-title'), body: val('ov-c' + i + '-body'), tag: val('ov-c' + i + '-tag') }));
+      if (cards.some(c => !c.title)) { showSettingsFeedback('Mỗi thẻ cần có tiêu đề.', 'error'); return; }
+      appState.settings.homeOverview = { title: val('ov-title'), subtitle: val('ov-sub'), cards };
+      persistState(true);
+      renderHomeOverview();
+      showSettingsFeedback('Đã lưu nội dung phần Tổng quan lớp học & giáo viên.', 'success');
+    }
+    function resetHomeOverview() {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      if (!confirm('Khôi phục nội dung phần Tổng quan về mặc định?')) return;
+      delete appState.settings.homeOverview;
+      persistState(true);
+      renderOverviewEditor();
+      renderHomeOverview();
+      showSettingsFeedback('Đã khôi phục nội dung mặc định.', 'info');
+    }
+
+    /* ===== Trang chủ: trích dẫn văn học ===== */
+    const LITERARY_QUOTES = [
+      // kind: 'Trích dẫn' (câu thơ, câu văn) hoặc 'Nhận định' (lý luận, nhận định văn học)
+      { kind: 'Trích dẫn', text: 'Trăm năm trong cõi người ta,\nChữ tài chữ mệnh khéo là ghét nhau.', who: 'Nguyễn Du', work: 'Truyện Kiều' },
+      { kind: 'Trích dẫn', text: 'Chở bao nhiêu đạo thuyền không khẳm,\nĐâm mấy thằng gian bút chẳng tà.', who: 'Nguyễn Đình Chiểu', work: 'Dương Từ – Hà Mậu' },
+      { kind: 'Trích dẫn', text: 'Việc nhân nghĩa cốt ở yên dân,\nQuân điếu phạt trước lo trừ bạo.', who: 'Nguyễn Trãi', work: 'Bình Ngô đại cáo' },
+      { kind: 'Trích dẫn', text: 'Lời quê chắp nhặt dông dài,\nMua vui cũng được một vài trống canh.', who: 'Nguyễn Du', work: 'Truyện Kiều' },
+      { kind: 'Trích dẫn', text: 'Chữ tâm kia mới bằng ba chữ tài.', who: 'Nguyễn Du', work: 'Truyện Kiều' },
+      { kind: 'Nhận định', text: 'Văn chương chỉ dung nạp những người biết đào sâu, biết tìm tòi, khơi những nguồn chưa ai khơi, và sáng tạo những cái gì chưa có.', who: 'Nam Cao', work: 'Đời thừa' },
+      { kind: 'Nhận định', text: 'Một tác phẩm thật sự có giá trị phải vượt lên bên trên tất cả các bờ cõi và giới hạn… Nó làm cho người gần người hơn.', who: 'Nam Cao', work: 'Đời thừa' },
+      { kind: 'Nhận định', text: 'Nghệ thuật không nên là ánh trăng lừa dối, không nên là ánh trăng lừa phản; nghệ thuật có thể chỉ là tiếng đau khổ kia thoát ra từ những kiếp lầm than.', who: 'Nam Cao', work: 'Trăng sáng' },
+      { kind: 'Nhận định', text: 'Văn chương là một thứ khí giới thanh cao và đắc lực để vừa tố cáo và thay đổi một thế giới giả dối và tàn ác, vừa làm cho lòng người thêm trong sạch và phong phú hơn.', who: 'Thạch Lam', work: 'Theo dòng' },
+      { kind: 'Nhận định', text: 'Văn học là nhân học.', who: 'M. Gorki', work: '' }
+    ];
+    let quoteIndex = null;
+    function renderHomeQuote(next = false) {
+      const t = document.getElementById('home-quote-text');
+      const s = document.getElementById('home-quote-source');
+      if (!t || !s) return;
+      if (quoteIndex === null) {
+        const day = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
+        quoteIndex = day % LITERARY_QUOTES.length;
+      } else if (next) {
+        quoteIndex = (quoteIndex + 1) % LITERARY_QUOTES.length;
+      }
+      const q = LITERARY_QUOTES[quoteIndex];
+      t.textContent = '“' + q.text + '”';
+      const lb = document.getElementById('home-quote-label');
+      if (lb) lb.textContent = q.kind === 'Nhận định' ? 'NHẬN ĐỊNH VĂN HỌC' : 'TRÍCH DẪN VĂN HỌC';
+      s.innerHTML = '— <strong>' + escapeHtml(q.who) + '</strong>' + (q.work ? ' • <em>' + escapeHtml(q.work) + '</em>' : '');
+    }
+
+    /* ===== Trang chủ: bài viết nổi bật & bài ghim ===== */
+    function postItemHTML(p) {
+      const clickable = p.moduleId && CLASS_MODULES.some(m => m.id === p.moduleId);
+      const meta = [p.category, p.author, p.date].filter(Boolean).map(escapeHtml).join(' • ');
+      return '<div class="post-item' + (p.pinned ? ' is-pinned' : '') + (clickable ? ' clickable' : '') + '"' +
+        (clickable ? ' onclick="openModuleView(\'' + escapeHtml(p.moduleId) + '\')"' : '') + '>' +
+        '<div class="post-meta">' + (p.pinned ? '📌 ' : '') + meta + '</div>' +
+        '<div class="post-title">' + escapeHtml(p.title || '') + '</div>' +
+        (p.excerpt ? '<p class="post-excerpt">' + escapeHtml(p.excerpt) + '</p>' : '') +
+        '</div>';
+    }
+    function renderHomePosts() {
+      const pinBox = document.getElementById('home-pinned-list');
+      const featBox = document.getElementById('home-featured-list');
+      if (!pinBox || !featBox) return;
+      const posts = Array.isArray(appState.settings.posts) ? appState.settings.posts : [];
+      const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
+      const pinned = posts.filter(p => p.pinned).sort(byDate);
+      const featured = posts.filter(p => p.featured && !p.pinned).sort(byDate);
+      pinBox.innerHTML = pinned.length
+        ? pinned.map(postItemHTML).join('')
+        : '<div class="posts-empty">Chưa có bài viết nào được ghim. Bài được ghim sẽ luôn nằm ở đây.</div>';
+      featBox.innerHTML = featured.length
+        ? featured.map(postItemHTML).join('')
+        : '<div class="posts-empty">Chưa có bài viết nổi bật.</div>';
+    }
+    // Dùng khi làm chức năng ghim sau này: ghim / bỏ ghim một bài theo id
+    function togglePinPost(id) {
+      const p = (appState.settings.posts || []).find(x => x.id === id);
+      if (!p) return;
+      p.pinned = !p.pinned;
+      persistState();
+      renderHomePosts();
+    }
+
     function memberCardNumber(u) {
       const s = String(u.id || u.username || '0');
       let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
@@ -3250,7 +3255,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (tab) tab.classList.toggle('hidden', k !== subtab);
         if (btn) btn.classList.toggle('active', k === subtab);
       });
-      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); }
+      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
@@ -4006,30 +4011,8 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     /* ================= CHUYÊN MỤC LỚP HỌC ================= */
     function renderClassModulesUI() {
-      const hubGrid = document.getElementById('home-hub-grid');
       const moreMenu = document.getElementById('nav-more-menu');
       const enabledModules = CLASS_MODULES.filter(m => isFeatureEnabled(m.id));
-
-      if (hubGrid) {
-        if (enabledModules.length === 0) {
-          hubGrid.innerHTML = `<div class="alert-box alert-info" style="grid-column:1/-1; margin-bottom:0;">Hiện tại tất cả chuyên mục mở rộng đang được Quản trị viên tạm ẩn.</div>`;
-        } else {
-          hubGrid.innerHTML = enabledModules.map(m => `
-            <div class="hub-tile">
-              <div>
-                <div class="hub-tile-top">
-                  <div class="hub-tile-icon">${renderLuxuryIcon(m.id, 'lux-svg')}</div>
-                  <h4>${escapeHtml(m.title)}</h4>
-                </div>
-                <p style="margin-top:8px;">${escapeHtml(m.shortDesc)}</p>
-              </div>
-              <div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="openModuleView('${m.id}')">Mở chuyên mục →</button>
-              </div>
-            </div>
-          `).join('');
-        }
-      }
 
       if (moreMenu) {
         if (enabledModules.length === 0) {
@@ -4835,6 +4818,142 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
     setInterval(pollCloudUpdates, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) pollCloudUpdates(); });
+
+
+    /* ===== Thanh trên: thời gian thực + lời chúc ngày lễ / sinh nhật ===== */
+    const VN_TZ = 'Asia/Ho_Chi_Minh';
+    // Ngày lễ dương lịch: [ngày, tháng, lời chúc]
+    const SOLAR_HOLIDAYS = [
+      [1, 1, 'Chúc mừng năm mới! Chúc cả lớp một năm mới an lành, học tốt và nhiều niềm vui.'],
+      [8, 3, 'Chúc mừng Ngày Quốc tế Phụ nữ 8/3!'],
+      [30, 4, 'Chúc mừng Ngày Giải phóng miền Nam 30/4!'],
+      [1, 5, 'Chúc mừng Ngày Quốc tế Lao động 1/5!'],
+      [1, 6, 'Chúc mừng Ngày Quốc tế Thiếu nhi 1/6!'],
+      [2, 9, 'Chúc mừng Ngày Quốc khánh 2/9!'],
+      [20, 10, 'Chúc mừng Ngày Phụ nữ Việt Nam 20/10!'],
+      [20, 11, 'Chúc mừng Ngày Nhà giáo Việt Nam 20/11! Tri ân thầy cô.'],
+      [24, 12, 'Chúc mừng đêm Giáng sinh, chúc cả lớp an lành và ấm áp!'],
+      [25, 12, 'Chúc mừng Giáng sinh, chúc cả lớp an lành và ấm áp!']
+    ];
+    // Ngày lễ âm lịch: [ngày, tháng, lời chúc]
+    const LUNAR_HOLIDAYS = [
+      [1, 1, 'Chúc mừng năm mới! Chúc cả lớp an khang, thịnh vượng, vạn sự như ý.'],
+      [2, 1, 'Chúc mừng năm mới! Chúc cả lớp an khang, thịnh vượng, vạn sự như ý.'],
+      [3, 1, 'Chúc mừng năm mới! Chúc cả lớp an khang, thịnh vượng, vạn sự như ý.'],
+      [15, 1, 'Chúc mừng Rằm tháng Giêng!'],
+      [10, 3, 'Chúc mừng Giỗ Tổ Hùng Vương 10/3 âm lịch!'],
+      [15, 8, 'Chúc mừng Tết Trung thu, chúc cả lớp một mùa trăng vui vẻ!']
+    ];
+    function vnDateParts(d) {
+      const o = {};
+      new Intl.DateTimeFormat('vi-VN', { timeZone: VN_TZ, weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+        .formatToParts(d).forEach(x => { o[x.type] = x.value; });
+      return o;
+    }
+    function lunarDayMonth(d) {
+      try {
+        const o = {};
+        new Intl.DateTimeFormat('en-u-ca-chinese', { timeZone: VN_TZ, day: 'numeric', month: 'numeric' })
+          .formatToParts(d).forEach(x => { o[x.type] = x.value; });
+        if (!/^\d+$/.test(o.month || '') || !/^\d+$/.test(o.day || '')) return null; // bỏ qua tháng nhuận
+        return { day: +o.day, month: +o.month };
+      } catch (e) { return null; }
+    }
+    function todayWishLines(d) {
+      const p = vnDateParts(d);
+      const day = +p.day, month = +p.month;
+      const lines = [];
+      const sh = SOLAR_HOLIDAYS.find(h => h[0] === day && h[1] === month);
+      let holiday = sh ? sh[2] : '';
+      if (!holiday) {
+        const lu = lunarDayMonth(d);
+        const lh = lu && LUNAR_HOLIDAYS.find(h => h[0] === lu.day && h[1] === lu.month);
+        if (lh) holiday = lh[2];
+      }
+      if (holiday) lines.push('🎉 ' + holiday);
+      // Sinh nhật (ngày/tháng) của mọi tài khoản đã được duyệt: học viên, kiểm duyệt viên, quản trị viên
+      const names = [];
+      let mine = false;
+      allAccounts().forEach(u => {
+        if (!u || u.status !== 'approved' || !u.dob) return;
+        const m = /^\d{4}-(\d{2})-(\d{2})/.exec(u.dob);
+        if (!m || +m[1] !== month || +m[2] !== day) return;
+        names.push(u.fullName);
+        if (currentUser && u.id === currentUser.id) mine = true;
+      });
+      if (mine) {
+        lines.push('🎂 Chúc mừng sinh nhật ' + currentUser.fullName + '! Chúc bạn tuổi mới nhiều sức khỏe, niềm vui và những trang văn thật hay.');
+      }
+      const others = names.filter(n => !(mine && currentUser && n === currentUser.fullName));
+      if (others.length) {
+        const shown = others.slice(0, 3).join(', ') + (others.length > 3 ? ' và ' + (others.length - 3) + ' bạn khác' : '');
+        lines.push('🎂 Hôm nay là sinh nhật của ' + shown + '. Cả lớp cùng chúc mừng nhé!');
+      }
+      return lines;
+    }
+    let lastWishKey = '';
+    function updateTopbarLive() {
+      const timeEl = document.getElementById('topbar-time');
+      const wishEl = document.getElementById('topbar-wish');
+      if (!timeEl || !wishEl || !currentUser) return;
+      const now = new Date();
+      const p = vnDateParts(now);
+      const wk = p.weekday ? p.weekday.charAt(0).toUpperCase() + p.weekday.slice(1) : '';
+      timeEl.textContent = wk + ', ' + p.day + '/' + p.month + '/' + p.year + ' • ' + p.hour + ':' + p.minute + ':' + p.second;
+      const lines = todayWishLines(now);
+      const key = lines.join('|');
+      if (key !== lastWishKey) {
+        lastWishKey = key;
+        wishEl.innerHTML = lines.map(l => '<div>' + escapeHtml(l) + '</div>').join('');
+        wishEl.classList.toggle('hidden', lines.length === 0);
+      }
+    }
+    setInterval(updateTopbarLive, 1000);
+
+    /* ===== Thu gọn / mở rộng các mục trong Cài đặt ===== */
+    const COLLAPSE_KEY = 'thayhieugenz_collapsed_cards_v1';
+    function loadCollapsedMap() { try { return JSON.parse(localStorage.getItem(COLLAPSE_KEY) || '{}'); } catch (e) { return {}; } }
+    function setCardCollapsed(card, collapsed, persist = true) {
+      card.classList.toggle('collapsed', collapsed);
+      const btn = card.querySelector('.setting-toggle');
+      if (btn) btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (persist && card.dataset.cardKey) {
+        const m = loadCollapsedMap(); m[card.dataset.cardKey] = collapsed;
+        try { localStorage.setItem(COLLAPSE_KEY, JSON.stringify(m)); } catch (e) {}
+      }
+    }
+    function setAllCardsCollapsed(tabId, collapsed) {
+      document.querySelectorAll('#' + tabId + ' .setting-card[data-collapsible]').forEach(c => setCardCollapsed(c, collapsed));
+    }
+    function initCollapsibleCards() {
+      const saved = loadCollapsedMap();
+      document.querySelectorAll('#admin-subtab-settings .setting-card, #admin-subtab-features .setting-card').forEach(card => {
+        if (card.dataset.collapsible) return;
+        const h3 = card.querySelector('h3');
+        if (!h3) return;
+        let head = h3;
+        while (head.parentElement !== card) head = head.parentElement;
+        const body = document.createElement('div');
+        body.className = 'setting-body';
+        let n = head.nextSibling;
+        while (n) { const nx = n.nextSibling; body.appendChild(n); n = nx; }
+        card.appendChild(body);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'setting-toggle';
+        btn.title = 'Thu gọn / Mở rộng';
+        btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+        btn.addEventListener('click', e => { e.stopPropagation(); setCardCollapsed(card, !card.classList.contains('collapsed')); });
+        h3.style.cursor = 'pointer';
+        h3.addEventListener('click', () => btn.click());
+        if (head === h3) { h3.classList.add('setting-head-h3'); h3.appendChild(btn); }
+        else head.appendChild(btn);
+        card.dataset.collapsible = '1';
+        card.dataset.cardKey = h3.textContent.trim().slice(0, 60);
+        setCardCollapsed(card, !!saved[card.dataset.cardKey], false);
+      });
+    }
+    initCollapsibleCards();
 
     function escapeHtml(str) {
       return String(str || '')
