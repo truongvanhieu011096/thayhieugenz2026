@@ -1539,6 +1539,16 @@
     .gr-bad { color: var(--danger-text) !important; }
     .gr-sub { display: block; font-size: 0.7rem; font-weight: 600; color: var(--ink-muted); }
     .gr-formula { font-size: 0.8rem; color: var(--ink-muted); margin-top: 10px; }
+    .as-card { border: 1px solid var(--border-vintage); background: #fff; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 12px; }
+    .as-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--blue-soft); color: var(--blue-deep); }
+    .as-chip.ok { background: #DDF3E4; color: var(--success-text); }
+    .as-chip.warn { background: var(--gold-soft); color: var(--gold-vintage); }
+    .as-chip.bad { background: #FBE0DE; color: var(--danger-text); }
+    .as-q { border: 1px solid var(--border-vintage); background: var(--bg-card-tint); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 10px; }
+    .as-opt { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+    .as-opt label { cursor: pointer; flex: 1; }
+    .as-timer { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 12px; background: var(--blue-deep); color: #fff; border-radius: var(--radius-sm); font-weight: 700; }
+    .as-timer.low { background: var(--danger-text); }
     .kg-card { border: 1px solid var(--border-vintage); background: var(--bg-card-tint); border-radius: var(--radius-md); padding: 16px 18px; margin-bottom: 14px; }
     .kg-points { font-size: 2rem; font-weight: 800; color: var(--blue-deep); line-height: 1.1; }
     .kg-rank { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-vintage); font-weight: 700; font-size: 0.86rem; }
@@ -2725,7 +2735,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       {
         id: 'assignments',
         title: 'Bài tập',
-        shortDesc: 'Bài tập rèn kỹ năng đọc hiểu, viết đoạn văn và củng cố kiến thức sau mỗi buổi học.',
+        shortDesc: 'Bài tập thầy giao cho lớp em: làm bài và nộp trước hạn.',
         tag: 'LUYỆN TẬP THƯỜNG XUYÊN',
         items: [
           { name: 'Bài tập Đọc hiểu theo mức độ nhận thức', detail: 'Phân tầng câu hỏi nhận biết, thông hiểu và vận dụng sát đề minh họa.' },
@@ -2736,7 +2746,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       {
         id: 'tests',
         title: 'Bài kiểm tra',
-        shortDesc: 'Các bài kiểm tra định kỳ 15 phút, 45 phút và đánh giá năng lực theo từng giai đoạn.',
+        shortDesc: 'Bài kiểm tra có tính giờ, mỗi bài chỉ được làm một lần.',
         tag: 'ĐÁNH GIÁ NĂNG LỰC',
         items: [
           { name: 'Kiểm tra 15 phút chuyên đề Đọc hiểu', detail: 'Đánh giá tốc độ đọc hiểu ngữ liệu và độ chính xác khi trả lời câu hỏi.' },
@@ -3195,7 +3205,8 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
-      grMine = null; grCloudSnap = null; kgMine = null;
+      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null;
+      const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
       const kgRootOut = document.getElementById('kg-root'); if (kgRootOut) kgRootOut.innerHTML = '';
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
       skipPopupInSession = false;
@@ -4658,6 +4669,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       } else if (moduleId === 'grades' && currentUser) {
         interactiveArea.innerHTML = '<div id="gr-root"></div>';
         renderGrades();
+      } else if ((moduleId === 'assignments' || moduleId === 'tests') && currentUser) {
+        interactiveArea.innerHTML = '<div id="as-root" data-kind="' + (moduleId === 'tests' ? 'test' : 'assignment') + '"></div>';
+        asOpenModule();
       } else if (moduleId === 'lit-kingdom' && currentUser) {
         interactiveArea.innerHTML = '<div id="kg-root"></div>';
         renderKingdom();
@@ -4683,7 +4697,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       `).join('');
       const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
       if (studentCM) { itemsGrid.innerHTML = ''; return; }
-      if (moduleId === 'grades' || moduleId === 'lit-kingdom') { itemsGrid.innerHTML = ''; return; }
+      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
       itemsGrid.innerHTML = staffManager
         ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
         : itemsHTML;
@@ -5858,6 +5872,560 @@ grant select, insert, update, delete on public.app_backups to anon;
       kgCfgList(); persistState(true); renderKgConfigEditor(); kgCfgFeedback('Đã khôi phục mặc định.');
     }
 
+
+    /* ================= BÀI TẬP & BÀI KIỂM TRA =================
+       Đề (công khai, KHÔNG có đáp án): appState.settings.assignments = [{ id, kind: 'assignment'|'test', title, desc, classIds, opens, due, duration, questions: [{ id, type: 'mcq'|'short'|'essay', text, points, options }] }]
+       Đáp án đúng: appState.settings.assignmentKeys[id][qid] = { correct, answers, note } (chỉ trên máy Quản trị viên / Trợ lý) và dòng key-<id> trên Supabase.
+       Bài làm của học sinh: dòng sub-<id>-<userId> trên Supabase (bảng app_backups) = { startedAt, submittedAt, answers, auto, grade }.
+       Bài kiểm tra: dòng bài làm được tạo ngay khi em bấm "Bắt đầu" (khóa lần làm), nên không thể làm lần 2 dù đổi máy. */
+    const AS_LS = 'thayhieugenz_sub_v1';
+    let asMode = 'list', asItemId = null, asDraft = null, asSubs = {}, asLoaded = false, asTick = null, asGrade = null, asBusy = false;
+
+    function asAll() { if (!Array.isArray(appState.settings.assignments)) appState.settings.assignments = []; return appState.settings.assignments; }
+    function asKeys() { const k = appState.settings.assignmentKeys; if (!k || typeof k !== 'object' || Array.isArray(k)) appState.settings.assignmentKeys = {}; return appState.settings.assignmentKeys; }
+    function asFind(id) { return asAll().find(i => i.id === id); }
+    function asFmt(ms) { return ms ? new Date(ms).toLocaleString('vi-VN') : '—'; }
+    function asToInput(ms) { if (!ms) return ''; const d = new Date(ms), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+    function asFromInput(v) { const t = v ? new Date(v).getTime() : 0; return isFinite(t) ? t : 0; }
+    function asNorm(t) { return String(t || '').trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' '); }
+    function asRid(itemId, uid) { return 'sub-' + itemId + '-' + uid; }
+    function asEndsAt(item, row) {
+      const byDur = row && row.startedAt && item.duration ? row.startedAt + item.duration * 60000 : Infinity;
+      return Math.min(byDur, item.due || Infinity);
+    }
+    function asStopTick() { if (asTick) { clearInterval(asTick); asTick = null; } }
+
+    /* ---- Lưu trữ cục bộ (bản nháp + dự phòng khi không có mạng) ---- */
+    function asLocal() { try { return JSON.parse(localStorage.getItem(AS_LS + ':' + (currentUser && currentUser.id)) || '{}'); } catch (e) { return {}; } }
+    function asLocalSave(m) { try { localStorage.setItem(AS_LS + ':' + currentUser.id, JSON.stringify(m)); } catch (e) {} }
+
+    /* ---- Truy cập Supabase ---- */
+    async function asCloudGet(id) {
+      const sb = cloudCfg(); if (!sb) return undefined;
+      const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.${encodeURIComponent(id)}&select=data`, { headers: cloudHeaders(sb) });
+      if (!res.ok) throw new Error(String(res.status));
+      const rows = await res.json();
+      return rows.length ? rows[0].data : null;
+    }
+    // ignore = true: chỉ tạo mới, trả về [] nếu dòng đã tồn tại (dùng để "khóa" lần làm bài)
+    async function asCloudPut(id, data, ignore) {
+      const sb = cloudCfg(); if (!sb) return undefined;
+      const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
+        method: 'POST',
+        headers: cloudHeaders(sb, { Prefer: `resolution=${ignore ? 'ignore' : 'merge'}-duplicates,return=representation` }),
+        body: JSON.stringify([{ id, data, user_count: 0, device: 'bai-lam', updated_at: new Date().toISOString() }])
+      });
+      if (!res.ok) throw new Error(res.status + ': ' + await res.text());
+      return await res.json();
+    }
+
+    function asOpenModule() {
+      asStopTick(); asMode = 'list'; asItemId = null; asDraft = null; asGrade = null;
+      if (myRank() === 0) { asLoaded = false; renderAssess(); asLoadMine(); } else renderAssess();
+    }
+    function asKind() { const r = document.getElementById('as-root'); return r && r.dataset.kind === 'test' ? 'test' : 'assignment'; }
+    function asRefreshList() { if (myRank() === 0) asLoadMine(); else renderAssess(); }
+
+    function renderAssess() {
+      const root = document.getElementById('as-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      const rk = myRank(), kind = asKind();
+      if (rk >= 2 && asMode === 'edit' && asDraft) root.innerHTML = asEditorHTML();
+      else if (rk >= 2 && asMode === 'grade' && asGrade) root.innerHTML = asGradeHTML();
+      else if (rk === 0 && asMode === 'take' && asFind(asItemId)) root.innerHTML = asTakeHTML();
+      else { asMode = 'list'; root.innerHTML = rk >= 2 ? asStaffListHTML(kind) : rk === 1 ? asStaffListHTML(kind, true) : asStudentListHTML(kind); }
+    }
+
+    /* ================= GIÁO VIÊN: danh sách ================= */
+    function asClassLabel(id) { const c = cmClasses().find(x => x.id === id); return c ? c.name + ' (' + c.schoolYear + ')' : '(lớp đã xóa)'; }
+    function asStaffListHTML(kind, readOnly) {
+      const isTest = kind === 'test';
+      const items = asAll().filter(i => i.kind === kind).sort((a, b) => (b.due || 0) - (a.due || 0));
+      const head = readOnly
+        ? '<div class="alert-box alert-info" style="font-size:0.86rem;">Chỉ Quản trị viên và Trợ lý được thêm và chấm bài.</div>'
+        : `<div style="margin-bottom:14px;"><button type="button" class="btn btn-primary btn-sm" onclick="asNew('${kind}')">+ Thêm ${isTest ? 'bài kiểm tra' : 'bài tập'}</button></div>`;
+      const cards = items.map(it => `
+        <div class="as-card">
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
+            <div style="min-width:0;">
+              <div style="font-weight:700; color:var(--blue-deep); font-size:1.02rem;">${escapeHtml(it.title)}</div>
+              <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:3px;">Lớp: ${escapeHtml((it.classIds || []).map(asClassLabel).join(', ') || '—')}</div>
+              <div style="font-size:0.84rem; color:var(--ink-muted);">${it.opens ? 'Mở: ' + asFmt(it.opens) + ' • ' : ''}Hạn nộp: <b>${asFmt(it.due)}</b>${isTest ? ' • Thời gian làm bài: <b>' + it.duration + ' phút</b>' : ''} • ${(it.questions || []).length} câu</div>
+            </div>
+            ${readOnly ? '' : `<div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="asOpenGrade('${it.id}')">Bài nộp &amp; chấm điểm</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="asEdit('${it.id}')">Sửa</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="asDelete('${it.id}')">Xóa</button>
+            </div>`}
+          </div>
+        </div>`).join('');
+      return head + (cards || `<div style="text-align:center; padding:22px; color:var(--ink-muted);">Chưa có ${isTest ? 'bài kiểm tra' : 'bài tập'} nào.</div>`);
+    }
+
+    /* ================= GIÁO VIÊN: soạn / sửa đề ================= */
+    function asNewQuestion(type) {
+      return { id: 'q-' + Math.random().toString(36).slice(2, 8), type, text: '', points: 1, options: type === 'mcq' ? ['', '', '', ''] : [], correct: 0, answers: '', note: '' };
+    }
+    function asNew(kind) {
+      asDraft = { id: 'as-' + Date.now().toString(36), kind, isNew: true, title: '', desc: '', classIds: [], opens: '', due: '', duration: 45, questions: [asNewQuestion('mcq')] };
+      asMode = 'edit'; renderAssess();
+    }
+    async function asEdit(id) {
+      const it = asFind(id); if (!it) return;
+      let keys = asKeys()[id];
+      if (!keys && cloudCfg()) { try { const d = await asCloudGet('key-' + id); if (d && d.keys) keys = d.keys; } catch (e) {} }
+      keys = keys || {};
+      asDraft = {
+        id: it.id, kind: it.kind, isNew: false, title: it.title, desc: it.desc || '', classIds: [...(it.classIds || [])],
+        opens: asToInput(it.opens), due: asToInput(it.due), duration: it.duration || 45,
+        questions: (it.questions || []).map(q => {
+          const k = keys[q.id] || {};
+          return { id: q.id, type: q.type, text: q.text, points: q.points || 1, options: [...(q.options || [])], correct: k.correct !== undefined ? k.correct : 0, answers: (k.answers || []).join('\n'), note: k.note || '' };
+        })
+      };
+      asMode = 'edit'; renderAssess();
+    }
+    function asCancelEdit() { asDraft = null; asMode = 'list'; renderAssess(); }
+    function asEdField(f, v) { if (asDraft) asDraft[f] = v; }
+    function asToggleClass(id, on) {
+      if (!asDraft) return;
+      asDraft.classIds = asDraft.classIds.filter(x => x !== id);
+      if (on) asDraft.classIds.push(id);
+    }
+    function asQField(qi, f, v) { const q = asDraft && asDraft.questions[qi]; if (q) q[f] = f === 'points' ? v : v; }
+    function asQOpt(qi, oi, v) { const q = asDraft && asDraft.questions[qi]; if (q) q.options[oi] = v; }
+    function asAddQ(type) { asDraft.questions.push(asNewQuestion(type)); renderAssess(); }
+    function asDelQ(qi) { asDraft.questions.splice(qi, 1); renderAssess(); }
+    function asMoveQ(qi, d) { const a = asDraft.questions, j = qi + d; if (j < 0 || j >= a.length) return; [a[qi], a[j]] = [a[j], a[qi]]; renderAssess(); }
+    function asAddOpt(qi) { const q = asDraft.questions[qi]; if (q.options.length < 6) { q.options.push(''); renderAssess(); } }
+    function asDelOpt(qi, oi) {
+      const q = asDraft.questions[qi]; if (q.options.length <= 2) return;
+      q.options.splice(oi, 1);
+      if (q.correct === oi) q.correct = 0; else if (q.correct > oi) q.correct--;
+      renderAssess();
+    }
+    function asEditorHTML() {
+      const d = asDraft, isTest = d.kind === 'test';
+      const classes = cmClasses();
+      const years = [...new Set(classes.map(c => c.schoolYear))].sort((a, b) => cmYearStart(b) - cmYearStart(a));
+      const classHTML = classes.length ? years.map(y => `<div style="margin-bottom:6px;"><div style="font-size:0.8rem; font-weight:700; color:var(--ink-muted);">Năm học ${escapeHtml(y)}</div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">${classes.filter(c => c.schoolYear === y).sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true })).map(c =>
+          `<label style="display:flex; gap:5px; align-items:center;"><input type="checkbox" ${d.classIds.includes(c.id) ? 'checked' : ''} onchange="asToggleClass('${escapeHtml(c.id)}', this.checked)"> Lớp ${escapeHtml(c.name)}</label>`).join('')}</div></div>`).join('')
+        : '<div style="color:var(--ink-muted); font-size:0.88rem;">Chưa có lớp nào. Hãy tạo lớp ở Quản lý lớp học (Quản trị viên) trước.</div>';
+      const qs = d.questions.map((q, qi) => {
+        const typeName = q.type === 'mcq' ? 'Trắc nghiệm khách quan' : q.type === 'short' ? 'Tự luận ngắn' : 'Tự luận';
+        let body = '';
+        if (q.type === 'mcq') {
+          body = q.options.map((o, oi) => `<div class="as-opt">
+            <input type="radio" name="asc-${q.id}" ${q.correct === oi ? 'checked' : ''} onchange="asQField(${qi}, 'correct', ${oi})" title="Đáp án đúng" aria-label="Đáp án đúng">
+            <span style="font-weight:700; width:18px;">${String.fromCharCode(65 + oi)}</span>
+            <input class="form-input" type="text" value="${escapeHtml(o)}" placeholder="Nội dung đáp án" oninput="asQOpt(${qi}, ${oi}, this.value)">
+            <button type="button" class="btn btn-outline btn-sm" onclick="asDelOpt(${qi}, ${oi})" ${q.options.length <= 2 ? 'disabled' : ''}>✕</button></div>`).join('')
+            + `<div style="font-size:0.78rem; color:var(--ink-muted);">Chọn nút tròn ở đáp án đúng.</div>` + (q.options.length < 6 ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="asAddOpt(${qi})">+ Thêm đáp án</button>` : '');
+        } else if (q.type === 'short') {
+          body = `<label class="form-label">Đáp án chấp nhận (mỗi dòng một đáp án, không bắt buộc – để trống thì thầy chấm tay)</label>
+            <textarea class="form-input" rows="2" oninput="asQField(${qi}, 'answers', this.value)">${escapeHtml(q.answers)}</textarea>`;
+        } else {
+          body = `<label class="form-label">Gợi ý đáp án / thang điểm (chỉ giáo viên xem)</label>
+            <textarea class="form-input" rows="3" oninput="asQField(${qi}, 'note', this.value)">${escapeHtml(q.note)}</textarea>`;
+        }
+        return `<div class="as-q">
+          <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <span class="as-chip">Câu ${qi + 1} • ${typeName}</span>
+            <span style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <label style="font-size:0.84rem;">Điểm <input class="form-input kg-in" type="number" min="0" step="0.25" style="width:70px;" value="${escapeHtml(String(q.points))}" oninput="asQField(${qi}, 'points', this.value)"></label>
+              <button type="button" class="btn btn-outline btn-sm" onclick="asMoveQ(${qi}, -1)" ${qi === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="asMoveQ(${qi}, 1)" ${qi === d.questions.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="asDelQ(${qi})">Xóa câu</button>
+            </span>
+          </div>
+          <textarea class="form-input" rows="2" placeholder="Nội dung câu hỏi" oninput="asQField(${qi}, 'text', this.value)" style="margin-bottom:8px;">${escapeHtml(q.text)}</textarea>
+          ${body}</div>`;
+      }).join('');
+      return `
+        <div class="as-card">
+          <h3 style="color:var(--blue-deep); margin-bottom:12px;">${d.isNew ? 'Thêm' : 'Sửa'} ${isTest ? 'bài kiểm tra' : 'bài tập'}</h3>
+          <div class="form-group"><label class="form-label">Tiêu đề</label><input class="form-input" type="text" value="${escapeHtml(d.title)}" oninput="asEdField('title', this.value)"></div>
+          <div class="form-group"><label class="form-label">Hướng dẫn / mô tả</label><textarea class="form-input" rows="3" oninput="asEdField('desc', this.value)">${escapeHtml(d.desc)}</textarea></div>
+          <div class="form-group"><span class="form-label">Lớp nhận đề</span>${classHTML}</div>
+          <div style="display:flex; gap:14px; flex-wrap:wrap;">
+            <div class="form-group"><label class="form-label">Mở từ (không bắt buộc)</label><input class="form-input" type="datetime-local" value="${escapeHtml(d.opens)}" onchange="asEdField('opens', this.value)"></div>
+            <div class="form-group"><label class="form-label">Hạn nộp bài</label><input class="form-input" type="datetime-local" value="${escapeHtml(d.due)}" onchange="asEdField('due', this.value)"></div>
+            ${isTest ? `<div class="form-group"><label class="form-label">Thời gian làm bài (phút)</label><input class="form-input" type="number" min="1" max="600" value="${escapeHtml(String(d.duration))}" oninput="asEdField('duration', this.value)"></div>` : ''}
+          </div>
+          ${isTest ? '<div style="font-size:0.82rem; color:var(--ink-muted); margin-bottom:10px;">Học sinh chỉ được làm <b>một lần</b>. Giờ tính từ lúc em bấm "Bắt đầu", hết giờ (hoặc hết hạn nộp, nếu đến sớm hơn) bài tự động được nộp.</div>' : ''}
+        </div>
+        <div class="kg-section-title" style="margin-top:6px;">Câu hỏi</div>
+        ${qs || '<div style="color:var(--ink-muted);">Chưa có câu hỏi.</div>'}
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 16px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="asAddQ('mcq')">+ Trắc nghiệm khách quan</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="asAddQ('short')">+ Tự luận ngắn</button>
+          <button type="button" class="btn btn-outline btn-sm" onclick="asAddQ('essay')">+ Tự luận</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="asSave()">Lưu ${isTest ? 'bài kiểm tra' : 'bài tập'}</button>
+          <button type="button" class="btn btn-outline" onclick="asCancelEdit()">Hủy</button>
+        </div>`;
+    }
+    async function asSave() {
+      const d = asDraft; if (!d) return;
+      const err = m => { alert(m); };
+      if (!d.title.trim()) return err('Hãy nhập tiêu đề.');
+      if (!d.classIds.length) return err('Hãy chọn ít nhất một lớp nhận đề.');
+      const due = asFromInput(d.due);
+      if (!due) return err('Hãy chọn hạn nộp bài.');
+      const opens = asFromInput(d.opens);
+      if (opens && opens >= due) return err('Thời điểm mở phải trước hạn nộp.');
+      const dur = parseInt(d.duration, 10);
+      if (d.kind === 'test' && (!isFinite(dur) || dur < 1)) return err('Thời gian làm bài phải từ 1 phút trở lên.');
+      if (!d.questions.length) return err('Hãy thêm ít nhất một câu hỏi.');
+      const keys = {}, questions = [];
+      for (let i = 0; i < d.questions.length; i++) {
+        const q = d.questions[i];
+        if (!q.text.trim()) return err('Câu ' + (i + 1) + ' chưa có nội dung.');
+        const pts = parseFloat(String(q.points).replace(',', '.'));
+        if (!isFinite(pts) || pts < 0) return err('Điểm của câu ' + (i + 1) + ' không hợp lệ.');
+        const pub = { id: q.id, type: q.type, text: q.text.trim(), points: pts };
+        if (q.type === 'mcq') {
+          const opts = q.options.map(o => o.trim());
+          if (opts.some(o => !o)) return err('Câu ' + (i + 1) + ': có đáp án còn trống.');
+          pub.options = opts; keys[q.id] = { correct: q.correct };
+        } else if (q.type === 'short') {
+          keys[q.id] = { answers: q.answers.split('\n').map(x => x.trim()).filter(Boolean) };
+        } else {
+          keys[q.id] = { note: q.note.trim() };
+        }
+        questions.push(pub);
+      }
+      const item = { id: d.id, kind: d.kind, title: d.title.trim(), desc: d.desc.trim(), classIds: [...d.classIds], opens, due, duration: d.kind === 'test' ? dur : 0, questions, updatedAt: Date.now() };
+      const all = asAll(), idx = all.findIndex(x => x.id === item.id);
+      if (idx >= 0) all[idx] = item; else all.push(item);
+      asKeys()[item.id] = keys;
+      persistState(true);
+      let cloudMsg = '';
+      if (cloudCfg()) { try { await asCloudPut('key-' + item.id, { keys }); } catch (e) { cloudMsg = '\n(Chưa lưu được đáp án lên Supabase: ' + (e.message || e) + '. Đáp án vẫn có trên máy này.)'; } }
+      asDraft = null; asMode = 'list'; renderAssess();
+      if (cloudMsg) alert('Đã lưu đề.' + cloudMsg);
+    }
+    async function asDelete(id) {
+      const it = asFind(id); if (!it) return;
+      if (!confirm('Xóa "' + it.title + '" cùng toàn bộ bài nộp của học sinh? Không thể khôi phục.')) return;
+      appState.settings.assignments = asAll().filter(x => x.id !== id);
+      delete asKeys()[id];
+      persistState(true);
+      renderAssess();
+      const sb = cloudCfg();
+      if (sb) {
+        try {
+          await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.${encodeURIComponent('key-' + id)}`, { method: 'DELETE', headers: cloudHeaders(sb) });
+          await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent('sub-' + id + '-')}*`, { method: 'DELETE', headers: cloudHeaders(sb) });
+        } catch (e) {}
+      }
+    }
+
+    /* ================= GIÁO VIÊN: bài nộp & chấm điểm ================= */
+    function asRoster(item) {
+      const out = [], seen = new Set();
+      cmClasses().filter(c => (item.classIds || []).includes(c.id)).forEach(c => (c.students || []).forEach(st => {
+        if (!st.userId || seen.has(st.userId)) return; seen.add(st.userId);
+        out.push({ userId: st.userId, fullName: st.fullName, cls: c.name });
+      }));
+      return out.sort((a, b) => a.cls.localeCompare(b.cls, 'vi', { numeric: true }) || a.fullName.localeCompare(b.fullName, 'vi'));
+    }
+    function asAutoScore(q, key, ans) {
+      if (q.type === 'mcq') return ans === undefined || ans === '' ? 0 : (String(ans) === String(key && key.correct) ? q.points : 0);
+      if (q.type === 'short' && key && key.answers && key.answers.length) {
+        return key.answers.some(a => asNorm(a) === asNorm(ans)) ? q.points : 0;
+      }
+      return null;   // phải chấm tay
+    }
+    function asScores(item, row, keys) {
+      const g = (row.grade && row.grade.scores) || {};
+      let total = 0, max = 0;
+      const per = {};
+      (item.questions || []).forEach(q => {
+        max += q.points;
+        const auto = asAutoScore(q, keys[q.id], row.answers && row.answers[q.id]);
+        const v = g[q.id] !== undefined ? g[q.id] : auto;
+        per[q.id] = { auto, value: v };
+        total += v || 0;
+      });
+      return { total: Math.round(total * 100) / 100, max: Math.round(max * 100) / 100, per };
+    }
+    async function asOpenGrade(id) {
+      const it = asFind(id); if (!it) return;
+      asBusy = true;
+      const rows = {};
+      let keys = asKeys()[id] || {}, note = '';
+      const sb = cloudCfg();
+      if (sb) {
+        try {
+          const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent('sub-' + id + '-')}*&select=id,data&limit=2000`, { headers: cloudHeaders(sb) }, 15000);
+          if (!res.ok) throw new Error(String(res.status));
+          (await res.json()).forEach(r => { if (r.data && r.data.userId) rows[r.data.userId] = r.data; });
+          if (!asKeys()[id]) { const k = await asCloudGet('key-' + id); if (k && k.keys) keys = k.keys; }
+        } catch (e) { note = 'Không tải được bài nộp từ Supabase (' + (e.message || e) + ').'; }
+      } else note = 'Chưa kết nối Supabase nên chưa có bài nộp của học sinh.';
+      asBusy = false;
+      asGrade = { id, rows, keys, note };
+      asMode = 'grade'; renderAssess();
+    }
+    function asStatus(item, row) {
+      if (row && row.submittedAt) {
+        const late = row.submittedAt > (item.due || Infinity) + 5000;
+        return { label: row.auto ? 'Đã nộp (tự nộp hết giờ)' : late ? 'Nộp trễ' : 'Đã nộp', cls: late ? 'warn' : 'ok' };
+      }
+      if (row && row.startedAt) return { label: Date.now() > asEndsAt(item, row) ? 'Hết giờ – chưa nộp' : 'Đang làm', cls: 'warn' };
+      return { label: 'Chưa nộp', cls: 'bad' };
+    }
+    function asGradeHTML() {
+      const { id, rows, keys, note } = asGrade, item = asFind(id);
+      if (!item) return '';
+      const roster = asRoster(item);
+      const submitted = roster.filter(r => rows[r.userId] && rows[r.userId].submittedAt).length;
+      const body = roster.map(r => {
+        const row = rows[r.userId], st = asStatus(item, row);
+        let detail = '', score = '—';
+        if (row && row.submittedAt) {
+          const sc = asScores(item, row, keys);
+          score = sc.total + '/' + sc.max + (row.grade ? '' : ' <span style="font-size:0.74rem; color:var(--ink-muted);">(tạm tính)</span>');
+          detail = `<details style="margin-top:6px;"><summary style="cursor:pointer; color:var(--blue-primary); font-weight:600;">Xem bài &amp; chấm</summary>
+            <div style="margin-top:8px;">${(item.questions || []).map((q, i) => {
+              const ans = row.answers && row.answers[q.id];
+              const per = sc.per[q.id];
+              let ansTxt;
+              if (q.type === 'mcq') ansTxt = ans === undefined || ans === '' ? '<i>Bỏ trống</i>' : `${String.fromCharCode(65 + Number(ans))}. ${escapeHtml(q.options[Number(ans)] || '')} ${String(ans) === String((keys[q.id] || {}).correct) ? '✓' : '✗ (đúng: ' + String.fromCharCode(65 + Number((keys[q.id] || {}).correct || 0)) + ')'}`;
+              else ansTxt = ans ? `<div style="white-space:pre-wrap;">${escapeHtml(ans)}</div>` : '<i>Bỏ trống</i>';
+              const hint = q.type === 'short' && keys[q.id] && keys[q.id].answers && keys[q.id].answers.length ? `<div style="font-size:0.78rem; color:var(--ink-muted);">Đáp án: ${escapeHtml(keys[q.id].answers.join(' | '))}</div>` : (q.type === 'essay' && keys[q.id] && keys[q.id].note ? `<div style="font-size:0.78rem; color:var(--ink-muted); white-space:pre-wrap;">Gợi ý: ${escapeHtml(keys[q.id].note)}</div>` : '');
+              const inp = q.type === 'mcq' ? `<b>${per.value || 0}/${q.points}</b>` : `<input class="form-input kg-in" type="number" min="0" max="${q.points}" step="0.25" style="width:80px;" data-gs="${escapeHtml(r.userId)}|${q.id}" value="${per.value === null || per.value === undefined ? '' : per.value}" placeholder="0"> / ${q.points}`;
+              return `<div style="border-top:1px dashed var(--border-vintage); padding:8px 0;"><div style="font-weight:600;">Câu ${i + 1}. ${escapeHtml(q.text)}</div>${ansTxt}${hint}<div style="margin-top:4px;">Điểm: ${inp}</div></div>`;
+            }).join('')}
+              <textarea class="form-input" rows="2" placeholder="Nhận xét cho em..." data-gc="${escapeHtml(r.userId)}">${escapeHtml((row.grade && row.grade.comment) || '')}</textarea>
+              <button type="button" class="btn btn-primary btn-sm" style="margin-top:6px;" onclick="asSaveGrade('${escapeHtml(r.userId)}')">Lưu điểm</button>
+            </div></details>`;
+        }
+        return `<tr><td class="gr-left">${escapeHtml(r.fullName)}${detail}</td><td>${escapeHtml(r.cls)}</td><td><span class="as-chip ${st.cls}">${st.label}</span></td><td>${row && row.submittedAt ? asFmt(row.submittedAt) : '—'}</td><td>${score}</td></tr>`;
+      }).join('');
+      return `
+        <div style="margin-bottom:12px;"><button type="button" class="btn btn-outline btn-sm" onclick="asMode='list'; asGrade=null; renderAssess()">← Quay lại danh sách</button></div>
+        <div class="as-card"><div style="font-weight:700; color:var(--blue-deep); font-size:1.05rem;">${escapeHtml(item.title)}</div>
+          <div style="font-size:0.84rem; color:var(--ink-muted);">Hạn nộp: ${asFmt(item.due)} • Đã nộp ${submitted}/${roster.length} học sinh • <button type="button" class="btn btn-outline btn-sm" onclick="asOpenGrade('${item.id}')">Tải lại</button></div></div>
+        ${note ? `<div class="alert-box alert-info" style="font-size:0.86rem;">${escapeHtml(note)}</div>` : ''}
+        ${roster.length ? `<div class="table-wrap"><table class="gr-table" style="min-width:560px;"><thead><tr><th>Học sinh</th><th>Lớp</th><th>Trạng thái</th><th>Nộp lúc</th><th>Điểm</th></tr></thead><tbody>${body}</tbody></table></div>
+        <p class="gr-formula">Trắc nghiệm và tự luận ngắn có đáp án được chấm tự động; tự luận do thầy nhập điểm từng câu. Điểm hiện cho học sinh sau khi bấm "Lưu điểm".</p>`
+        : '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Các lớp được chọn chưa có học sinh gắn tài khoản.</div>'}`;
+    }
+    async function asSaveGrade(userId) {
+      if (!asGrade) return;
+      const item = asFind(asGrade.id), row = asGrade.rows[userId];
+      if (!item || !row) return;
+      const scores = {};
+      document.querySelectorAll('#as-root [data-gs^="' + CSS.escape(userId) + '|"]').forEach(inp => {
+        const qid = inp.dataset.gs.split('|').slice(1).join('|');
+        const q = (item.questions || []).find(x => x.id === qid);
+        const v = parseFloat(String(inp.value).replace(',', '.'));
+        scores[qid] = isFinite(v) && q ? Math.max(0, Math.min(v, q.points)) : 0;
+      });
+      (item.questions || []).forEach(q => { if (q.type === 'mcq') scores[q.id] = asAutoScore(q, asGrade.keys[q.id], row.answers && row.answers[q.id]) || 0; });
+      const cm = document.querySelector('#as-root [data-gc="' + CSS.escape(userId) + '"]');
+      row.grade = { scores, comment: cm ? cm.value.trim() : '', gradedAt: Date.now() };
+      const sc = asScores(item, row, asGrade.keys);
+      row.grade.total = sc.total; row.grade.max = sc.max;
+      try {
+        await asCloudPut(asRid(item.id, userId), row);
+        renderAssess();
+      } catch (e) { alert('Chưa lưu được điểm lên Supabase: ' + (e.message || e)); }
+    }
+
+    /* ================= HỌC SINH ================= */
+    function asMyClassIds() {
+      const { classes } = kgSource(), out = [];
+      classes.forEach(c => { if ((c.students || []).some(st => st.userId && st.userId === currentUser.id)) out.push(c.id); });
+      return out;
+    }
+    function asMyItems(kind) {
+      const mine = asMyClassIds();
+      return asAll().filter(i => i.kind === kind && (i.classIds || []).some(id => mine.includes(id))).sort((a, b) => (a.due || 0) - (b.due || 0));
+    }
+    async function asLoadMine() {
+      if (!currentUser || myRank() !== 0) return;
+      const mine = asMyClassIds();
+      const items = asAll().filter(i => (i.classIds || []).some(id => mine.includes(id)));
+      const local = asLocal();
+      await Promise.all(items.map(async it => {
+        const l = local[it.id];
+        let row = null;
+        try { const d = await asCloudGet(asRid(it.id, currentUser.id)); row = d === undefined ? null : d; } catch (e) { row = null; }
+        if (!row && l && l.startedAt) {
+          row = { itemId: it.id, userId: currentUser.id, fullName: currentUser.fullName, startedAt: l.startedAt, answers: l.answers || {}, submittedAt: l.submittedAt, auto: l.auto };
+          if (l.submittedAt && cloudCfg()) { try { await asCloudPut(asRid(it.id, currentUser.id), row); } catch (e) {} }   // tự gửi lại bài đã làm lúc mất mạng
+        }
+        asSubs[it.id] = row;
+      }));
+      // Bài kiểm tra đã hết giờ mà chưa nộp: tự nộp bản nháp đã lưu
+      for (const it of items) {
+        const row = asSubs[it.id];
+        if (it.kind === 'test' && row && row.startedAt && !row.submittedAt && Date.now() >= asEndsAt(it, row)) {
+          const l = asLocal()[it.id];
+          await asSubmitRow(it, { ...row, answers: (l && l.answers) || row.answers || {} }, true, true);
+        }
+      }
+      asLoaded = true;
+      if (asMode === 'list') renderAssess();
+    }
+    function asStudentListHTML(kind) {
+      const isTest = kind === 'test';
+      if (!asLoaded) return '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Đang tải...</div>';
+      const items = asMyItems(kind);
+      if (!items.length) return `<div style="text-align:center; padding:22px; color:var(--ink-muted);">Hiện chưa có ${isTest ? 'bài kiểm tra' : 'bài tập'} nào dành cho lớp của em.</div>`;
+      const now = Date.now();
+      return items.map(it => {
+        const row = asSubs[it.id] || null;
+        let chip, action = '', extra = '';
+        if (row && row.submittedAt) {
+          chip = '<span class="as-chip ok">Đã nộp</span>';
+          extra = `<div style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;">Nộp lúc ${asFmt(row.submittedAt)}${row.auto ? ' (tự động nộp khi hết giờ)' : ''}</div>`;
+          if (row.grade) extra += `<div class="gr-comment" style="margin-top:8px;"><b>KẾT QUẢ</b>Điểm: <b>${row.grade.total}/${row.grade.max}</b>${row.grade.comment ? '\n' + escapeHtml(row.grade.comment) : ''}</div>`;
+          else extra += '<div style="font-size:0.84rem; color:var(--ink-muted);">Thầy chưa công bố điểm.</div>';
+          if (!isTest && now < it.due) action = `<button type="button" class="btn btn-outline btn-sm" onclick="asStart('${it.id}')">Sửa &amp; nộp lại</button>`;
+        } else if (isTest && row && row.startedAt) {
+          chip = '<span class="as-chip warn">Đang làm dở</span>';
+          action = `<button type="button" class="btn btn-primary btn-sm" onclick="asStart('${it.id}')">Tiếp tục làm bài</button>`;
+        } else if (it.opens && now < it.opens) {
+          chip = `<span class="as-chip">Mở lúc ${asFmt(it.opens)}</span>`;
+        } else if (now > it.due) {
+          chip = '<span class="as-chip bad">Đã hết hạn nộp</span>';
+        } else {
+          chip = '<span class="as-chip warn">Chưa làm</span>';
+          action = `<button type="button" class="btn btn-primary btn-sm" onclick="asStart('${it.id}')">${isTest ? 'Bắt đầu làm bài' : 'Làm bài'}</button>`;
+        }
+        return `<div class="as-card">
+          <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
+            <div style="min-width:0;"><div style="font-weight:700; color:var(--blue-deep); font-size:1.02rem;">${escapeHtml(it.title)} ${chip}</div>
+              <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:3px;">Hạn nộp: <b>${asFmt(it.due)}</b>${isTest ? ' • Thời gian làm bài: <b>' + it.duration + ' phút</b> • chỉ được làm 1 lần' : ''} • ${(it.questions || []).length} câu</div>
+              ${it.desc ? `<div style="font-size:0.88rem; margin-top:6px; white-space:pre-wrap;">${escapeHtml(it.desc)}</div>` : ''}
+              ${extra}</div>
+            <div>${action}</div>
+          </div></div>`;
+      }).join('');
+    }
+    async function asStart(id) {
+      const it = asFind(id); if (!it || myRank() !== 0 || asBusy) return;
+      const now = Date.now(), isTest = it.kind === 'test';
+      let row = asSubs[id] || null;
+      if (it.opens && now < it.opens) return alert('Chưa đến giờ mở bài.');
+      if (isTest && row && row.submittedAt) return alert('Em đã làm bài kiểm tra này rồi, không thể làm lần 2.');
+      if (!isTest || !(row && row.startedAt)) {
+        if (now > it.due) return alert('Đã hết hạn nộp bài.');
+      }
+      if (isTest && !(row && row.startedAt)) {
+        if (!confirm('Bài "' + it.title + '"\nThời gian làm bài: ' + it.duration + ' phút. Đồng hồ chạy ngay khi em bấm OK và KHÔNG thể tạm dừng hay làm lại.\nEm đã sẵn sàng chưa?')) return;
+        asBusy = true;
+        const fresh = { itemId: id, userId: currentUser.id, fullName: currentUser.fullName, startedAt: Date.now(), answers: {} };
+        try {
+          if (cloudCfg()) {
+            const res = await asCloudPut(asRid(id, currentUser.id), fresh, true);
+            if (!res || !res.length) {   // đã có dòng trước đó: bài này đã được mở ở nơi khác
+              const cur = await asCloudGet(asRid(id, currentUser.id));
+              asSubs[id] = cur; asBusy = false; renderAssess();
+              return alert('Em đã bắt đầu hoặc đã làm bài kiểm tra này rồi nên không thể làm lại.');
+            }
+          } else if (asLocal()[id] && asLocal()[id].startedAt) {
+            asBusy = false; return alert('Em đã làm bài kiểm tra này trên máy này rồi.');
+          }
+        } catch (e) {
+          asBusy = false;
+          return alert('Chưa kết nối được máy chủ để bắt đầu bài, em kiểm tra mạng rồi thử lại nhé.');
+        }
+        asBusy = false;
+        row = fresh; asSubs[id] = row;
+        const l = asLocal(); l[id] = { startedAt: fresh.startedAt, answers: {} }; asLocalSave(l);
+      } else if (!isTest) {
+        const l = asLocal(); if (!l[id]) l[id] = { startedAt: 0, answers: (row && row.answers) || {} }; asLocalSave(l);
+      }
+      asItemId = id; asMode = 'take'; renderAssess(); asStartTick();
+    }
+    function asTakeHTML() {
+      const it = asFind(asItemId), row = asSubs[asItemId] || {}, isTest = it.kind === 'test';
+      const l = asLocal()[it.id] || {};
+      const ans = Object.assign({}, row.answers || {}, l.answers || {});
+      const qs = (it.questions || []).map((q, i) => {
+        let inp;
+        if (q.type === 'mcq') {
+          inp = q.options.map((o, oi) => `<div class="as-opt"><label><input type="radio" name="aq-${q.id}" value="${oi}" ${String(ans[q.id]) === String(oi) ? 'checked' : ''} onchange="asSaveDraft()"> <b>${String.fromCharCode(65 + oi)}.</b> ${escapeHtml(o)}</label></div>`).join('');
+        } else if (q.type === 'short') {
+          inp = `<input class="form-input" type="text" id="aq-${q.id}" value="${escapeHtml(ans[q.id] || '')}" oninput="asSaveDraft()" placeholder="Câu trả lời ngắn" autocomplete="off">`;
+        } else {
+          inp = `<textarea class="form-input" id="aq-${q.id}" rows="8" oninput="asSaveDraft()" placeholder="Bài làm của em...">${escapeHtml(ans[q.id] || '')}</textarea>`;
+        }
+        return `<div class="as-q"><div style="font-weight:700; margin-bottom:8px; white-space:pre-wrap;">Câu ${i + 1} <span style="font-weight:500; color:var(--ink-muted); font-size:0.84rem;">(${q.points} điểm)</span>. ${escapeHtml(q.text)}</div>${inp}</div>`;
+      }).join('');
+      return `
+        ${isTest ? `<div class="as-timer" id="as-timer"><span>${escapeHtml(it.title)}</span><span id="as-timer-text">--:--</span></div>`
+          : `<div class="as-card"><div style="font-weight:700; color:var(--blue-deep); font-size:1.05rem;">${escapeHtml(it.title)}</div><div style="font-size:0.84rem; color:var(--ink-muted);">Hạn nộp: ${asFmt(it.due)}. Bài làm tự lưu nháp; em bấm "Nộp bài" khi hoàn thành.</div></div>`}
+        ${it.desc ? `<div class="alert-box alert-info" style="font-size:0.88rem; white-space:pre-wrap;">${escapeHtml(it.desc)}</div>` : ''}
+        ${qs}
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button type="button" class="btn btn-primary" onclick="asSubmitClick()">Nộp bài</button>
+          ${isTest ? '' : '<button type="button" class="btn btn-outline" onclick="asLeave()">Để sau (giữ bản nháp)</button>'}
+        </div>`;
+    }
+    function asCollect(it) {
+      const a = {};
+      (it.questions || []).forEach(q => {
+        if (q.type === 'mcq') { const c = document.querySelector('#as-root input[name="aq-' + q.id + '"]:checked'); a[q.id] = c ? c.value : ''; }
+        else { const el = document.getElementById('aq-' + q.id); a[q.id] = el ? el.value : ''; }
+      });
+      return a;
+    }
+    function asSaveDraft() {
+      const it = asFind(asItemId); if (!it || asMode !== 'take') return;
+      const l = asLocal(); const cur = l[it.id] || { startedAt: (asSubs[it.id] && asSubs[it.id].startedAt) || 0 };
+      cur.answers = asCollect(it); l[it.id] = cur; asLocalSave(l);
+    }
+    function asLeave() { asSaveDraft(); asStopTick(); asMode = 'list'; renderAssess(); }
+    function asStartTick() {
+      asStopTick();
+      const it = asFind(asItemId); if (!it || it.kind !== 'test') return;
+      const tickOnce = () => {
+        const row = asSubs[asItemId]; if (!row || asMode !== 'take') { asStopTick(); return; }
+        const left = asEndsAt(it, row) - Date.now();
+        const el = document.getElementById('as-timer-text'), bar = document.getElementById('as-timer');
+        if (left <= 0) { asStopTick(); asSubmitClick(true); return; }
+        const m = Math.floor(left / 60000), s2 = Math.floor((left % 60000) / 1000);
+        if (el) el.textContent = 'Còn ' + String(m).padStart(2, '0') + ':' + String(s2).padStart(2, '0');
+        if (bar) bar.classList.toggle('low', left < 60000);
+      };
+      tickOnce(); asTick = setInterval(tickOnce, 1000);
+    }
+    async function asSubmitClick(auto) {
+      const it = asFind(asItemId); if (!it || asBusy) return;
+      if (!auto && !confirm('Nộp bài ngay bây giờ? Sau khi nộp em không sửa được' + (it.kind === 'test' ? ' và không làm lại được.' : ' (trừ khi còn hạn nộp lại).'))) return;
+      asSaveDraft();
+      const row = { ...(asSubs[it.id] || { itemId: it.id, userId: currentUser.id, fullName: currentUser.fullName, startedAt: 0 }), answers: asCollect(it) };
+      asStopTick();
+      await asSubmitRow(it, row, !!auto, false);
+    }
+    async function asSubmitRow(it, row, auto, silent) {
+      asBusy = true;
+      const done = { ...row, submittedAt: Date.now(), auto: !!auto };
+      delete done.grade;
+      try {
+        if (cloudCfg()) await asCloudPut(asRid(it.id, currentUser.id), done);
+        asSubs[it.id] = done;
+        const l = asLocal(); l[it.id] = { startedAt: done.startedAt, answers: done.answers, submittedAt: done.submittedAt, auto: done.auto }; asLocalSave(l);
+        asBusy = false;
+        if (!silent) { asMode = 'list'; renderAssess(); alert(auto ? 'Đã hết giờ, bài làm của em đã được tự động nộp.' : 'Đã nộp bài thành công!'); }
+      } catch (e) {
+        asBusy = false;
+        if (silent) return;
+        if (auto) { setTimeout(() => asSubmitClick(true), 5000); return; }   // hết giờ mà chưa gửi được: tự thử lại
+        alert('Chưa nộp được (' + (e.message || e) + '). Em kiểm tra mạng rồi bấm "Nộp bài" lại nhé, bài làm vẫn được giữ.');
+        if (it.kind === 'test') asStartTick();
+      }
+    }
+
     /* ================= SETTINGS, BACKUP, EXPORT & IMPORT ================= */
     function syncNote() {
       if (!cloudCfg()) return ' (Chưa kết nối Supabase nên thay đổi mới chỉ lưu trên máy này.)';
@@ -6127,6 +6695,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       // Không đưa khóa kết nối Supabase vào bản sao lưu
       const settings = JSON.parse(JSON.stringify(appState.settings));
       delete settings.supabase;
+      delete settings.assignmentKeys;   // đáp án đúng chỉ nằm ở các dòng key-... riêng, không đưa vào bản chung
       return { schemaVersion: 2, settings, users: JSON.parse(JSON.stringify(appState.users)) };
     }
 
@@ -6331,7 +6900,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     /* Trợ lý nhập điểm / huy chương: chỉ đẩy riêng hai phần này lên bản 'main' (không ghi đè phần cài đặt khác của Quản trị viên) */
     let staffSig = '', staffTimer = null, staffPushing = false;
-    function staffDataSig() { return JSON.stringify([appState.settings.grades || {}, appState.settings.kingdom || {}]); }
+    function staffDataSig() { return JSON.stringify([appState.settings.grades || {}, appState.settings.kingdom || {}, appState.settings.assignments || []]); }
     function scheduleStaffPush() {
       if (myRank() < 2 || cloudBusy || staffPushing || !cloudCfg() || staffSig === '') return;   // chưa kéo dữ liệu về lần nào thì không đẩy
       if (staffDataSig() === staffSig) return;
@@ -6352,6 +6921,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         const data = rows[0].data;
         data.settings.grades = JSON.parse(JSON.stringify(appState.settings.grades || {}));
         data.settings.kingdom = JSON.parse(JSON.stringify(appState.settings.kingdom || {}));
+        data.settings.assignments = JSON.parse(JSON.stringify(appState.settings.assignments || []));
         const now = new Date().toISOString();
         const up = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
           method: 'POST',
@@ -6430,7 +7000,7 @@ grant select, insert, update, delete on public.app_backups to anon;
             grCloudSnap = { kingdom: (row.data.settings.kingdom && typeof row.data.settings.kingdom === 'object') ? row.data.settings.kingdom : {}, classes: Array.isArray(row.data.settings.classes) ? row.data.settings.classes : [], grades: (row.data.settings.grades && typeof row.data.settings.grades === 'object') ? row.data.settings.grades : {} };   // chỉ giữ trong bộ nhớ để rút điểm của chính người đăng nhập
             const isNew = !(appState.settings.supabase || {}).lastCloudAt || new Date(row.updated_at) > new Date(appState.settings.supabase.lastCloudAt);
             // Trợ lý (và Kiểm duyệt viên) cần danh sách lớp để hiện ở Quản lý lớp học; trước đây chỉ Quản trị viên nhận
-            if (myRank() >= 2) staffSig = JSON.stringify([row.data.settings.grades || {}, row.data.settings.kingdom || {}]);
+            if (myRank() >= 2) staffSig = JSON.stringify([row.data.settings.grades || {}, row.data.settings.kingdom || {}, row.data.settings.assignments || []]);
             const needClasses = myRank() >= 1 && !cmClasses().length && Array.isArray(row.data.settings.classes) && row.data.settings.classes.length > 0;
             if (!onlyIfNewer || isNew || needClasses) {
               const d = row.data;
@@ -6458,7 +7028,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         if (typeof applyFeatureVisibility === 'function') applyFeatureVisibility();
         if (typeof renderClassModulesUI === 'function') { try { renderClassModulesUI(); } catch (e) {} }
         try { renderHomeOverview(); renderAnnouncements(); renderHomePosts(); } catch (e) {}
-        try { if (currentUser) { grBuildMine(); const g = document.getElementById('gr-root'); if (g && !g.contains(document.activeElement)) renderGrades(); kgBuildMine(); const k = document.getElementById('kg-root'); if (k && !k.contains(document.activeElement)) renderKingdom(); } } catch (e) {}
+        try { if (currentUser) { grBuildMine(); const g = document.getElementById('gr-root'); if (g && !g.contains(document.activeElement)) renderGrades(); kgBuildMine(); const k = document.getElementById('kg-root'); if (k && !k.contains(document.activeElement)) renderKingdom(); if (document.getElementById('as-root') && asMode === 'list') asRefreshList(); } } catch (e) {}
         if (myRank() >= 1 && typeof refreshAdminViews === 'function') { try { refreshAdminViews(); } catch (e) {} }
         if (showStatus) setLoginSyncStatus(r.ok ? 'Đã cập nhật dữ liệu lúc ' + new Date().toLocaleTimeString('vi-VN') + '.' : 'Đã tải cài đặt mới; hồ sơ chưa đồng bộ được (' + r.error + ').', !r.ok);
         return true;
