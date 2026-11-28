@@ -3255,7 +3255,7 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     function handleLogout() {
       currentUser = null;
-      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset();
+      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset();
       const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
       const kgRootOut = document.getElementById('kg-root'); if (kgRootOut) kgRootOut.innerHTML = '';
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
@@ -4831,6 +4831,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       } else if (moduleId === 'lit-kingdom' && currentUser) {
         interactiveArea.innerHTML = '<div id="kg-root"></div>';
         renderKingdom();
+      } else if (moduleId === 'references' && currentUser) {
+        interactiveArea.innerHTML = '<div id="rf-root"></div>';
+        rfOpenModule();
       } else if (moduleId === 'teaching-tools' && currentUser) {
         interactiveArea.innerHTML = '<div id="tt-root"></div>';
         ttOpenModule();
@@ -4859,7 +4862,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       `).join('');
       const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
       if (studentCM) { itemsGrid.innerHTML = ''; return; }
-      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
+      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'references' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
       itemsGrid.innerHTML = staffManager
         ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
         : itemsHTML;
@@ -6696,6 +6699,359 @@ grant select, insert, update, delete on public.app_backups to anon;
         alert('Chưa nộp được (' + (e.message || e) + '). Em kiểm tra mạng rồi bấm "Nộp bài" lại nhé, bài làm vẫn được giữ.');
         if (it.kind === 'test') asStartTick();
       }
+    }
+
+    /* ================= TÀI LIỆU THAM KHẢO: tải lên Word / PDF / EPUB, đọc trực tiếp hoặc tải về =================
+       Quản trị viên / Trợ lý thêm tài liệu (tên, người đăng tải, chú thích). Mọi người bấm "Đọc" để đọc ngay trong web hoặc "Tải về".
+       Supabase (bảng app_backups): refdoc-<id> = thông tin tài liệu; refdocpart-<id>-<v>-<nnn> = nội dung tệp (base64, cắt thành nhiều phần).
+       Đọc online: PDF (pdf.js), Word .docx (mammoth.js), EPUB (epub.js). Tệp Word .doc đời cũ chỉ tải về được. */
+    const RF_CHUNK = 600000, RF_MAX = 15 * 1024 * 1024;
+    const RF_MIME = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', epub: 'application/epub+zip' };
+    const RF_LABEL = { pdf: 'PDF', docx: 'WORD', doc: 'WORD (.doc)', epub: 'EPUB' };
+    const RF_LIBS = {
+      pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+      pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+      mammoth: 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js',
+      jszip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+      epub: 'https://cdnjs.cloudflare.com/ajax/libs/epub.js/0.3.93/epub.min.js'
+    };
+    let rfDocs = [], rfLoaded = false, rfOnline = true, rfMode = 'list', rfDraft = null, rfBusy = false, rfQuery = '', rfFilter = 'all', rfBlobs = {}, rfLibP = {}, rfKeyHandler = null, rfReader = null;
+
+    function rfCanEdit() { return myRank() >= 2; }
+    function rfFind(id) { return rfDocs.find(d => d.id === id); }
+    function rfExt(name) { const m = /\.([a-z0-9]+)$/i.exec(name || ''); return m ? m[1].toLowerCase() : ''; }
+    function rfFmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB'; }
+    function rfCanRead(d) { return d.ext === 'pdf' || d.ext === 'docx' || d.ext === 'epub'; }
+    function rfReset() { rfDocs = []; rfLoaded = false; rfMode = 'list'; rfDraft = null; rfBusy = false; rfBlobs = {}; rfCloseReader(); const r = document.getElementById('rf-root'); if (r) r.innerHTML = ''; }
+    function rfOpenModule() { rfMode = 'list'; rfDraft = null; rfRender(); rfLoad(); }
+    async function rfLoad() {
+      if (!currentUser) return;
+      if (!cloudCfg()) { rfOnline = false; rfLoaded = true; rfRender(); return; }
+      try {
+        const rows = await blList('refdoc-', 1000);
+        rfDocs = (rows || []).filter(d => d && d.id && d.title);
+        rfOnline = true;
+      } catch (e) { rfOnline = true; alert('Không tải được danh sách tài liệu (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      rfLoaded = true;
+      if (document.getElementById('rf-root') && rfMode === 'list') rfRender();
+    }
+
+    function rfRender() {
+      const root = document.getElementById('rf-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      if (rfMode === 'form' && rfDraft && rfCanEdit()) { root.innerHTML = rfFormHTML(); return; }
+      rfMode = 'list';
+      const typeBtn = (k, l) => `<button type="button" class="btn ${rfFilter === k ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="rfSetFilter('${k}')">${l}</button>`;
+      root.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          ${rfCanEdit() && rfOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="rfNew()">＋ Thêm tài liệu</button>' : ''}
+          ${rfOnline ? '<button type="button" class="btn btn-outline btn-sm" onclick="rfLoad()">Tải lại</button>' : ''}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
+          <input type="text" class="form-input" id="rf-search" style="max-width:320px;" placeholder="Tìm theo tên, người đăng, chú thích..." value="${escapeHtml(rfQuery)}" oninput="rfSetQuery(this.value)">
+          ${typeBtn('all', 'Tất cả')}${typeBtn('pdf', 'PDF')}${typeBtn('word', 'Word')}${typeBtn('epub', 'EPUB')}
+        </div>
+        <div id="rf-list"></div>`;
+      rfRenderList();
+    }
+    function rfSetQuery(v) { rfQuery = v; rfRenderList(); }
+    function rfSetFilter(k) { rfFilter = k; rfRender(); }
+    function rfRenderList() {
+      const box = document.getElementById('rf-list');
+      if (!box) return;
+      if (!rfOnline) { box.innerHTML = '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và xem tài liệu được. Quản trị viên cần kết nối Supabase trước.</div>'; return; }
+      if (!rfLoaded) { box.innerHTML = '<div style="text-align:center; padding:18px; color:var(--ink-muted);">Đang tải danh sách tài liệu...</div>'; return; }
+      const kw = slugVN(rfQuery || '');
+      const list = rfDocs.filter(d => (rfFilter === 'all' || (rfFilter === 'word' ? (d.ext === 'docx' || d.ext === 'doc') : d.ext === rfFilter))
+        && (!kw || slugVN([d.title, d.uploader, d.note].join(' ')).includes(kw))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">${rfDocs.length ? 'Không có tài liệu nào phù hợp.' : 'Chưa có tài liệu nào.' + (rfCanEdit() ? ' Bấm "＋ Thêm tài liệu" để tải Word, PDF hoặc EPUB lên.' : ' Thầy sẽ bổ sung dần.')}</div>`;
+        return;
+      }
+      const edit = rfCanEdit();
+      box.innerHTML = `<div class="workspace-list">${list.map(d => {
+        const i = escapeHtml(d.id);
+        return `<div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">${RF_LABEL[d.ext] || escapeHtml((d.ext || '').toUpperCase())} • ${rfFmtSize(d.size)}</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:3px; overflow-wrap:anywhere;">${escapeHtml(d.title)}</div>
+          <div style="font-size:0.8rem; color:var(--ink-muted); margin-bottom:6px;">Người đăng tải: <b>${escapeHtml(d.uploader || '—')}</b> • ${blShortDate(d.createdAt)}</div>
+          ${d.note ? `<p style="font-size:0.86rem; color:var(--ink); white-space:pre-wrap; margin-bottom:8px; overflow-wrap:anywhere;">${escapeHtml(d.note)}</p>` : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            ${rfCanRead(d) ? `<button type="button" class="btn btn-primary btn-sm" onclick="rfRead('${i}')">📖 Đọc</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="rfDownload('${i}')">⬇ Tải về</button>
+            ${edit ? `<button type="button" class="btn btn-outline btn-sm" onclick="rfEdit('${i}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="rfDelete('${i}')">Xóa</button>` : ''}
+          </div>
+          ${!rfCanRead(d) ? '<div style="font-size:0.76rem; color:var(--ink-muted); margin-top:6px;">Tệp Word đời cũ (.doc) chỉ tải về, chưa đọc trực tiếp được.</div>' : ''}
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    /* ---- Thêm / sửa / xóa ---- */
+    function rfNew() { rfDraft = { editId: '', title: '', uploader: currentUser.fullName || '', note: '', file: null, sending: false, progress: '' }; rfMode = 'form'; rfRender(); }
+    function rfEdit(id) {
+      const d = rfFind(id); if (!d || !rfCanEdit()) return;
+      rfDraft = { editId: id, title: d.title, uploader: d.uploader || '', note: d.note || '', file: null, sending: false, progress: '' }; rfMode = 'form'; rfRender();
+    }
+    function rfCancel() { rfDraft = null; rfMode = 'list'; rfRender(); }
+    function rfPickFile(inp) {
+      const f = inp.files && inp.files[0]; if (!rfDraft) return;
+      rfDraft.file = f || null;
+      const info = document.getElementById('rf-file-info'), nm = document.getElementById('rf-title');
+      if (f) {
+        const ext = rfExt(f.name);
+        if (!rfDraft.title.trim()) { rfDraft.title = f.name.replace(/\.[a-z0-9]+$/i, ''); if (nm) nm.value = rfDraft.title; }
+        if (info) info.textContent = f.name + ' • ' + rfFmtSize(f.size) + (!RF_MIME[ext] ? ' — định dạng chưa hỗ trợ (chỉ Word, PDF, EPUB)' : f.size > RF_MAX ? ' — quá lớn (tối đa ' + rfFmtSize(RF_MAX) + ')' : '');
+      } else if (info) info.textContent = '';
+    }
+    function rfFormHTML() {
+      const d = rfDraft;
+      return `<div class="as-card">
+        <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa tài liệu' : 'Thêm tài liệu tham khảo'}</h3>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Hỗ trợ <b>Word (.docx, .doc)</b>, <b>PDF</b>, <b>EPUB</b>, tối đa ${rfFmtSize(RF_MAX)} mỗi tệp. Tài liệu lưu lên Supabase và hiện cho mọi người; học sinh đọc trực tiếp trong web hoặc tải về.</div>
+        <div class="form-group"><label class="form-label">Tên tài liệu *</label><input class="form-input" id="rf-title" type="text" maxlength="200" value="${escapeHtml(d.title)}" oninput="rfDraft.title = this.value"></div>
+        <div class="form-group"><label class="form-label">Người đăng tải</label><input class="form-input" type="text" maxlength="120" value="${escapeHtml(d.uploader)}" oninput="rfDraft.uploader = this.value"></div>
+        <div class="form-group"><label class="form-label">Chú thích</label><textarea class="form-input" rows="4" maxlength="1000" placeholder="Nội dung, nguồn, dùng cho khối lớp nào..." oninput="rfDraft.note = this.value">${escapeHtml(d.note)}</textarea></div>
+        <div class="form-group"><label class="form-label">${d.editId ? 'Thay tệp (bỏ trống nếu chỉ đổi thông tin)' : 'Tệp tài liệu *'}</label><input type="file" accept=".docx,.doc,.pdf,.epub" onchange="rfPickFile(this)"><div id="rf-file-info" style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary" onclick="rfSave()" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Đang tải lên...' : 'Lưu tài liệu'}</button>
+          <button type="button" class="btn btn-outline" onclick="rfCancel()" ${d.sending ? 'disabled' : ''}>Hủy</button>
+          <span id="rf-progress" style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(d.progress)}</span>
+        </div></div>`;
+    }
+    function rfFileToB64(file) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onerror = () => reject(new Error('Không đọc được tệp'));
+        fr.onload = () => { const r = String(fr.result); resolve(r.slice(r.indexOf(',') + 1)); };
+        fr.readAsDataURL(file);
+      });
+    }
+    function rfB64ToBytes(b) {
+      const bin = atob(b), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return u;
+    }
+    async function rfSave() {
+      const d = rfDraft; if (!d || rfBusy || !rfCanEdit()) return;
+      const title = d.title.trim();
+      if (!title) return alert('Hãy nhập tên tài liệu.');
+      if (!d.editId && !d.file) return alert('Hãy chọn tệp tài liệu (Word, PDF hoặc EPUB).');
+      if (d.file) {
+        if (!RF_MIME[rfExt(d.file.name)]) return alert('Chỉ hỗ trợ tệp Word (.docx, .doc), PDF và EPUB.');
+        if (d.file.size > RF_MAX) return alert('Tệp quá lớn (tối đa ' + rfFmtSize(RF_MAX) + ').');
+      }
+      if (!cloudCfg()) return alert('Chưa kết nối Supabase nên chưa thêm tài liệu được.');
+      rfBusy = true; d.sending = true; rfRender();
+      const say = t => { d.progress = t; const el = document.getElementById('rf-progress'); if (el) el.textContent = t; };
+      let next;
+      try {
+        const id = d.editId || 'rd-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const meta = d.editId ? await asCloudGet('refdoc-' + id) : null;
+        if (d.editId && !meta) throw new Error('Tài liệu này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.');
+        const oldV = meta && meta.v;
+        let v = oldV, chunks = meta && meta.chunks, size = meta && meta.size, ext = meta && meta.ext, filename = meta && meta.filename;
+        if (d.file) {
+          say('Đang đọc tệp...');
+          const b64 = await rfFileToB64(d.file);
+          v = Date.now().toString(36);
+          const n = Math.ceil(b64.length / RF_CHUNK);
+          try {
+            for (let i = 0; i < n; i++) {
+              say('Đang tải lên ' + (i + 1) + '/' + n + '...');
+              await asCloudPut('refdocpart-' + id + '-' + v + '-' + String(i).padStart(3, '0'), { n: i, b: b64.slice(i * RF_CHUNK, (i + 1) * RF_CHUNK) });
+            }
+          } catch (e) { try { await blDeleteRows('like.' + encodeURIComponent('refdocpart-' + id + '-' + v + '-') + '*'); } catch (e2) {} throw e; }
+          chunks = n; size = d.file.size; ext = rfExt(d.file.name); filename = d.file.name;
+        }
+        next = Object.assign({}, meta || {}, { id, title, uploader: d.uploader.trim(), note: d.note.trim(), ext, filename, size, v, chunks, updatedAt: Date.now() });
+        if (!meta) { next.createdAt = Date.now(); next.addedBy = currentUser.fullName; }
+        say('Đang lưu...');
+        await asCloudPut('refdoc-' + id, next);
+        if (d.file && oldV) { try { await blDeleteRows('like.' + encodeURIComponent('refdocpart-' + id + '-' + oldV + '-') + '*'); } catch (e) {} }
+        const i = rfDocs.findIndex(x => x.id === id);
+        if (i >= 0) rfDocs[i] = next; else rfDocs.push(next);
+        Object.keys(rfBlobs).forEach(k => { if (k.startsWith(id + ':')) delete rfBlobs[k]; });
+      } catch (e) {
+        rfBusy = false; d.sending = false; rfRender();
+        return alert('Chưa lưu được tài liệu (' + (e.message || e) + ').');
+      }
+      rfBusy = false; rfDraft = null; rfMode = 'list'; rfRender();
+    }
+    async function rfDelete(id) {
+      const d = rfFind(id); if (!d || !rfCanEdit() || rfBusy) return;
+      if (!confirm('Xóa tài liệu "' + d.title + '"? Không thể khôi phục.')) return;
+      rfBusy = true;
+      try {
+        await blDeleteRows('eq.' + encodeURIComponent('refdoc-' + id));
+        await blDeleteRows('like.' + encodeURIComponent('refdocpart-' + id + '-') + '*');
+        rfDocs = rfDocs.filter(x => x.id !== id);
+        Object.keys(rfBlobs).forEach(k => { if (k.startsWith(id + ':')) delete rfBlobs[k]; });
+      } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
+      rfBusy = false; rfRender();
+    }
+
+    /* ---- Tải nội dung tệp từ Supabase ---- */
+    async function rfGetBlob(d, onProgress) {
+      const key = d.id + ':' + d.v;
+      if (rfBlobs[key]) return rfBlobs[key];
+      const parts = new Array(d.chunks), queue = Array.from({ length: d.chunks }, (_, i) => i);
+      let done = 0;
+      const worker = async () => {
+        while (queue.length) {
+          const i = queue.shift();
+          const row = await asCloudGet('refdocpart-' + d.id + '-' + d.v + '-' + String(i).padStart(3, '0'));
+          if (!row || typeof row.b !== 'string') throw new Error('Thiếu phần ' + (i + 1) + '/' + d.chunks + ' của tệp');
+          parts[i] = rfB64ToBytes(row.b); done++;
+          if (onProgress) onProgress(done, d.chunks);
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      return (rfBlobs[key] = new Blob(parts, { type: RF_MIME[d.ext] || 'application/octet-stream' }));
+    }
+    async function rfDownload(id) {
+      const d = rfFind(id); if (!d) return;
+      try {
+        const blob = await rfGetBlob(d, (n, t) => { const el = document.getElementById('rf-dl-note'); if (el) el.textContent = 'Đang tải ' + n + '/' + t; });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = d.filename || (d.title + '.' + d.ext);
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      } catch (e) { alert('Chưa tải được tài liệu (' + (e.message || e) + ').'); }
+    }
+
+    /* ---- Giao diện đọc ---- */
+    function rfLoadScript(url) {
+      return rfLibP[url] || (rfLibP[url] = new Promise((resolve, reject) => {
+        const s = document.createElement('script'); s.src = url;
+        s.onload = resolve;
+        s.onerror = () => { delete rfLibP[url]; reject(new Error('Không tải được thư viện đọc tài liệu (kiểm tra kết nối mạng)')); };
+        document.head.appendChild(s);
+      }));
+    }
+    function rfSanitize(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script,style,iframe,object,embed,link,meta,form,base').forEach(n => n.remove());
+      doc.querySelectorAll('*').forEach(n => {
+        [...n.attributes].forEach(a => {
+          const v = String(a.value).trim().toLowerCase();
+          if (/^on/i.test(a.name) || ((a.name === 'href' || a.name === 'src') && /^(javascript|vbscript):/.test(v))) n.removeAttribute(a.name);
+        });
+        if (n.tagName === 'A') { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer'); }
+      });
+      return doc.body.innerHTML;
+    }
+    function rfCloseReader() {
+      if (rfReader && rfReader.destroy) { try { rfReader.destroy(); } catch (e) {} }
+      rfReader = null;
+      const o = document.getElementById('rf-overlay');
+      if (o && o.parentNode) o.parentNode.removeChild(o);
+      if (rfKeyHandler) { document.removeEventListener('keydown', rfKeyHandler); rfKeyHandler = null; }
+      if (document.body) document.body.style.overflow = '';
+    }
+    async function rfRead(id) {
+      const d = rfFind(id); if (!d || !rfCanRead(d)) return;
+      rfCloseReader();
+      const o = document.createElement('div');
+      o.id = 'rf-overlay';
+      o.style.cssText = 'position:fixed; inset:0; z-index:9999; background:#2b2f36; display:flex; flex-direction:column;';
+      o.innerHTML = `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:8px 12px; background:var(--blue-deep); color:#fff;">
+          <strong style="flex:1; min-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(d.title)}</strong>
+          <span id="rf-tools" style="display:flex; gap:6px; align-items:center;"></span>
+          <button type="button" class="btn btn-outline btn-sm" id="rf-dl" style="background:#fff;">⬇ Tải về</button>
+          <button type="button" class="btn btn-outline btn-sm" id="rf-close" style="background:#fff;">✕ Đóng</button></div>
+        <div id="rf-body" style="flex:1; min-height:0; overflow:auto; position:relative; display:flex; align-items:center; justify-content:center; color:#cbd5e1; padding:12px; text-align:center;">Đang tải tài liệu...</div>`;
+      document.body.appendChild(o); document.body.style.overflow = 'hidden';
+      o.querySelector('#rf-close').onclick = rfCloseReader;
+      o.querySelector('#rf-dl').onclick = () => rfDownload(id);
+      rfKeyHandler = ev => { if (ev.key === 'Escape') rfCloseReader(); };
+      document.addEventListener('keydown', rfKeyHandler);
+      const body = o.querySelector('#rf-body'), tools = o.querySelector('#rf-tools');
+      const alive = () => document.getElementById('rf-overlay') === o;
+      const fail = e => { if (alive()) { body.style.display = 'flex'; body.innerHTML = '<div style="max-width:420px;">Không mở được tài liệu: ' + escapeHtml(e.message || String(e)) + '<br><br>Bạn vẫn có thể bấm <b>"⬇ Tải về"</b> để đọc bằng ứng dụng trên máy.</div>'; } };
+      const btn = (label, fn, title) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline btn-sm'; b.style.background = '#fff'; b.textContent = label; if (title) b.title = title; b.onclick = fn; tools.appendChild(b); return b; };
+      try {
+        const blob = await rfGetBlob(d, (n, t) => { if (alive()) body.textContent = 'Đang tải tài liệu... ' + n + '/' + t; });
+        if (!alive()) return;
+        body.textContent = 'Đang mở tài liệu...';
+        if (d.ext === 'pdf') await rfShowPdf(body, blob, btn, alive);
+        else if (d.ext === 'docx') await rfShowDocx(body, blob, btn, alive);
+        else if (d.ext === 'epub') await rfShowEpub(body, blob, btn, alive);
+      } catch (e) { fail(e); }
+    }
+    async function rfShowPdf(body, blob, btn, alive) {
+      await rfLoadScript(RF_LIBS.pdf);
+      if (!window.__rfPdfWorker) { window.__rfPdfWorker = URL.createObjectURL(new Blob(['importScripts("' + RF_LIBS.pdfWorker + '");'], { type: 'text/javascript' })); pdfjsLib.GlobalWorkerOptions.workerSrc = window.__rfPdfWorker; }
+      const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      if (!alive()) return;
+      let zoom = 1, io = null;
+      const info = document.createElement('span'); info.style.cssText = 'font-size:0.82rem; margin-right:4px;'; info.textContent = pdf.numPages + ' trang';
+      document.getElementById('rf-tools').appendChild(info);
+      const build = async () => {
+        if (io) io.disconnect();
+        const first = await pdf.getPage(1), v1 = first.getViewport({ scale: 1 });
+        const scale = Math.max(0.3, (body.clientWidth - 24) / v1.width) * zoom;
+        body.style.cssText = 'flex:1; min-height:0; overflow:auto; background:#525659; padding:10px 0;';
+        body.innerHTML = '';
+        const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:10px; min-width:min-content;';
+        body.appendChild(wrap);
+        const renderPage = async el => {
+          const page = await pdf.getPage(Number(el.dataset.n)), vp = page.getViewport({ scale }), dpr = window.devicePixelRatio || 1;
+          const c = document.createElement('canvas'); c.width = Math.floor(vp.width * dpr); c.height = Math.floor(vp.height * dpr);
+          c.style.cssText = 'width:' + vp.width + 'px; height:' + vp.height + 'px; display:block;';
+          el.style.width = vp.width + 'px'; el.style.height = vp.height + 'px'; el.innerHTML = ''; el.appendChild(c);
+          await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [dpr, 0, 0, dpr, 0, 0] }).promise;
+        };
+        io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !e.target.dataset.done) { e.target.dataset.done = '1'; renderPage(e.target).catch(() => {}); } }), { root: body, rootMargin: '800px 0px' });
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const el = document.createElement('div'); el.dataset.n = i;
+          el.style.cssText = 'background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.4); width:' + v1.width * scale + 'px; height:' + v1.height * scale + 'px;';
+          wrap.appendChild(el); io.observe(el);
+        }
+      };
+      btn('−', () => { zoom = Math.max(0.4, zoom / 1.2); build(); }, 'Thu nhỏ');
+      btn('+', () => { zoom = Math.min(4, zoom * 1.2); build(); }, 'Phóng to');
+      rfReader = { destroy() { if (io) io.disconnect(); try { pdf.destroy(); } catch (e) {} } };
+      await build();
+    }
+    async function rfShowDocx(body, blob, btn, alive) {
+      await rfLoadScript(RF_LIBS.mammoth);
+      const res = await mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+      if (!alive()) return;
+      let size = 17;
+      body.style.cssText = 'flex:1; min-height:0; overflow:auto; background:#e9e6df; padding:16px 10px;';
+      body.innerHTML = '';
+      const page = document.createElement('div');
+      page.className = 'rf-doc';
+      page.style.cssText = 'max-width:780px; margin:0 auto; background:#fff; color:#1f2937; text-align:left; padding:28px 32px; border-radius:6px; line-height:1.75; overflow-wrap:anywhere; font-family:Georgia,"Times New Roman",serif; font-size:' + size + 'px;';
+      page.innerHTML = rfSanitize(res.value) || '<p style="color:#6b7280;">Tài liệu không có nội dung chữ để hiển thị.</p>';
+      page.querySelectorAll('img').forEach(im => { im.style.maxWidth = '100%'; im.style.height = 'auto'; });
+      page.querySelectorAll('table').forEach(t => { t.style.borderCollapse = 'collapse'; t.querySelectorAll('td,th').forEach(c => { c.style.border = '1px solid #cbd5e1'; c.style.padding = '4px 8px'; }); });
+      body.appendChild(page);
+      btn('A−', () => { size = Math.max(12, size - 1); page.style.fontSize = size + 'px'; }, 'Chữ nhỏ hơn');
+      btn('A+', () => { size = Math.min(30, size + 1); page.style.fontSize = size + 'px'; }, 'Chữ lớn hơn');
+    }
+    async function rfShowEpub(body, blob, btn, alive) {
+      await rfLoadScript(RF_LIBS.jszip);
+      await rfLoadScript(RF_LIBS.epub);
+      const data = await blob.arrayBuffer();
+      if (!alive()) return;
+      body.style.cssText = 'flex:1; min-height:0; position:relative; background:#f8f5ee; overflow:hidden;';
+      body.innerHTML = '<div id="rf-epub" style="position:absolute; inset:0 0 0 0; padding:0 8px;"></div>';
+      const book = ePub(data);
+      const rendition = book.renderTo('rf-epub', { width: '100%', height: '100%', flow: 'paginated', spread: 'none' });
+      let pct = 110;
+      rendition.themes.fontSize(pct + '%');
+      rfReader = { destroy() { try { rendition.destroy(); } catch (e) {} try { book.destroy(); } catch (e) {} } };
+      const prev = () => rendition.prev(), next = () => rendition.next();
+      btn('◀', prev, 'Trang trước'); btn('▶', next, 'Trang sau');
+      btn('A−', () => { pct = Math.max(70, pct - 10); rendition.themes.fontSize(pct + '%'); }, 'Chữ nhỏ hơn');
+      btn('A+', () => { pct = Math.min(220, pct + 10); rendition.themes.fontSize(pct + '%'); }, 'Chữ lớn hơn');
+      rendition.on('keyup', ev => { if (ev.key === 'ArrowLeft') prev(); if (ev.key === 'ArrowRight') next(); });
+      const prevHandler = rfKeyHandler;
+      rfKeyHandler = ev => { if (ev.key === 'Escape') rfCloseReader(); else if (ev.key === 'ArrowLeft') prev(); else if (ev.key === 'ArrowRight') next(); };
+      if (prevHandler) document.removeEventListener('keydown', prevHandler);
+      document.addEventListener('keydown', rfKeyHandler);
+      await rendition.display();
     }
 
     /* ================= CÔNG CỤ DẠY HỌC: 5 thẻ (Chung, Khối 6, 7, 8, 9) + thêm công cụ bằng tệp HTML =================
