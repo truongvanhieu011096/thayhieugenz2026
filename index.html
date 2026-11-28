@@ -1668,7 +1668,36 @@
     .tb-score { font-size: 3.2rem; font-weight: 800; color: var(--blue-deep); line-height: 1.3; }
     .tb-meter { position: relative; height: 34px; background: #e2e8f0; border-radius: 8px; overflow: hidden; margin: 12px 0 18px; }
     #tn2-bar { height: 100%; width: 0; transition: background .2s; } #tn2-th { position: absolute; top: 0; bottom: 0; width: 3px; background: #111827; }
-  </style>
+  
+    /* ===== Icon công cụ dạy học: nét mảnh, tối giản ===== */
+    .tb-ico { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:linear-gradient(145deg,#FFFFFF,var(--blue-pale)); border:1px solid var(--border-blue); color:var(--blue-deep); box-shadow:inset 0 0 0 2px #fff, 0 2px 8px rgba(24,54,84,.08); flex-shrink:0; }
+    .tb-ico svg { width:21px; height:21px; stroke:currentColor; stroke-width:1.5; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .tb-ico.sm { width:30px; height:30px; border-radius:9px; }
+    .tb-ico.sm svg { width:17px; height:17px; }
+    .tb-cardhead { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+    .btn-ico { display:inline-flex; align-items:center; gap:6px; }
+
+    /* ===== Quản lý tài khoản: bộ lọc trên một hàng ===== */
+    .acc-one-row { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+    .acc-one-row .form-select { flex:0 1 165px; width:auto; min-width:0; max-width:none; }
+    .acc-one-row .form-input { flex:1 1 160px; width:auto; min-width:120px; max-width:none; }
+    .acc-one-row .btn { flex:0 0 auto; white-space:nowrap; }
+    @media (max-width: 920px) { .acc-one-row { flex-wrap:wrap; } .acc-one-row .form-select { flex:1 1 140px; } }
+
+    /* ===== Thông báo dạng pop-up ===== */
+    .ann-pop-card { --ann:#2B72B3; --ann-bg:#EAF4FD; max-width:480px; border-top:4px solid var(--ann); animation:annPopIn .28s ease; }
+    .ann-pop-card.ann-important { --ann:#C48A2A; --ann-bg:#FFF6E2; }
+    .ann-pop-card.ann-urgent { --ann:#B3261E; --ann-bg:#FDECEA; }
+    @keyframes annPopIn { from { opacity:0; transform:translateY(10px) scale(.98); } to { opacity:1; transform:none; } }
+    .ann-pop-top { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+    .ann-pop-bell { display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:12px; background:var(--ann-bg); color:var(--ann); flex-shrink:0; }
+    .ann-pop-bell svg { width:21px; height:21px; stroke:currentColor; stroke-width:1.6; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .ann-pop-meta { font-size:.8rem; color:var(--ink-muted); display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
+    .ann-pop-count { font-size:.78rem; color:var(--ink-muted); margin-top:2px; }
+    .ann-pop-title { font-family:'Playfair Display',serif; font-size:1.3rem; line-height:1.35; color:var(--ink-dark); margin-bottom:8px; word-break:break-word; }
+    .ann-pop-text { font-size:.98rem; line-height:1.65; color:var(--ink-dark); white-space:pre-line; word-break:break-word; max-height:42vh; overflow-y:auto; }
+    .ann-pop-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+</style>
 </head>
 <body>
 
@@ -1993,6 +2022,10 @@
   </div>
 
   <!-- ==================== MODAL POP-UP CHÀO MỪNG LỚP HỌC ==================== -->
+  <div id="ann-pop-modal" class="modal-backdrop hidden" style="z-index:80;" role="dialog" aria-modal="true" aria-labelledby="ann-pop-title">
+    <div id="ann-pop-card" class="modal-card vintage-card ann-pop-card"><div id="ann-pop-inner"></div></div>
+  </div>
+
   <div id="welcome-popup-modal" class="modal-backdrop hidden" style="z-index:75;">
     <div class="vintage-card vintage-double-border modal-card" style="max-width:600px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid var(--border-vintage);">
@@ -2254,26 +2287,22 @@
                 </div>
               </div>
               <div class="stats-row" id="acc-stats-row"></div>
-              <div class="toolbar-row">
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <select id="acc-role-filter" class="form-select" style="max-width:200px;" onchange="renderAccountsManager()">
-                    <option value="all">Tất cả chức vụ</option>
-                    <option value="admin">Quản trị viên</option>
-                    <option value="assistant">Trợ lý quản trị viên</option>
-                    <option value="moderator">Kiểm duyệt viên</option>
-                    <option value="student">Học sinh</option>
-                  </select>
-                  <select id="acc-class-filter" class="form-select" style="max-width:220px;" onchange="renderAccountsManager()"></select>
-                  <select id="acc-status-filter" class="form-select" style="max-width:170px;" onchange="renderAccountsManager()">
-                    <option value="all">Mọi trạng thái</option>
-                    <option value="approved">Đã duyệt</option>
-                    <option value="pending">Chờ duyệt</option>
-                    <option value="rejected">Từ chối / Khóa</option>
-                  </select>
-                </div>
-                <input type="text" id="acc-search" class="form-input" style="max-width:290px;" placeholder="Tìm tên, ID, lớp..." oninput="renderAccountsManager()" />
-              </div>
-              <div style="display:flex; gap:8px; margin:0 0 10px;">
+              <div class="acc-one-row">
+                <select id="acc-role-filter" class="form-select" onchange="renderAccountsManager()">
+                  <option value="all">Tất cả chức vụ</option>
+                  <option value="admin">Quản trị viên</option>
+                  <option value="assistant">Trợ lý quản trị viên</option>
+                  <option value="moderator">Kiểm duyệt viên</option>
+                  <option value="student">Học sinh</option>
+                </select>
+                <select id="acc-class-filter" class="form-select" onchange="renderAccountsManager()"></select>
+                <select id="acc-status-filter" class="form-select" onchange="renderAccountsManager()">
+                  <option value="all">Mọi trạng thái</option>
+                  <option value="approved">Đã duyệt</option>
+                  <option value="pending">Chờ duyệt</option>
+                  <option value="rejected">Từ chối / Khóa</option>
+                </select>
+                <input type="text" id="acc-search" class="form-input" placeholder="Tìm tên, ID, lớp..." oninput="renderAccountsManager()" />
                 <button type="button" class="btn btn-outline btn-sm" onclick="setAllAccGroups(true)">Mở tất cả lớp</button>
                 <button type="button" class="btn btn-outline btn-sm" onclick="setAllAccGroups(false)">Thu gọn tất cả</button>
               </div>
@@ -2530,7 +2559,7 @@
                 <!-- Thông báo gửi tới người dùng (chỉ Quản trị viên) -->
                 <div class="setting-card" style="grid-column: 1 / -1;">
                   <h3>Thông báo gửi tới người dùng</h3>
-                  <p>Soạn thông báo hiển thị ở đầu Trang chủ của người nhận: mọi người, một hoặc nhiều lớp, theo chức vụ, hoặc từng cá nhân. Người dùng bấm "Đã đọc" để ẩn thông báo trên máy của họ. Người dùng sẽ thấy thông báo mới khi đăng nhập hoặc tải lại trang.</p>
+                  <p>Soạn thông báo hiện dạng pop-up cho người nhận: mọi người, một hoặc nhiều lớp, theo chức vụ, hoặc từng cá nhân. Chỉ những người được chọn mới thấy pop-up (Quản trị viên chỉ thấy khi tự chọn mình). Người nhận bấm "Đã đọc" để không hiện lại; "Để sau" sẽ hiện lại ở lần đăng nhập kế tiếp.</p>
                   <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px;">
                     <div class="form-group" style="margin-bottom:0;">
                       <label class="form-label" for="ann-title">Tiêu đề</label>
@@ -2686,7 +2715,7 @@ grant select, insert, update, delete on public.app_backups to anon;
                     </label>
                   </div>
                   <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
-                    <button type="button" class="btn btn-primary btn-sm" onclick="pushBackupToCloud({ history: true })">Sao lưu lên Supabase ngay</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="pushBackupToCloud({ history: true, manual: true })">Sao lưu lên Supabase ngay</button>
                     <button type="button" class="btn btn-secondary btn-sm" onclick="pullBackupFromCloud('main')">Kéo bản mới nhất về máy</button>
                     <button type="button" class="btn btn-outline btn-sm" onclick="loadCloudHistory()">Xem các bản lịch sử</button>
                   </div>
@@ -2815,21 +2844,13 @@ grant select, insert, update, delete on public.app_backups to anon;
         tag: 'GIẢNG DẠY & HỖ TRỢ',
         // 5 thẻ: Chung + khối 6, 7, 8, 9. Công cụ dùng chung ở thẻ Chung; công cụ riêng từng khối thêm vào items của thẻ khối đó.
         tabs: [
-          { id: 'chung', label: 'Chung', items: [
-            { name: 'Khung lập dàn ý Nghị luận 3 bước', detail: 'Gợi ý mở bài - triển khai luận điểm - liên hệ thực tiễn GenZ chuẩn cấu trúc.' },
-            { name: 'Đồng hồ bấm giờ luyện viết', detail: 'Thiết lập mốc thời gian 15 phút (NLXH) hoặc 45 phút (NLVH) sát giờ thi thật.' },
-            { name: 'Kho thẻ từ khóa & Biện pháp tu từ', detail: 'Tra cứu nhanh giá trị biểu cảm của ẩn dụ, điệp ngữ, tương phản trong tác phẩm.' }
-          ] },
+          { id: 'chung', label: 'Chung', items: [          ] },
           { id: 'k6', label: 'Khối 6', items: [] },
           { id: 'k7', label: 'Khối 7', items: [] },
           { id: 'k8', label: 'Khối 8', items: [] },
           { id: 'k9', label: 'Khối 9', items: [] }
         ],
-        items: [
-          { name: 'Khung lập dàn ý Nghị luận 3 bước', detail: 'Gợi ý mở bài - triển khai luận điểm - liên hệ thực tiễn GenZ chuẩn cấu trúc.' },
-          { name: 'Đồng hồ bấm giờ luyện viết', detail: 'Thiết lập mốc thời gian 15 phút (NLXH) hoặc 45 phút (NLVH) sát giờ thi thật.' },
-          { name: 'Kho thẻ từ khóa & Biện pháp tu từ', detail: 'Tra cứu nhanh giá trị biểu cảm của ẩn dụ, điệp ngữ, tương phản trong tác phẩm.' }
-        ]
+        items: [],
       },
       {
         id: 'class-management',
@@ -3325,6 +3346,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     }
 
     function handleLogout() {
+      { const _m = document.getElementById('ann-pop-modal'); if (_m) _m.classList.add('hidden'); }
       currentUser = null;
       grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset(); bkReset(); tbClose();
       const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
@@ -3545,30 +3567,68 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (on) { const q = document.getElementById('ann-user-q'); if (q) { q.value = ''; q.focus(); } }
       annRenderUsers();
     }
+    // Người nhận thật sự của thông báo. Quản trị viên là người soạn nên KHÔNG tự nhận pop-up, trừ khi được chọn đích danh.
+    function annReceives(a, user) {
+      if (!user) return false;
+      if (user.role === 'admin') { const au = annNormAud(a); return au.type === 'users' && au.userIds.includes(user.id); }
+      return annVisibleTo(a, user);
+    }
+    function annDisKey(a) { return annKey(a) + '|' + (currentUser ? currentUser.id : ''); }
+    let annLater = new Set(), annPopTimer = null, annPopCur = '';
+    function annPending() {
+      if (!currentUser) return [];
+      const dis = annDismissed();
+      return getAnnouncements()
+        .filter(a => a.active !== false && !annExpired(a) && annReceives(a, currentUser) && !dis.has(annDisKey(a)) && !dis.has(annKey(a)) && !annLater.has(currentUser.id + '|' + a.id))
+        .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
+    }
     function renderAnnouncements() {
       const box = document.getElementById('home-announcements');
-      if (!box) return;
-      const dis = annDismissed();
-      const list = getAnnouncements()
-        .filter(a => a.active !== false && !annExpired(a) && !dis.has(annKey(a)) && annVisibleTo(a, currentUser))
-        .sort((x, y) => String(y.createdAt || '').localeCompare(String(x.createdAt || '')));
-      box.classList.toggle('hidden', !list.length);
-      box.innerHTML = list.map(a => `
-        <div class="ann-item ann-${escapeHtml(a.level in ANN_LEVELS ? a.level : 'info')}" role="status">
-          <div class="ann-main">
-            <div class="ann-head"><span class="ann-level">${ANN_LEVELS[a.level] || ANN_LEVELS.info}</span><span class="ann-date">${escapeHtml(fmtAnnDate(a.createdAt))}</span>${annAudChip(a)}</div>
-            <div class="ann-title">${escapeHtml(a.title)}</div>
-            ${a.body ? `<p class="ann-body">${escapeHtml(a.body)}</p>` : ''}
-          </div>
-          <button type="button" class="ann-close" onclick="dismissAnnouncement('${escapeHtml(a.id)}')">Đã đọc</button>
-        </div>`).join('');
+      if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+      clearTimeout(annPopTimer);
+      annPopTimer = setTimeout(annPopShow, 500);
     }
+    function annPopShow() {
+      const modal = document.getElementById('ann-pop-modal');
+      if (!modal) return;
+      if (!currentUser) { modal.classList.add('hidden'); return; }
+      const w = document.getElementById('welcome-popup-modal');
+      if (modal.classList.contains('hidden') && w && !w.classList.contains('hidden')) { annPopTimer = setTimeout(annPopShow, 800); return; }   // chờ pop-up chào mừng đóng
+      annPopFill();
+    }
+    function annPopFill() {
+      const modal = document.getElementById('ann-pop-modal'), inner = document.getElementById('ann-pop-inner'), card = document.getElementById('ann-pop-card');
+      if (!modal || !inner) return;
+      const list = annPending();
+      if (!list.length) { modal.classList.add('hidden'); annPopCur = ''; return; }
+      const a = list[0], lv = a.level in ANN_LEVELS ? a.level : 'info';
+      annPopCur = a.id;
+      card.className = 'modal-card vintage-card ann-pop-card ann-' + lv;
+      inner.innerHTML = `
+        <div class="ann-pop-top">
+          <span class="ann-pop-bell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 19.5a2 2 0 0 0 4 0"/></svg></span>
+          <div>
+            <div class="ann-pop-meta"><span class="ann-level">${ANN_LEVELS[lv]}</span><span>${escapeHtml(fmtAnnDate(a.createdAt))}</span>${annAudChip(a)}</div>
+            ${list.length > 1 ? `<div class="ann-pop-count">Còn ${list.length - 1} thông báo nữa</div>` : ''}
+          </div>
+        </div>
+        <h3 id="ann-pop-title" class="ann-pop-title">${escapeHtml(a.title)}</h3>
+        ${a.body ? `<p class="ann-pop-text">${escapeHtml(a.body)}</p>` : ''}
+        <div class="ann-pop-actions">
+          <button type="button" class="btn btn-outline btn-sm" onclick="annPopLater()">Để sau</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="annPopRead()">Đã đọc</button>
+        </div>`;
+      modal.classList.remove('hidden');
+    }
+    function annPopRead() { if (annPopCur) dismissAnnouncement(annPopCur); }
+    function annPopLater() { if (annPopCur && currentUser) annLater.add(currentUser.id + '|' + annPopCur); annPopFill(); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = document.getElementById('ann-pop-modal'); if (m && !m.classList.contains('hidden')) annPopLater(); } });
     function dismissAnnouncement(id) {
       const a = getAnnouncements().find(x => x.id === id);
       if (!a) return;
-      const dis = annDismissed(); dis.add(annKey(a));
-      try { localStorage.setItem(ANN_DISMISS_KEY, JSON.stringify([...dis].slice(-200))); } catch (e) {}
-      renderAnnouncements();
+      const dis = annDismissed(); dis.add(annDisKey(a));
+      try { localStorage.setItem(ANN_DISMISS_KEY, JSON.stringify([...dis].slice(-300))); } catch (e) {}
+      annPopFill();
     }
     function renderAnnouncementEditor() {
       const box = document.getElementById('ann-list');
@@ -4670,18 +4730,35 @@ grant select, insert, update, delete on public.app_backups to anon;
       renderLivePopupPreviews();
     }
 
-    function handlePopupImageUpload(event) {
+    function compressImageFile(file, maxSide, q) {
+      return new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onerror = () => reject(new Error('Không đọc được tệp ảnh'));
+        fr.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Tệp không phải ảnh hợp lệ'));
+          img.onload = () => {
+            const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL('image/jpeg', q));
+          };
+          img.src = fr.result;
+        };
+        fr.readAsDataURL(file);
+      });
+    }
+    // Ảnh pop-up được nén (tối đa 900px) để mỗi lần sao lưu không phải gửi ảnh gốc nặng hàng MB
+    async function handlePopupImageUpload(event) {
       const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const dataUrl = String(e.target?.result || '');
-        appState.settings.welcomePopup.imageUrl = dataUrl;
-        const urlInput = document.getElementById('popup-image-url');
-        if (urlInput) urlInput.value = dataUrl;
-        renderLivePopupPreviews();
-      };
-      reader.readAsDataURL(file);
+      let dataUrl = '';
+      try { dataUrl = await compressImageFile(file, 900, 0.72); } catch (e) { alert(e.message || e); return; }
+      appState.settings.welcomePopup.imageUrl = dataUrl;
+      const urlInput = document.getElementById('popup-image-url');
+      if (urlInput) urlInput.value = dataUrl;
+      renderLivePopupPreviews();
     }
 
     function buildLedBoardHTML(popup) {
@@ -5750,6 +5827,10 @@ grant select, insert, update, delete on public.app_backups to anon;
             <span class="form-label">Học kỳ</span>
             ${grSemTabs()}
           </div>
+          <div class="gr-fgroup" style="margin-left:auto;">
+            <button type="button" class="btn btn-outline btn-sm btn-ico" onclick="grExportXlsx('class')" title="Tải bảng điểm lớp đang chọn (HK1 + HK2)"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Xuất Excel lớp này</button>
+            <button type="button" class="btn btn-secondary btn-sm btn-ico" onclick="grExportXlsx('year')" title="Mỗi lớp một sheet, kèm sheet tổng hợp"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Xuất Excel cả năm học</button>
+          </div>
         </div>
         <div class="stats-row" style="margin-bottom:14px;">
           <div class="stat-box"><div class="stat-label">Học sinh</div><div class="stat-val">${cls.students.length}</div></div>
@@ -5850,6 +5931,144 @@ grant select, insert, update, delete on public.app_backups to anon;
         set(q('h1'), a1);
         set(q('yr'), grYearAvg(a1, avg));
       }
+    }
+
+
+    /* ---------- Xuất Excel (.xlsx) – tự tạo tệp, không cần thư viện ngoài ---------- */
+    const XL = (() => {
+      const enc = new TextEncoder();
+      const T = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+      const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+      const w16 = (a, n) => a.push(n & 255, (n >>> 8) & 255);
+      const w32 = (a, n) => a.push(n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255);
+      function zip(files) {
+        const parts = [], cds = []; let off = 0;
+        files.forEach(f => {
+          const nb = enc.encode(f.name), db = enc.encode(f.data), crc = crc32(db);
+          const lh = [0x50, 0x4b, 3, 4]; w16(lh, 20); w16(lh, 0x0800); w16(lh, 0); w16(lh, 0); w16(lh, 0x21); w32(lh, crc); w32(lh, db.length); w32(lh, db.length); w16(lh, nb.length); w16(lh, 0);
+          const ch = [0x50, 0x4b, 1, 2]; w16(ch, 20); w16(ch, 20); w16(ch, 0x0800); w16(ch, 0); w16(ch, 0); w16(ch, 0x21); w32(ch, crc); w32(ch, db.length); w32(ch, db.length); w16(ch, nb.length); w16(ch, 0); w16(ch, 0); w16(ch, 0); w16(ch, 0); w32(ch, 0); w32(ch, off);
+          parts.push(new Uint8Array(lh), nb, db); cds.push(new Uint8Array(ch), nb);
+          off += lh.length + nb.length + db.length;
+        });
+        let cdSize = 0; cds.forEach(p => cdSize += p.length);
+        const end = [0x50, 0x4b, 5, 6]; w16(end, 0); w16(end, 0); w16(end, files.length); w16(end, files.length); w32(end, cdSize); w32(end, off); w16(end, 0);
+        return new Blob([...parts, ...cds, new Uint8Array(end)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      }
+      const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+      const colName = n => { let r = ''; n++; while (n > 0) { const m = (n - 1) % 26; r = String.fromCharCode(65 + m) + r; n = Math.floor((n - 1) / 26); } return r; };
+      // Kiểu ô: 1 tiêu đề, 2 ghi chú, 3 đầu cột, 4 đầu cột phụ, 5 chữ trái, 6 chữ giữa, 7 điểm, 8 ĐTB, 9 nhãn đậm, 10 TB năm
+      const xf = (num, font, fill, border, h, wrap) => `<xf numFmtId="${num}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"${wrap ? ' wrapText="1"' : ''}/></xf>`;
+      const STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        + '<numFmts count="2"><numFmt numFmtId="164" formatCode="0.0"/><numFmt numFmtId="165" formatCode="0.0#"/></numFmts>'
+        + '<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF1B4975"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF4F6B86"/><name val="Calibri"/></font></fonts>'
+        + '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B4975"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE5F2FC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFBF0D6"/><bgColor indexed="64"/></patternFill></fill></fills>'
+        + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFC8D9E8"/></left><right style="thin"><color rgb="FFC8D9E8"/></right><top style="thin"><color rgb="FFC8D9E8"/></top><bottom style="thin"><color rgb="FFC8D9E8"/></bottom><diagonal/></border></borders>'
+        + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+        + '<cellXfs count="11">' + xf(0, 0, 0, 0, 'left') + xf(0, 1, 0, 0, 'left') + xf(0, 4, 0, 0, 'left') + xf(0, 2, 2, 1, 'center', 1) + xf(0, 3, 3, 1, 'center', 1)
+        + xf(0, 0, 0, 1, 'left', 1) + xf(0, 0, 0, 1, 'center') + xf(165, 0, 0, 1, 'center') + xf(164, 3, 3, 1, 'center') + xf(0, 3, 3, 1, 'left') + xf(164, 3, 4, 1, 'center') + '</cellXfs>'
+        + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+      function sheetXml(sh) {
+        let x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+        if (sh.freeze) x += `<sheetViews><sheetView workbookViewId="0"><pane xSplit="${sh.freeze.c}" ySplit="${sh.freeze.r}" topLeftCell="${colName(sh.freeze.c)}${sh.freeze.r + 1}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>`;
+        x += '<cols>' + sh.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('') + '</cols><sheetData>';
+        sh.rows.forEach((row, ri) => {
+          const ht = sh.heights && sh.heights[ri];
+          x += `<row r="${ri + 1}"${ht ? ` ht="${ht}" customHeight="1"` : ''}>`;
+          row.forEach((c, ci) => {
+            if (c === null || c === undefined) return;
+            const o = typeof c === 'object' ? c : { v: c, s: 0 }, ref = colName(ci) + (ri + 1), st = o.s || 0;
+            if (o.v === '' || o.v === null || o.v === undefined) x += `<c r="${ref}" s="${st}"/>`;
+            else if (typeof o.v === 'number') x += `<c r="${ref}" s="${st}"><v>${o.v}</v></c>`;
+            else x += `<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${esc(o.v)}</t></is></c>`;
+          });
+          x += '</row>';
+        });
+        x += '</sheetData>';
+        if (sh.merges && sh.merges.length) x += `<mergeCells count="${sh.merges.length}">` + sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('') + '</mergeCells>';
+        return x + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape"/></worksheet>';
+      }
+      function build(sheets) {
+        const used = new Set();
+        sheets.forEach(sh => {
+          let nm = String(sh.name).replace(/[:\\\/?*\[\]]/g, '-').slice(0, 31) || 'Sheet', k = 2, base = nm;
+          while (used.has(nm.toLowerCase())) nm = base.slice(0, 28) + ' ' + k++;
+          used.add(nm.toLowerCase()); sh.name = nm;
+        });
+        const files = [
+          { name: '[Content_Types].xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>' },
+          { name: '_rels/.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+          { name: 'xl/workbook.xml', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((sh, i) => `<sheet name="${esc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>' },
+          { name: 'xl/_rels/workbook.xml.rels', data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+          { name: 'xl/styles.xml', data: STYLES }
+        ];
+        sheets.forEach((sh, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(sh) }));
+        return zip(files);
+      }
+      return { build };
+    })();
+
+    function grXlClassSheet(cls) {
+      const today = new Date().toLocaleDateString('vi-VN');
+      const blank = (n, st) => Array.from({ length: n }, () => ({ v: '', s: st }));
+      const sub = ['TX1', 'TX2', 'TX3', 'TX4', 'Giữa kỳ', 'Cuối kỳ', 'ĐTB'];
+      const rows = [
+        [{ v: `BẢNG ĐIỂM MÔN NGỮ VĂN – LỚP ${cls.name} – NĂM HỌC ${cls.schoolYear}`, s: 1 }],
+        [{ v: `Sĩ số: ${cls.students.length} • Hệ số: TX ${GR_W.tx}, Giữa kỳ ${GR_W.gk}, Cuối kỳ ${GR_W.ck} • TB năm học = (HK1 × ${GR_W.hk1} + HK2 × ${GR_W.hk2}) ÷ ${GR_W.hk1 + GR_W.hk2} • Xuất ngày ${today}`, s: 2 }],
+        [],
+        [{ v: 'STT', s: 3 }, { v: 'Họ và tên', s: 3 }, { v: 'HỌC KỲ 1', s: 3 }, ...blank(6, 3), { v: 'HỌC KỲ 2', s: 3 }, ...blank(6, 3), { v: 'TB năm học', s: 3 }, { v: 'Nhận xét HK1', s: 3 }, { v: 'Nhận xét HK2', s: 3 }],
+        [{ v: '', s: 3 }, { v: '', s: 3 }, ...sub.map(t => ({ v: t, s: 4 })), ...sub.map(t => ({ v: t, s: 4 })), { v: '', s: 3 }, { v: '', s: 3 }, { v: '', s: 3 }]
+      ];
+      const sc = v => { const n = grNum(v); return n === null ? { v: '', s: 6 } : { v: n, s: 7 }; };
+      const A1 = [], A2 = [], AY = [];
+      cls.students.forEach((st, i) => {
+        const r1 = grGet(cls.id, st.sid, 'hk1'), r2 = grGet(cls.id, st.sid, 'hk2');
+        const a1 = grAvg(r1), a2 = grAvg(r2), y = grYearAvg(a1, a2);
+        if (a1 !== null) A1.push(a1); if (a2 !== null) A2.push(a2); if (y !== null) AY.push(y);
+        const part = (r, a) => [0, 1, 2, 3].map(k => sc(r.tx && r.tx[k])).concat([sc(r.gk), sc(r.ck), a === null ? { v: '', s: 8 } : { v: a, s: 8 }]);
+        rows.push([{ v: i + 1, s: 6 }, { v: st.fullName, s: 5 }, ...part(r1, a1), ...part(r2, a2), y === null ? { v: '', s: 10 } : { v: y, s: 10 }, { v: r1.note || '', s: 5 }, { v: r2.note || '', s: 5 }]);
+      });
+      const mean = a => a.length ? grRound(a.reduce((p, q) => p + q, 0) / a.length) : '';
+      const tot = [{ v: '', s: 9 }, { v: 'ĐTB lớp', s: 9 }, ...blank(6, 9), { v: mean(A1), s: 8 }, ...blank(6, 9), { v: mean(A2), s: 8 }, { v: mean(AY), s: 10 }, { v: '', s: 9 }, { v: '', s: 9 }];
+      rows.push(tot);
+      const last = colNameX(18);
+      return {
+        name: cls.name, rows, freeze: { c: 2, r: 5 }, heights: { 0: 26, 3: 22, 4: 20 },
+        widths: [6, 28, 7, 7, 7, 7, 9, 9, 8, 7, 7, 7, 7, 9, 9, 8, 11, 40, 40],
+        merges: ['A1:' + last + '1', 'A2:' + last + '2', 'A4:A5', 'B4:B5', 'C4:I4', 'J4:P4', 'Q4:Q5', 'R4:R5', 'S4:S5']
+      };
+    }
+    function colNameX(n) { let r = ''; n++; while (n > 0) { const m = (n - 1) % 26; r = String.fromCharCode(65 + m) + r; n = Math.floor((n - 1) / 26); } return r; }
+    function grXlSummarySheet(list, year) {
+      const rows = [
+        [{ v: `TỔNG HỢP ĐIỂM MÔN NGỮ VĂN – NĂM HỌC ${year}`, s: 1 }],
+        [{ v: `Xuất ngày ${new Date().toLocaleDateString('vi-VN')}`, s: 2 }],
+        [],
+        ['Lớp', 'Sĩ số', 'Đủ điểm HK1', 'Đủ điểm HK2', 'ĐTB lớp HK1', 'ĐTB lớp HK2', 'ĐTB lớp cả năm'].map(t => ({ v: t, s: 3 }))
+      ];
+      const mean = a => a.length ? grRound(a.reduce((p, q) => p + q, 0) / a.length) : '';
+      list.forEach(c => {
+        const a1 = c.students.map(st => grAvg(grGet(c.id, st.sid, 'hk1'))), a2 = c.students.map(st => grAvg(grGet(c.id, st.sid, 'hk2')));
+        const y = c.students.map((st, i) => grYearAvg(a1[i], a2[i])).filter(v => v !== null);
+        const full = hk => c.students.filter(st => grIsFull(grGet(c.id, st.sid, hk))).length;
+        rows.push([{ v: c.name, s: 5 }, { v: c.students.length, s: 6 }, { v: full('hk1'), s: 6 }, { v: full('hk2'), s: 6 }, { v: mean(a1.filter(v => v !== null)), s: 8 }, { v: mean(a2.filter(v => v !== null)), s: 8 }, { v: mean(y), s: 10 }]);
+      });
+      return { name: 'Tổng hợp', rows, heights: { 0: 26, 3: 22 }, widths: [16, 9, 14, 14, 14, 14, 17], merges: ['A1:G1', 'A2:G2'] };
+    }
+    function grExportXlsx(scope) {
+      if (!grCanEdit()) return;
+      const all = cmClasses();
+      const byName = (a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true });
+      const list = (scope === 'class' ? all.filter(c => c.id === grClassSel) : all.filter(c => c.schoolYear === grYearSel)).sort(byName);
+      if (!list.length) { alert('Chưa có lớp nào để xuất.'); return; }
+      try { grFlush(); } catch (e) {}
+      const sheets = list.map(grXlClassSheet);
+      if (scope !== 'class' && list.length > 1) sheets.unshift(grXlSummarySheet(list, grYearSel));
+      const blob = XL.build(sheets);
+      const fname = (scope === 'class' ? `Bang-diem_${list[0].name}_${list[0].schoolYear}` : `Bang-diem_cac-lop_${grYearSel}`).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.xlsx';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = fname; document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
     }
 
     /* ---------- Giao diện của chính mình (Kiểm duyệt viên trở xuống) ---------- */
@@ -7620,15 +7839,27 @@ grant select, insert, update, delete on public.app_backups to anon;
 
     /* ================= BỘ CÔNG CỤ CÓ SẴN (thẻ Chung): chạy ngay trong web, lấy danh sách học sinh từ Quản lý lớp học ================= */
     const TB_TOOLS = [
-      { key: 'call', icon: '🎤', name: 'Gọi tên học sinh', desc: 'Bốc ngẫu nhiên từng em, không gọi trùng; có thể đánh dấu em vắng và đọc to tên.' },
-      { key: 'group', icon: '👥', name: 'Chia nhóm học sinh', desc: 'Chia ngẫu nhiên theo số nhóm hoặc số em mỗi nhóm, tự chọn nhóm trưởng.' },
-      { key: 'timer', icon: '⏳', name: 'Đồng hồ đếm ngược', desc: 'Chọn thời gian tùy ý, nhiều âm báo hết giờ (chuông, còi, trống...), chỉnh âm lượng và số lần lặp.' },
-      { key: 'stopwatch', icon: '⏱️', name: 'Đồng hồ bấm giờ', desc: 'Bấm giờ có ghi vòng, dùng cho thảo luận, thuyết trình, nói nghe.' },
-      { key: 'wheel', icon: '🎡', name: 'Vòng quay may mắn', desc: 'Quay chọn học sinh (hoặc nội dung tự nhập), có thể loại người đã trúng.' },
-      { key: 'score', icon: '🏆', name: 'Bảng điểm các đội', desc: 'Cộng/trừ điểm nhanh cho các nhóm khi chơi trò chơi, thi đua trong tiết học.' },
-      { key: 'dice', icon: '🎲', name: 'Xúc xắc, đồng xu, số ngẫu nhiên', desc: 'Tung xúc xắc, đồng xu hoặc bốc số ngẫu nhiên trong khoảng tự chọn.' },
-      { key: 'noise', icon: '🔊', name: 'Đo độ ồn của lớp', desc: 'Dùng micro đo mức ồn, vượt ngưỡng thì cảnh báo (cần cho phép micro).' }
+      { key: 'call', name: 'Gọi tên học sinh', desc: 'Bốc ngẫu nhiên từng em, không gọi trùng; có thể đánh dấu em vắng và đọc to tên.' },
+      { key: 'group', name: 'Chia nhóm học sinh', desc: 'Chia ngẫu nhiên theo số nhóm hoặc số em mỗi nhóm, tự chọn nhóm trưởng.' },
+      { key: 'timer', name: 'Đồng hồ đếm ngược', desc: 'Chọn thời gian tùy ý, nhiều âm báo hết giờ (chuông, còi, trống...), chỉnh âm lượng và số lần lặp.' },
+      { key: 'stopwatch', name: 'Đồng hồ bấm giờ', desc: 'Bấm giờ có ghi vòng, dùng cho thảo luận, thuyết trình, nói nghe.' },
+      { key: 'wheel', name: 'Vòng quay may mắn', desc: 'Quay chọn học sinh (hoặc nội dung tự nhập), có thể loại người đã trúng.' },
+      { key: 'score', name: 'Bảng điểm các đội', desc: 'Cộng/trừ điểm nhanh cho các nhóm khi chơi trò chơi, thi đua trong tiết học.' },
+      { key: 'dice', name: 'Xúc xắc, đồng xu, số ngẫu nhiên', desc: 'Tung xúc xắc, đồng xu hoặc bốc số ngẫu nhiên trong khoảng tự chọn.' },
+      { key: 'noise', name: 'Đo độ ồn của lớp', desc: 'Dùng micro đo mức ồn, vượt ngưỡng thì cảnh báo (cần cho phép micro).' }
     ];
+    const TB_SVG = {
+      call: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+      group: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.2 2.5-5.2 5.5-5.2s5.5 2 5.5 5.2"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6 0 4.5 1.6 4.5 4.3"/>',
+      timer: '<path d="M7 3h10M7 21h10M8 3c0 5 4 5.5 4 9s-4 4-4 9M16 3c0 5-4 5.5-4 9s4 4 4 9"/>',
+      stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5M12 3v3"/>',
+      wheel: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.6"/><path d="M12 3.5v7M12 13.5v7M3.5 12h7M13.5 12h7"/>',
+      score: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
+      dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/>',
+      noise: '<path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/>'
+    };
+    function tbIcon(k, sm) { return '<span class="tb-ico' + (sm ? ' sm' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + (TB_SVG[k] || '') + '</svg></span>'; }
+
     let tb = null, tbCtx = null, tbSndTimers = [];
     const tbE = id => document.getElementById(id);
     const tbRand = n => Math.floor(Math.random() * n);
@@ -7636,9 +7867,9 @@ grant select, insert, update, delete on public.app_backups to anon;
     function tbCardsHTML() {
       return TB_TOOLS.map(t => `<div class="workspace-box">
           <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">CÔNG CỤ CÓ SẴN</div>
-          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px;">${t.icon} ${escapeHtml(t.name)}</div>
+          <div class="tb-cardhead">${tbIcon(t.key)}<div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(t.name)}</div></div>
           <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:8px;">${escapeHtml(t.desc)}</p>
-          <button type="button" class="btn btn-primary btn-sm" onclick="tbOpen('${t.key}')">▶ Mở</button></div>`).join('');
+          <button type="button" class="btn btn-primary btn-sm btn-ico" onclick="tbOpen('${t.key}')"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>Mở</button></div>`).join('');
     }
     function tbKey(e) { if (e.key === 'Escape') tbClose(); }
     function tbClose() {
@@ -7654,7 +7885,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const t = TB_TOOLS.find(x => x.key === key); if (!t) return;
       tbClose();
       const o = document.createElement('div'); o.id = 'tb-overlay';
-      o.innerHTML = `<div class="tb-top"><strong style="flex:1;">${t.icon} ${escapeHtml(t.name)}</strong><button type="button" class="btn btn-outline btn-sm" style="background:#fff;" onclick="tbFull()">⛶ Toàn màn hình</button><button type="button" class="btn btn-outline btn-sm" style="background:#fff;" onclick="tbClose()">✕ Đóng</button></div><div id="tb-body" class="tb-body"></div>`;
+      o.innerHTML = `<div class="tb-top"><strong style="flex:1; display:flex; align-items:center; gap:10px;">${tbIcon(t.key, true)}${escapeHtml(t.name)}</strong><button type="button" class="btn btn-outline btn-sm btn-ico" style="background:#fff;" onclick="tbFull()"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Toàn màn hình</button><button type="button" class="btn btn-outline btn-sm btn-ico" style="background:#fff;" onclick="tbClose()"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng</button></div><div id="tb-body" class="tb-body"></div>`;
       document.body.appendChild(o); document.body.style.overflow = 'hidden';
       document.addEventListener('keydown', tbKey);
       tb = { key, cleanup: null, onRoster: null };
@@ -7685,7 +7916,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     function tbCall(body) {
       body.innerHTML = tbRosterHTML('tc') + `<div class="tb-row"><label><input type="checkbox" id="tc-short" checked> Chỉ hiện tên (từ cuối)</label><label><input type="checkbox" id="tc-speak"> Đọc to tên</label></div>
         <div id="tc-name" class="tb-big">Sẵn sàng</div>
-        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="tc-go" style="font-size:1.1rem; padding:10px 28px;">🎲 Gọi tên</button><button type="button" class="btn btn-outline" id="tc-reset">Làm lại</button></div>
+        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="tc-go" style="font-size:1.1rem; padding:10px 28px;">Gọi tên</button><button type="button" class="btn btn-outline" id="tc-reset">Làm lại</button></div>
         <div id="tc-count" class="tb-note" style="text-align:center;"></div>
         <div class="tb-sub">Chưa gọi <span class="tb-note">(bấm vào tên để đánh dấu vắng)</span></div><div id="tc-left" class="tb-chips"></div>
         <div class="tb-sub">Đã gọi</div><div id="tc-done" class="tb-chips"></div>`;
@@ -7699,7 +7930,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const reset = () => { st.pool = tbNames('tc'); st.done = []; st.absent = []; st.busy = false; tbE('tc-name').textContent = st.pool.length ? 'Sẵn sàng' : 'Chưa có danh sách'; draw(); };
       const pick = () => {
         if (st.busy) return;
-        if (!st.pool.length) { tbE('tc-name').textContent = 'Hết danh sách 🎉'; return; }
+        if (!st.pool.length) { tbE('tc-name').textContent = 'Hết danh sách'; return; }
         st.busy = true; const idx = tbRand(st.pool.length); let step = 0;
         const tick = () => {
           if (!tb || tb.key !== 'call') return;
@@ -7721,7 +7952,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           <label>Chia theo <select id="tg-mode" class="form-input" style="width:auto;"><option value="n">số nhóm</option><option value="k">số học sinh mỗi nhóm</option></select></label>
           <input id="tg-num" type="number" min="1" max="50" value="4" class="form-input" style="width:84px;">
           <label><input type="checkbox" id="tg-lead" checked> Chọn nhóm trưởng ★</label></div>
-        <div class="tb-row"><button type="button" class="btn btn-primary" id="tg-go">🔀 Chia nhóm</button><button type="button" class="btn btn-outline" id="tg-copy">Sao chép kết quả</button><span id="tg-msg" class="tb-note"></span></div>
+        <div class="tb-row"><button type="button" class="btn btn-primary" id="tg-go">Chia nhóm</button><button type="button" class="btn btn-outline" id="tg-copy">Sao chép kết quả</button><span id="tg-msg" class="tb-note"></span></div>
         <div id="tg-out" class="tb-groups"></div>`;
       let groups = [];
       const render = () => {
@@ -7773,13 +8004,13 @@ grant select, insert, update, delete on public.app_backups to anon;
           <label>Giây <input id="tt2-s" type="number" min="0" max="59" value="0" class="form-input" style="width:84px;"></label></div>
         <div class="tb-row" style="justify-content:center;">${[['30 giây', 0, 30], ['1 phút', 1, 0], ['3 phút', 3, 0], ['5 phút', 5, 0], ['10 phút', 10, 0], ['15 phút', 15, 0], ['45 phút', 45, 0]].map(p => `<button type="button" class="btn btn-outline btn-sm" data-m="${p[1]}" data-s="${p[2]}">${p[0]}</button>`).join('')}</div>
         <div id="tt2-disp" class="tb-clock">05:00</div><div class="tb-bar"><div id="tt2-prog"></div></div>
-        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="tt2-go" style="min-width:130px;">▶ Bắt đầu</button><button type="button" class="btn btn-outline" id="tt2-reset">↺ Đặt lại</button><button type="button" class="btn btn-secondary" id="tt2-stop" style="display:none;">🔇 Tắt chuông</button></div>
+        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="tt2-go" style="min-width:130px;">Bắt đầu</button><button type="button" class="btn btn-outline" id="tt2-reset">↺ Đặt lại</button><button type="button" class="btn btn-secondary" id="tt2-stop" style="display:none;">🔇 Tắt chuông</button></div>
         <div class="tb-row" style="justify-content:center;">
           <label>Âm báo hết giờ <select id="tt2-snd" class="form-input" style="width:auto;"><option value="bell">Chuông</option><option value="beep">Bíp bíp</option><option value="siren">Còi báo động</option><option value="drum">Trống</option><option value="melody">Giai điệu</option><option value="off">Không phát âm</option></select></label>
           <label>Lặp <select id="tt2-rep" class="form-input" style="width:auto;"><option value="1">1 lần</option><option value="2">2 lần</option><option value="3" selected>3 lần</option><option value="5">5 lần</option></select></label>
           <label>Âm lượng <input type="range" id="tt2-vol" min="0.1" max="1" step="0.05" value="0.7"></label>
           <label><input type="checkbox" id="tt2-tick" checked> Bíp mỗi giây 5 giây cuối</label>
-          <button type="button" class="btn btn-outline btn-sm" id="tt2-test">🔈 Thử âm</button></div>`;
+          <button type="button" class="btn btn-outline btn-sm" id="tt2-test">Thử âm</button></div>`;
       let total = 300000, left = 300000, endAt = 0, run = false, iv = 0, lastTick = -1;
       const fmt = ms => { const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(x).padStart(2, '0'); };
       const draw = () => {
@@ -7796,26 +8027,26 @@ grant select, insert, update, delete on public.app_backups to anon;
         for (let i = 0; i < rep; i++) tbSndTimers.push(setTimeout(() => { if (tb && tb.key === 'timer') tbBeep(kind, vol); }, i * gap));
         tbSndTimers.push(setTimeout(() => { const b = tbE('tt2-stop'); if (b) b.style.display = 'none'; }, rep * gap));
       };
-      const stop = () => { run = false; clearInterval(iv); tbE('tt2-go').textContent = '▶ Tiếp tục'; };
+      const stop = () => { run = false; clearInterval(iv); tbE('tt2-go').textContent = 'Tiếp tục'; };
       const tick = () => {
         left = Math.max(0, endAt - Date.now()); draw();
         const sec = Math.ceil(left / 1000);
         if (left > 0 && sec <= 5 && sec !== lastTick && tbE('tt2-tick').checked && tbE('tt2-snd').value !== 'off') { lastTick = sec; tbBeep('tick', +tbE('tt2-vol').value); }
-        if (left <= 0) { stop(); tbE('tt2-go').textContent = '▶ Bắt đầu'; sound(); }
+        if (left <= 0) { stop(); tbE('tt2-go').textContent = 'Bắt đầu'; sound(); }
       };
       tbE('tt2-go').onclick = () => {
         if (run) { stop(); return; }
         if (left <= 0 || (left === total && !total)) setFromInputs();
         if (left <= 0) return;
         tbStopSound(); tbBeep('off', 0);
-        run = true; lastTick = -1; endAt = Date.now() + left; tbE('tt2-go').textContent = '⏸ Tạm dừng';
+        run = true; lastTick = -1; endAt = Date.now() + left; tbE('tt2-go').textContent = 'Tạm dừng';
         iv = setInterval(tick, 200); tick();
       };
-      tbE('tt2-reset').onclick = () => { stop(); tbStopSound(); tbE('tt2-stop').style.display = 'none'; tbE('tt2-go').textContent = '▶ Bắt đầu'; setFromInputs(); };
+      tbE('tt2-reset').onclick = () => { stop(); tbStopSound(); tbE('tt2-stop').style.display = 'none'; tbE('tt2-go').textContent = 'Bắt đầu'; setFromInputs(); };
       tbE('tt2-stop').onclick = () => { tbStopSound(); tbE('tt2-stop').style.display = 'none'; };
       tbE('tt2-test').onclick = () => { tbStopSound(); tbBeep(tbE('tt2-snd').value, +tbE('tt2-vol').value); };
-      body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { stop(); tbE('tt2-m').value = b.dataset.m; tbE('tt2-s').value = b.dataset.s; tbE('tt2-go').textContent = '▶ Bắt đầu'; setFromInputs(); });
-      ['tt2-m', 'tt2-s'].forEach(i => tbE(i).oninput = () => { if (!run) { tbE('tt2-go').textContent = '▶ Bắt đầu'; setFromInputs(); } });
+      body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { stop(); tbE('tt2-m').value = b.dataset.m; tbE('tt2-s').value = b.dataset.s; tbE('tt2-go').textContent = 'Bắt đầu'; setFromInputs(); });
+      ['tt2-m', 'tt2-s'].forEach(i => tbE(i).oninput = () => { if (!run) { tbE('tt2-go').textContent = 'Bắt đầu'; setFromInputs(); } });
       tb.cleanup = () => clearInterval(iv);
       setFromInputs();
     }
@@ -7823,21 +8054,21 @@ grant select, insert, update, delete on public.app_backups to anon;
     /* ---- 4. Bấm giờ ---- */
     function tbStopwatch(body) {
       body.innerHTML = `<div id="sw-disp" class="tb-clock">00:00.00</div>
-        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="sw-go" style="min-width:130px;">▶ Bắt đầu</button><button type="button" class="btn btn-secondary" id="sw-lap">⚑ Ghi vòng</button><button type="button" class="btn btn-outline" id="sw-reset">↺ Đặt lại</button></div>
+        <div class="tb-row" style="justify-content:center;"><button type="button" class="btn btn-primary" id="sw-go" style="min-width:130px;">Bắt đầu</button><button type="button" class="btn btn-secondary" id="sw-lap">⚑ Ghi vòng</button><button type="button" class="btn btn-outline" id="sw-reset">↺ Đặt lại</button></div>
         <div id="sw-laps" class="tb-laps"></div>`;
       let acc = 0, start = 0, run = false, raf = 0; const laps = [];
       const cur = () => acc + (run ? performance.now() - start : 0);
       const fmt = ms => { const c = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000) % 60, m = Math.floor(ms / 60000); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '.' + String(c).padStart(2, '0'); };
       const loop = () => { tbE('sw-disp').textContent = fmt(cur()); if (run) raf = requestAnimationFrame(loop); };
-      tbE('sw-go').onclick = () => { if (run) { acc = cur(); run = false; tbE('sw-go').textContent = '▶ Tiếp tục'; loop(); } else { start = performance.now(); run = true; tbE('sw-go').textContent = '⏸ Tạm dừng'; loop(); } };
+      tbE('sw-go').onclick = () => { if (run) { acc = cur(); run = false; tbE('sw-go').textContent = 'Tiếp tục'; loop(); } else { start = performance.now(); run = true; tbE('sw-go').textContent = 'Tạm dừng'; loop(); } };
       tbE('sw-lap').onclick = () => { if (!run && !acc) return; const t = cur(); laps.unshift({ t, d: t - (laps.length ? laps[0].t : 0) }); tbE('sw-laps').innerHTML = laps.map((l, i) => `<div>Vòng ${laps.length - i}: <b>${fmt(l.d)}</b> <span class="tb-note">(tổng ${fmt(l.t)})</span></div>`).join(''); };
-      tbE('sw-reset').onclick = () => { run = false; acc = 0; laps.length = 0; tbE('sw-laps').innerHTML = ''; tbE('sw-go').textContent = '▶ Bắt đầu'; loop(); };
+      tbE('sw-reset').onclick = () => { run = false; acc = 0; laps.length = 0; tbE('sw-laps').innerHTML = ''; tbE('sw-go').textContent = 'Bắt đầu'; loop(); };
       tb.cleanup = () => cancelAnimationFrame(raf);
     }
 
     /* ---- 5. Vòng quay ---- */
     function tbWheel(body) {
-      body.innerHTML = tbRosterHTML('tw') + `<div class="tb-row"><label><input type="checkbox" id="tw-rm"> Loại người đã trúng khỏi vòng quay</label><button type="button" class="btn btn-primary" id="tw-spin">🎡 Quay</button><button type="button" class="btn btn-outline" id="tw-reset">Làm lại</button></div>
+      body.innerHTML = tbRosterHTML('tw') + `<div class="tb-row"><label><input type="checkbox" id="tw-rm"> Loại người đã trúng khỏi vòng quay</label><button type="button" class="btn btn-primary" id="tw-spin">Quay</button><button type="button" class="btn btn-outline" id="tw-reset">Làm lại</button></div>
         <div style="text-align:center;"><canvas id="tw-cv" width="460" height="460" style="max-width:100%; height:auto;"></canvas><div id="tw-res" class="tb-big" style="font-size:2rem;"></div></div>`;
       let names = [], ang = 0, spin = false, raf = 0;
       const draw = () => {
@@ -7861,7 +8092,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           if (p < 1) { raf = requestAnimationFrame(step); return; }
           spin = false;
           const s = 2 * Math.PI / names.length, a = (((-Math.PI / 2 - ang) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), i = Math.min(names.length - 1, Math.floor(a / s));
-          tbE('tw-res').textContent = '🎉 ' + names[i];
+          tbE('tw-res').textContent = names[i];
           if (tbE('tw-rm').checked) { names.splice(i, 1); draw(); }
         };
         raf = requestAnimationFrame(step);
@@ -7889,10 +8120,10 @@ grant select, insert, update, delete on public.app_backups to anon;
     /* ---- 7. Xúc xắc, đồng xu, số ngẫu nhiên ---- */
     function tbDice(body) {
       body.innerHTML = `<div class="tb-gcard" style="margin-bottom:14px; text-align:center;"><div class="tb-gtitle">Xúc xắc</div>
-          <div class="tb-row" style="justify-content:center;"><label>Số viên <select id="td-n" class="form-input" style="width:auto;"><option>1</option><option>2</option><option>3</option></select></label><button type="button" class="btn btn-primary" id="td-roll">🎲 Tung</button></div><div id="td-out" class="tb-big">⚀</div></div>
-        <div class="tb-gcard" style="margin-bottom:14px; text-align:center;"><div class="tb-gtitle">Đồng xu</div><button type="button" class="btn btn-primary" id="tc2-go">🪙 Tung đồng xu</button><div id="tc2-out" class="tb-big">—</div></div>
+          <div class="tb-row" style="justify-content:center;"><label>Số viên <select id="td-n" class="form-input" style="width:auto;"><option>1</option><option>2</option><option>3</option></select></label><button type="button" class="btn btn-primary" id="td-roll">Tung xúc xắc</button></div><div id="td-out" class="tb-big">⚀</div></div>
+        <div class="tb-gcard" style="margin-bottom:14px; text-align:center;"><div class="tb-gtitle">Đồng xu</div><button type="button" class="btn btn-primary" id="tc2-go">Tung đồng xu</button><div id="tc2-out" class="tb-big">—</div></div>
         <div class="tb-gcard" style="text-align:center;"><div class="tb-gtitle">Số ngẫu nhiên</div>
-          <div class="tb-row" style="justify-content:center;"><label>Từ <input id="tn-a" type="number" value="1" class="form-input" style="width:90px;"></label><label>đến <input id="tn-b" type="number" value="40" class="form-input" style="width:90px;"></label><button type="button" class="btn btn-primary" id="tn-go">🔢 Bốc số</button></div><div id="tn-out" class="tb-big">—</div></div>`;
+          <div class="tb-row" style="justify-content:center;"><label>Từ <input id="tn-a" type="number" value="1" class="form-input" style="width:90px;"></label><label>đến <input id="tn-b" type="number" value="40" class="form-input" style="width:90px;"></label><button type="button" class="btn btn-primary" id="tn-go">Bốc số</button></div><div id="tn-out" class="tb-big">—</div></div>`;
       const faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
       const anim = (fn, done) => { let i = 0; const t = () => { if (!tb || tb.key !== 'dice') return; fn(); if (++i < 10) setTimeout(t, 55 + i * 12); else done && done(); }; t(); };
       tbE('td-roll').onclick = () => { const n = +tbE('td-n').value; anim(() => { tbE('td-out').textContent = Array.from({ length: n }, () => faces[tbRand(6)]).join(' '); }); };
@@ -7925,7 +8156,7 @@ grant select, insert, update, delete on public.app_backups to anon;
           const bar = tbE('tn2-bar'), st = tbE('tn2-status'); if (!bar) return;
           bar.style.width = lvl + '%'; const over = lvl > th();
           bar.style.background = over ? '#dc2626' : lvl > th() * 0.7 ? '#f59e0b' : '#16a34a';
-          st.textContent = over ? '🔴 Ồn quá! Cả lớp nhỏ tiếng lại nhé' : lvl > th() * 0.7 ? '🟡 Hơi ồn' : '🟢 Lớp học yên tĩnh';
+          st.textContent = over ? 'Ồn quá! Cả lớp nhỏ tiếng lại nhé' : lvl > th() * 0.7 ? 'Hơi ồn' : 'Lớp học yên tĩnh';
           if (over && tbE('tn2-alarm').checked && Date.now() - lastAlarm > 4000) { lastAlarm = Date.now(); tbBeep('beep', 0.6); }
           raf = requestAnimationFrame(loop);
         };
@@ -7977,7 +8208,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         return `<button type="button" role="tab" id="tt-tab-${t.id}" aria-selected="${t.id === ttTab}" aria-controls="tt-panel" class="btn ${t.id === ttTab ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="ttSetTab('${t.id}')">${escapeHtml(t.label)}${n ? ' (' + n + ')' : ''}</button>`;
       }).join('')}</div>`;
       const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
-        ${canEdit && ttOnline ? '<button type="button" class="btn btn-secondary btn-sm" onclick="ttNew()">＋ Thêm công cụ (tệp HTML)</button>' : ''}
+        ${canEdit && ttOnline ? '<button type="button" class="btn btn-secondary btn-sm btn-ico" onclick="ttNew()"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm công cụ (tệp HTML)</button>' : ''}
         ${ttOnline ? '<button type="button" class="btn btn-outline btn-sm" onclick="ttLoad()">Tải lại</button>' : ''}</div>`;
       const mine = ttTools.filter(t => t.tab === cur.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
       const cards = mine.map(t => `
@@ -7986,23 +8217,16 @@ grant select, insert, update, delete on public.app_backups to anon;
           <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px; overflow-wrap:anywhere;">${escapeHtml(t.name)}</div>
           ${t.desc ? `<p style="font-size:0.86rem; color:var(--ink-muted); white-space:pre-wrap; margin-bottom:8px;">${escapeHtml(t.desc)}</p>` : ''}
           <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="ttRun('${escapeHtml(t.id)}')">▶ Chạy</button>
+            <button type="button" class="btn btn-primary btn-sm btn-ico" onclick="ttRun('${escapeHtml(t.id)}')"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>Chạy</button>
             ${canEdit ? `<button type="button" class="btn btn-outline btn-sm" onclick="ttEdit('${escapeHtml(t.id)}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="ttDelete('${escapeHtml(t.id)}')">Xóa</button>` : ''}
           </div>
-        </div>`).join('');
-      const stat = (cur.items || []).map((it, idx) => `
-        <div class="workspace-box">
-          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">GỢI Ý ${idx + 1}</div>
-          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px;">${escapeHtml(it.name)}</div>
-          <p style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(it.detail)}</p>
         </div>`).join('');
       let body = '';
       if (!ttOnline) body += '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và đồng bộ công cụ được. Quản trị viên cần kết nối Supabase trước.</div>';
       else if (!ttLoaded) body += '<div style="text-align:center; padding:14px; color:var(--ink-muted);">Đang tải công cụ...</div>';
       if (cur.id === 'chung') body += `<div class="kg-section-title">Công cụ có sẵn</div><div class="workspace-list">${tbCardsHTML()}</div>`;
       if (cards) body += `${cur.id === 'chung' ? '<div class="kg-section-title">Công cụ do thầy tải lên</div>' : ''}<div class="workspace-list">${cards}</div>`;
-      if (stat) body += `<div class="kg-section-title">Gợi ý công cụ</div><div class="workspace-list">${stat}</div>`;
-      if (!cards && !stat && ttLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có công cụ nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm công cụ" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
+      if (!cards && cur.id !== 'chung' && ttLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có công cụ nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm công cụ" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
       return bar + head + `<div role="tabpanel" id="tt-panel" aria-labelledby="tt-tab-${cur.id}">${body}</div>`;
     }
 
@@ -8026,7 +8250,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const d = ttDraft, tabs = ttTabs();
       return `<div class="as-card">
         <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa công cụ' : 'Thêm công cụ bằng tệp HTML'}</h3>
-        <div class="alert-box alert-info" style="font-size:0.84rem;">Công cụ được lưu lên Supabase và tự xuất hiện cho mọi người, bấm <b>"▶ Chạy"</b> là dùng được ngay. Nên dùng tệp HTML <b>tự chứa</b> (CSS, JS, ảnh nhúng sẵn trong một tệp), tối đa ${ttFmtSize(TT_MAX)}. Công cụ chạy trong khung riêng biệt: không đọc được dữ liệu của web, và dữ liệu công cụ tự lưu (nếu có) chỉ giữ trong lần chạy đó.</div>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Công cụ được lưu lên Supabase và tự xuất hiện cho mọi người, bấm <b>"Chạy"</b> là dùng được ngay. Nên dùng tệp HTML <b>tự chứa</b> (CSS, JS, ảnh nhúng sẵn trong một tệp), tối đa ${ttFmtSize(TT_MAX)}. Công cụ chạy trong khung riêng biệt: không đọc được dữ liệu của web, và dữ liệu công cụ tự lưu (nếu có) chỉ giữ trong lần chạy đó.</div>
         <div class="form-group"><label class="form-label">Thẻ</label><select class="form-select" onchange="ttDraft.tab = this.value">${tabs.map(t => `<option value="${t.id}" ${t.id === d.tab ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}</select></div>
         <div class="form-group"><label class="form-label">Tên công cụ</label><input class="form-input" id="tt-name" type="text" maxlength="120" value="${escapeHtml(d.name)}" oninput="ttDraft.name = this.value"></div>
         <div class="form-group"><label class="form-label">Mô tả ngắn (không bắt buộc)</label><textarea class="form-input" rows="3" maxlength="500" oninput="ttDraft.desc = this.value">${escapeHtml(d.desc)}</textarea></div>
@@ -8121,7 +8345,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       o.innerHTML = `<div style="display:flex; gap:10px; align-items:center; padding:8px 12px; background:var(--blue-deep); color:#fff;">
           <strong style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.name)}</strong>
           <button type="button" class="btn btn-outline btn-sm" id="tt-run-reload" style="background:#fff;">Tải lại</button>
-          <button type="button" class="btn btn-outline btn-sm" id="tt-run-close" style="background:#fff;">✕ Đóng</button></div>
+          <button type="button" class="btn btn-outline btn-sm" id="tt-run-close" style="background:#fff; display:inline-flex; align-items:center; gap:6px;"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng</button></div>
         <div id="tt-run-body" style="flex:1; min-height:0; background:#fff; display:flex; align-items:center; justify-content:center; color:var(--ink-muted);">Đang tải công cụ...</div>`;
       document.body.appendChild(o); document.body.style.overflow = 'hidden';
       o.querySelector('#tt-run-close').onclick = ttCloseRun;
@@ -8859,6 +9083,9 @@ grant select, insert, update, delete on public.app_backups to anon;
     let cloudDirty = false;        // còn thay đổi chưa được sao lưu
     let cloudRetryTimer = null;
     let lastHistoryPushAt = 0;
+    let cloudMetaOkAt = 0;         // lần gần nhất đã xác nhận bản trên Supabase khớp với máy này
+    let lastCloudSig = '';         // dấu vân tay nội dung lần sao lưu thành công gần nhất (giống hệt thì không gửi lại)
+    let lastCloudKB = 0;
     let syncState = { kind: 'idle', detail: '' };
 
     function autoSyncEnabled() {
@@ -8900,19 +9127,24 @@ grant select, insert, update, delete on public.app_backups to anon;
         side.style.textDecoration = needAction ? 'underline' : '';
         side.onclick = needAction ? () => pushBackupToCloud({ history: true }) : null;
       }
-      setCloudInfo(text + (tip && syncState.kind === 'error' ? ' — ' + tip : ''));
+      let extra = '';
+      if (syncState.kind === 'ok' && lastCloudKB) extra += ' • dung lượng ' + (lastCloudKB >= 1024 ? (lastCloudKB / 1024).toFixed(1) + ' MB' : lastCloudKB + ' KB');
+      const pimg = (appState.settings.welcomePopup || {}).imageUrl || '';
+      if (/^data:/.test(pimg) && pimg.length > 250000) extra += ' • ảnh pop-up chào mừng đang rất nặng (' + Math.round(pimg.length / 1024) + ' KB), hãy tải lại ảnh để được nén tự động';
+      setCloudInfo(text + extra + (tip && syncState.kind === 'error' ? ' — ' + tip : ''));
     }
     async function pushBackupToCloud(opts = {}) {
       const sb = cloudCfg();
       if (!sb) { if (!opts.silent) showSettingsFeedback('Hãy nhập và lưu Supabase URL + Anon Key trước.', 'error'); renderSyncStatus(); return false; }
-      if (cloudBusy) { cloudDirty = true; return false; }
+      if (cloudBusy) { cloudDirty = true; if (opts.silent) { clearTimeout(cloudTimer); cloudTimer = setTimeout(() => pushBackupToCloud(opts), 1500); } return false; }   // đang bận: hẹn gửi lại, không bỏ rơi thay đổi
       cloudBusy = true; cloudPushing = true; cloudDirty = false;
       clearTimeout(cloudTimer); clearTimeout(cloudRetryTimer);
       setSyncStatus('syncing');
       let ok = false;
       try {
-        // Chặn ghi đè nếu trên đám mây có bản mà máy này chưa biết (máy chưa từng đồng bộ, hoặc thiết bị khác đã lưu mới hơn)
-        const meta = await fetchCloudMeta(sb);
+        // Chặn ghi đè nếu trên đám mây có bản mà máy này chưa biết. Tự động sao lưu chỉ kiểm tra tối đa mỗi 60 giây (đỡ một lượt mạng cho mỗi lần lưu)
+        let meta = null;
+        if (opts.manual || !opts.silent || Date.now() - cloudMetaOkAt > 60000) meta = await fetchCloudMeta(sb);
         const unknownCloud = meta && (!sb.lastCloudAt || new Date(meta.updated_at) > new Date(sb.lastCloudAt));
         if (unknownCloud && !opts.force) {
           if (opts.silent) {
@@ -8922,21 +9154,29 @@ grant select, insert, update, delete on public.app_backups to anon;
           }
           if (!confirm(`Trên Supabase đang có bản ${new Date(meta.updated_at).toLocaleString('vi-VN')} (${meta.user_count} hồ sơ) mà máy này chưa kéo về.\nGhi đè bằng dữ liệu của máy này?`)) { cloudDirty = true; setSyncStatus('conflict'); return false; }
         }
+        if (meta) cloudMetaOkAt = Date.now();
+        const payload = buildCloudPayload();
+        delete payload.settings.lastSavedAt;   // nhãn giờ lưu trên máy, không cần đưa lên và làm bản sao lưu luôn "khác"
+        const dataStr = JSON.stringify(payload);
+        if (opts.silent && !opts.history && dataStr === lastCloudSig) {   // không có gì thay đổi so với lần gửi trước
+          setSyncStatus('ok', sb.lastCloudAt || new Date().toISOString()); ok = true; return true;
+        }
         const now = new Date().toISOString();
-        const body = [{ id: 'main', data: buildCloudPayload(), user_count: appState.users.length, device: deviceLabel(), updated_at: now }];
+        const head = JSON.stringify({ id: 'main', user_count: appState.users.length, device: deviceLabel(), updated_at: now });
+        const bodyStr = '[' + head.slice(0, -1) + ',"data":' + dataStr + '}]';
         const wantHistory = !!opts.history;
-        if (wantHistory) body.push({ id: 'hist-' + now, data: body[0].data, user_count: appState.users.length, device: body[0].device, updated_at: now });
         const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
           method: 'POST',
           headers: cloudHeaders(sb, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
-          body: JSON.stringify(body)
+          body: bodyStr
         });
         if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
+        lastCloudSig = dataStr; lastCloudKB = Math.max(1, Math.round(dataStr.length / 1024)); cloudMetaOkAt = Date.now();
         cloudPushing = false; // phần lưu dưới đây là của chính lần sao lưu này, không tính là thay đổi mới
         appState.settings.supabase.lastCloudAt = now;
         persistState(true);
         loadSupabaseConfigUI();
-        if (wantHistory) { lastHistoryPushAt = Date.now(); pruneCloudHistory(sb); }
+        if (wantHistory) { lastHistoryPushAt = Date.now(); cloudPushHistory(sb, dataStr, now); }   // bản lịch sử gửi nền, không bắt người dùng chờ
         setSyncStatus('ok', now);
         if (!opts.silent) showSettingsFeedback(`Đã sao lưu ${appState.users.length} hồ sơ + toàn bộ cài đặt lên Supabase!`, 'success');
         ok = true;
@@ -8958,15 +9198,25 @@ grant select, insert, update, delete on public.app_backups to anon;
       }
     }
 
+    async function cloudPushHistory(sb, dataStr, now) {
+      try {
+        const head = JSON.stringify({ id: 'hist-' + now, user_count: appState.users.length, device: deviceLabel(), updated_at: now });
+        const r = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?on_conflict=id`, {
+          method: 'POST',
+          headers: cloudHeaders(sb, { Prefer: 'resolution=merge-duplicates,return=minimal' }),
+          body: '[' + head.slice(0, -1) + ',"data":' + dataStr + '}]'
+        });
+        if (r.ok) pruneCloudHistory(sb);
+      } catch (e) { /* bỏ qua: bản chính đã lưu xong */ }
+    }
     async function pruneCloudHistory(sb) {
       try {
         const res = await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.hist-*&select=id&order=id.desc`, { headers: cloudHeaders(sb) });
         if (!res.ok) return;
         const rows = await res.json();
         const old = rows.slice(CLOUD_HISTORY_KEEP).map(r => r.id);
-        for (const id of old) {
-          await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: cloudHeaders(sb) });
-        }
+        if (!old.length) return;
+        await fetch(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=in.(${old.map(id => '"' + id + '"').join(',')})`, { method: 'DELETE', headers: cloudHeaders(sb) });
       } catch (e) { /* bỏ qua */ }
     }
 
@@ -9000,6 +9250,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         renderClassModulesUI();
         refreshAdminViews();
         loadSupabaseConfigUI();
+        cloudMetaOkAt = Date.now(); lastCloudSig = '';
         showSettingsFeedback(`Đã khôi phục ${appState.users.length} hồ sơ và toàn bộ cài đặt từ Supabase!`, 'success');
       } catch (e) {
         cloudBusy = false;
@@ -9087,7 +9338,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       cloudDirty = true;
       setSyncStatus('pending');
       clearTimeout(cloudTimer);
-      cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 800);
+      cloudTimer = setTimeout(() => pushBackupToCloud({ silent: true, history: historyDue() }), 2500);   // gom nhiều lần chỉnh sửa liên tiếp thành một lần gửi
     }
 
     // Rời trang / chuyển tab khi còn thay đổi chưa sao lưu: sao lưu ngay
@@ -9350,6 +9601,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       } finally {
         profSyncing = false;
         cloudBusy = false;
+        if (cloudDirty && typeof autoSyncEnabled === 'function' && autoSyncEnabled()) setTimeout(scheduleAutoCloudSync, 0);   // có thay đổi chờ gửi trong lúc đồng bộ hồ sơ
       }
     }
 
@@ -9399,7 +9651,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     function scheduleProfileSync() {
       if (profSyncing || !cloudCfg()) return;
       clearTimeout(profTimer);
-      profTimer = setTimeout(() => syncProfiles(), 800);
+      profTimer = setTimeout(() => syncProfiles(), 2000);
     }
 
     async function manualRefreshFromCloud() {
