@@ -1390,6 +1390,7 @@
       border-radius: 999px; padding: 3px 11px;
     }
     .edu-bottom-grid { gap: 28px; align-items: start; }
+    .edu-bottom-grid:has(#home-posts-panel.hidden) { grid-template-columns: 1fr; }
     .section-panel { padding: 24px 26px; }
     .posts-subtitle {
       display: flex; align-items: center; gap: 8px;
@@ -2866,13 +2867,17 @@ grant select, insert, update, delete on public.app_backups to anon;
       {
         id: 'games',
         title: 'Trò chơi',
-        shortDesc: 'Trò chơi ô chữ văn học, đuổi hình bắt chữ tác phẩm và thử thách phản xạ dẫn chứng.',
+        shortDesc: 'Trò chơi học tập theo từng khối lớp, chạy trực tiếp trong web.',
         tag: 'HỌC VUI CÙNG GENZ',
-        items: [
-          { name: 'Giải mã câu thơ & Nhân vật', detail: 'Đoán tên tác phẩm và thông điệp cốt lõi qua các gợi ý ngắn gọn.' },
-          { name: 'Thử thách 60 giây tìm dẫn chứng', detail: 'Nối nhanh sự kiện đời sống hoặc nhân vật văn học phù hợp với chủ đề.' },
-          { name: 'Vòng quay từ vựng đắt giá', detail: 'Bốc thăm tính từ, động từ giàu sắc thái để làm mới câu văn nghị luận.' }
-        ]
+        // 5 thẻ: Chung + khối 6, 7, 8, 9. Thêm trò chơi bằng tệp HTML ở từng thẻ (giống Công cụ dạy học).
+        tabs: [
+          { id: 'chung', label: 'Chung', items: [] },
+          { id: 'k6', label: 'Khối 6', items: [] },
+          { id: 'k7', label: 'Khối 7', items: [] },
+          { id: 'k8', label: 'Khối 8', items: [] },
+          { id: 'k9', label: 'Khối 9', items: [] }
+        ],
+        items: []
       },
       {
         id: 'assignments',
@@ -2928,13 +2933,9 @@ grant select, insert, update, delete on public.app_backups to anon;
       {
         id: 'exam-bank',
         title: 'Kho đề kiểm tra',
-        shortDesc: 'Tổng hợp đề thi thử, đề kiểm tra các năm kèm gợi ý định hướng làm bài chi tiết.',
+        shortDesc: 'Kho đề phân loại theo loại đề và khối lớp, mỗi đề có chú thích riêng.',
         tag: 'NGÂN HÀNG ĐỀ',
-        items: [
-          { name: 'Bộ đề luyện thi vào 10 & THPT', detail: 'Cập nhật cấu trúc đề mới, đa dạng ngữ liệu thơ, truyện và văn bản thông tin.' },
-          { name: 'Đề chuyên & Bồi dưỡng học sinh giỏi', detail: 'Các câu hỏi nâng cao đòi hỏi tư duy phản biện và chiều sâu cảm thụ.' },
-          { name: 'Gợi ý hướng dẫn chấm & thang điểm', detail: 'Giúp học viên tự đối chiếu bài làm và nhận diện tiêu chí ăn điểm.' }
-        ]
+        items: []
       },
       {
         id: 'lit-blog',
@@ -3019,10 +3020,7 @@ grant select, insert, update, delete on public.app_backups to anon;
         // Kết quả học tập: { [classId]: { [sid]: { hk1: {tx:[4], gk, ck, note}, hk2: {...} } } }; đồng bộ cùng cài đặt
         grades: {},
         // Bài viết hiển thị ở Trang chủ (pinned = bài ghim, featured = bài nổi bật); nằm trong settings để đồng bộ Supabase
-        posts: [
-          { id: 'p-001', title: 'Tản văn: Một ngày sống chậm lại', excerpt: 'Những trang viết nhỏ ghi lại cảm xúc chân thật từ đời sống quanh ta.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-27', pinned: false, featured: true },
-          { id: 'p-002', title: 'Góc nhìn GenZ: Đọc văn giữa kỷ nguyên số', excerpt: 'Trò chuyện về cách giữ sự tập trung và rung cảm trước cái đẹp.', author: 'Lớp văn thầy Hiếu', category: 'Blog văn chương', moduleId: 'lit-blog', date: '2026-11-26', pinned: false, featured: true }
-        ],
+        posts: [],
         featureFlags: {
           welcomePopup: true,
           moreMenuDropdown: true,
@@ -3083,6 +3081,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       ]
     };
 
+    const FAKE_POST_IDS = ['p-001', 'p-002'];   // 2 bài viết mẫu ảo trước đây, đã bỏ
     let appState = loadInitialState();
     let currentUser = null;
     let currentUserFilter = 'all';
@@ -3118,9 +3117,9 @@ grant select, insert, update, delete on public.app_backups to anon;
                 },
                 welcomePopup: mergedPopup,
                 featureFlags: mergedFlags,
-                posts: Array.isArray(parsed.settings && parsed.settings.posts) ? parsed.settings.posts
+                posts: (Array.isArray(parsed.settings && parsed.settings.posts) ? parsed.settings.posts
                   : Array.isArray(parsed.posts) ? parsed.posts
-                  : JSON.parse(JSON.stringify(DEFAULT_STATE.settings.posts))
+                  : []).filter(p => !FAKE_POST_IDS.includes(p && p.id))
               },
               users: parsed.users.map(u => ({ ...u, role: normRole(u.role) }))
             };
@@ -3348,7 +3347,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     function handleLogout() {
       { const _m = document.getElementById('ann-pop-modal'); if (_m) _m.classList.add('hidden'); }
       currentUser = null;
-      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); rfReset(); bkReset(); tbClose();
+      grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); gmReset(); ebReset(); rfReset(); bkReset(); tbClose();
       const asRootOut = document.getElementById('as-root'); if (asRootOut) asRootOut.innerHTML = '';
       const kgRootOut = document.getElementById('kg-root'); if (kgRootOut) kgRootOut.innerHTML = '';
       const grRootOut = document.getElementById('gr-root'); if (grRootOut) grRootOut.innerHTML = '';   // không để điểm lại trên màn hình sau khi đăng xuất
@@ -3412,7 +3411,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       if (quoteBox) quoteBox.classList.toggle('hidden', !isFeatureEnabled('literaryQuote'));
       if (liveBox) liveBox.classList.toggle('hidden', !isFeatureEnabled('liveGreeting'));
       if (typeof updateTopbarLive === 'function') updateTopbarLive();
-      if (bulletinPanel) bulletinPanel.classList.toggle('hidden', !isFeatureEnabled('bulletinBoard'));
+      if (bulletinPanel) bulletinPanel.classList.toggle('hidden', !isFeatureEnabled('bulletinBoard') || !homePosts().length);
       if (profilePanel) profilePanel.classList.toggle('hidden', !isFeatureEnabled('personalProfile'));
       if (!isFeatureEnabled('editPersonalProfile')) {
         toggleEditProfile(false);
@@ -3850,11 +3849,19 @@ grant select, insert, update, delete on public.app_backups to anon;
         (p.excerpt ? '<p class="post-excerpt">' + escapeHtml(p.excerpt) + '</p>' : '') +
         '</div>';
     }
+    // Danh sách bài viết thật (đã loại 2 bài mẫu ảo kể cả khi dữ liệu cũ từ máy hoặc Supabase còn giữ lại)
+    function homePosts() {
+      let posts = Array.isArray(appState.settings.posts) ? appState.settings.posts : [];
+      if (posts.some(p => p && FAKE_POST_IDS.includes(p.id))) { posts = posts.filter(p => !(p && FAKE_POST_IDS.includes(p.id))); appState.settings.posts = posts; }
+      return posts;
+    }
     function renderHomePosts() {
       const pinBox = document.getElementById('home-pinned-list');
       const featBox = document.getElementById('home-featured-list');
       if (!pinBox || !featBox) return;
-      const posts = Array.isArray(appState.settings.posts) ? appState.settings.posts : [];
+      const posts = homePosts();
+      const panel = document.getElementById('home-posts-panel');
+      if (panel) panel.classList.toggle('hidden', !posts.length || !isFeatureEnabled('bulletinBoard'));
       const byDate = (a, b) => String(b.date || '').localeCompare(String(a.date || ''));
       const pinned = posts.filter(p => p.pinned).sort(byDate);
       const featured = posts.filter(p => p.featured && !p.pinned).sort(byDate);
@@ -4991,6 +4998,12 @@ grant select, insert, update, delete on public.app_backups to anon;
       } else if (moduleId === 'lit-blog' && currentUser) {
         interactiveArea.innerHTML = '<div id="bl-root"></div>';
         blOpenModule();
+      } else if (moduleId === 'games' && currentUser) {
+        interactiveArea.innerHTML = '<div id="gm-root"></div>';
+        gmOpenModule();
+      } else if (moduleId === 'exam-bank' && currentUser) {
+        interactiveArea.innerHTML = '<div id="eb-root"></div>';
+        ebOpenModule();
       } else {
         interactiveArea.innerHTML = `
           <div class="alert-box alert-info" style="margin-bottom:0;">
@@ -5013,7 +5026,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       `).join('');
       const staffManager = moduleId === 'class-management' && currentUser && rankOf(currentUser) >= 1;
       if (studentCM) { itemsGrid.innerHTML = ''; return; }
-      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'references' || moduleId === 'reading' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
+      if (moduleId === 'grades' || moduleId === 'lit-kingdom' || moduleId === 'lit-blog' || moduleId === 'teaching-tools' || moduleId === 'games' || moduleId === 'exam-bank' || moduleId === 'references' || moduleId === 'reading' || moduleId === 'assignments' || moduleId === 'tests') { itemsGrid.innerHTML = ''; return; }
       itemsGrid.innerHTML = staffManager
         ? `<details class="cm-extra"><summary>Gợi ý hoạt động quản lý lớp</summary><div class="workspace-list" style="margin-top:10px;">${itemsHTML}</div></details>`
         : itemsHTML;
@@ -7011,7 +7024,7 @@ grant select, insert, update, delete on public.app_backups to anon;
     let rfDocs = [], rfLoaded = false, rfOnline = true, rfMode = 'list', rfDraft = null, rfBusy = false, rfQuery = '', rfFilter = 'all', rfBlobs = {}, rfLibP = {}, rfKeyHandler = null, rfReader = null;
 
     function rfCanEdit() { return myRank() >= 2; }
-    function rfFind(id) { return rfDocs.find(d => d.id === id); }
+    function rfFind(id) { return rfDocs.find(d => d.id === id) || ebDocs.find(d => d.id === id); }
     function rfExt(name) { const m = /\.([a-z0-9]+)$/i.exec(name || ''); return m ? m[1].toLowerCase() : ''; }
     function rfFmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB'; }
     function rfCanRead(d) { return d.ext === 'pdf' || d.ext === 'docx' || d.ext === 'epub'; }
@@ -7192,7 +7205,7 @@ grant select, insert, update, delete on public.app_backups to anon;
       const worker = async () => {
         while (queue.length) {
           const i = queue.shift();
-          const row = await asCloudGet('refdocpart-' + d.id + '-' + d.v + '-' + String(i).padStart(3, '0'));
+          const row = await asCloudGet((d.pp || 'refdocpart-') + d.id + '-' + d.v + '-' + String(i).padStart(3, '0'));
           if (!row || typeof row.b !== 'string') throw new Error('Thiếu phần ' + (i + 1) + '/' + d.chunks + ' của tệp');
           parts[i] = rfB64ToBytes(row.b); done++;
           if (onProgress) onProgress(done, d.chunks);
@@ -8369,6 +8382,474 @@ grant select, insert, update, delete on public.app_backups to anon;
       };
       o.querySelector('#tt-run-reload').onclick = mount;
       mount();
+    }
+
+    /* ================= TRÒ CHƠI: 5 thẻ (Chung, Khối 6, 7, 8, 9) + thêm trò chơi bằng tệp HTML =================
+       Quản trị viên / Trợ lý thêm tệp HTML vào từng thẻ; mọi người dùng bấm "Chạy" để mở trò chơi ngay trong web.
+       Supabase (bảng app_backups): game-<id> = thông tin trò chơi { tab, name, desc, size, v, chunks };
+       gamehtml-<id>-<v>-<nnn> = nội dung tệp HTML, cắt thành nhiều phần để không quá nặng một dòng.
+       Trò chơi chạy trong iframe sandbox (không có allow-same-origin) nên không đọc được dữ liệu của web chính. */
+    const GM_CHUNK = 600000, GM_MAX = 5 * 1024 * 1024;
+    let gmTab = 'chung', gmTools = [], gmLoaded = false, gmOnline = true, gmMode = 'list', gmDraft = null, gmBusy = false, gmHtml = {}, gmRunKeyHandler = null;
+
+    function gmCanEdit() { return myRank() >= 2; }
+    function gmFind(id) { return gmTools.find(t => t.id === id); }
+    function gmTabs() { const m = CLASS_MODULES.find(x => x.id === 'games'); return (m && m.tabs) || []; }
+    function gmFmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((n || 0) / 1024)) + ' KB'; }
+    function gmReset() { gmTools = []; gmLoaded = false; gmMode = 'list'; gmDraft = null; gmBusy = false; gmHtml = {}; gmCloseRun(); const r = document.getElementById('gm-root'); if (r) r.innerHTML = ''; }
+    function gmOpenModule() { gmMode = 'list'; gmDraft = null; renderGames(); gmLoad(); }
+    function gmSetTab(id) { gmTab = id; renderGames(); }
+    async function gmLoad(silent) {
+      if (!currentUser) return;
+      if (!cloudCfg()) { gmOnline = false; gmLoaded = true; renderGames(); return; }
+      try {
+        const rows = await blList('game-', 500);
+        gmTools = (rows || []).filter(t => t && t.id && t.name);
+        gmOnline = true;
+      } catch (e) { gmOnline = true; if (!silent) alert('Không tải được danh sách trò chơi (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      gmLoaded = true;
+      if (document.getElementById('gm-root') && gmMode === 'list') renderGames();
+    }
+
+    function renderGames() {
+      const root = document.getElementById('gm-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      root.innerHTML = (gmMode === 'form' && gmDraft && gmCanEdit()) ? gmFormHTML() : gmListHTML();
+    }
+    function gmListHTML() {
+      const tabs = gmTabs();
+      if (!tabs.length) return '';
+      if (!tabs.some(t => t.id === gmTab)) gmTab = tabs[0].id;
+      const cur = tabs.find(t => t.id === gmTab);
+      const canEdit = gmCanEdit();
+      const bar = `<div role="tablist" aria-label="Trò chơi theo khối" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">${tabs.map(t => {
+        const n = gmTools.filter(x => x.tab === t.id).length;
+        return `<button type="button" role="tab" id="gm-tab-${t.id}" aria-selected="${t.id === gmTab}" aria-controls="gm-panel" class="btn ${t.id === gmTab ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="gmSetTab('${t.id}')">${escapeHtml(t.label)}${n ? ' (' + n + ')' : ''}</button>`;
+      }).join('')}</div>`;
+      const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+        ${canEdit && gmOnline ? '<button type="button" class="btn btn-secondary btn-sm btn-ico" onclick="gmNew()"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Thêm trò chơi (tệp HTML)</button>' : ''}
+        ${gmOnline ? '<button type="button" class="btn btn-outline btn-sm" onclick="gmLoad()">Tải lại</button>' : ''}</div>`;
+      const mine = gmTools.filter(t => t.tab === cur.id).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      const cards = mine.map(t => `
+        <div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">TRÒ CHƠI HTML • ${gmFmtSize(t.size)}</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px; overflow-wrap:anywhere;">${escapeHtml(t.name)}</div>
+          ${t.desc ? `<p style="font-size:0.86rem; color:var(--ink-muted); white-space:pre-wrap; margin-bottom:8px;">${escapeHtml(t.desc)}</p>` : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="btn btn-primary btn-sm btn-ico" onclick="gmRun('${escapeHtml(t.id)}')"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>Chạy</button>
+            ${canEdit ? `<button type="button" class="btn btn-outline btn-sm" onclick="gmEdit('${escapeHtml(t.id)}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="gmDelete('${escapeHtml(t.id)}')">Xóa</button>` : ''}
+          </div>
+        </div>`).join('');
+      let body = '';
+      if (!gmOnline) body += '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và đồng bộ trò chơi được. Quản trị viên cần kết nối Supabase trước.</div>';
+      else if (!gmLoaded) body += '<div style="text-align:center; padding:14px; color:var(--ink-muted);">Đang tải trò chơi...</div>';
+      if (cards) body += `<div class="workspace-list">${cards}</div>`;
+      if (!cards && gmLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có trò chơi nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm trò chơi" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
+      return bar + head + `<div role="tabpanel" id="gm-panel" aria-labelledby="gm-tab-${cur.id}">${body}</div>`;
+    }
+
+    /* ---- Thêm / sửa / xóa (Quản trị viên, Trợ lý) ---- */
+    function gmNew() { gmDraft = { editId: '', tab: gmTab, name: '', desc: '', file: null, sending: false }; gmMode = 'form'; renderGames(); }
+    function gmEdit(id) {
+      const t = gmFind(id); if (!t || !gmCanEdit()) return;
+      gmDraft = { editId: id, tab: t.tab, name: t.name, desc: t.desc || '', file: null, sending: false }; gmMode = 'form'; renderGames();
+    }
+    function gmCancel() { gmDraft = null; gmMode = 'list'; renderGames(); }
+    function gmPickFile(inp) {
+      const f = inp.files && inp.files[0]; if (!gmDraft) return;
+      gmDraft.file = f || null;
+      const info = document.getElementById('gm-file-info'), nm = document.getElementById('gm-name');
+      if (f) {
+        if (!gmDraft.name.trim()) { gmDraft.name = f.name.replace(/\.html?$/i, ''); if (nm) nm.value = gmDraft.name; }
+        if (info) info.textContent = f.name + ' • ' + gmFmtSize(f.size) + (f.size > GM_MAX ? ' — quá lớn (tối đa ' + gmFmtSize(GM_MAX) + ')' : '');
+      } else if (info) info.textContent = '';
+    }
+    function gmFormHTML() {
+      const d = gmDraft, tabs = gmTabs();
+      return `<div class="as-card">
+        <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa trò chơi' : 'Thêm trò chơi bằng tệp HTML'}</h3>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Trò chơi được lưu lên Supabase và tự xuất hiện cho mọi người, bấm <b>"Chạy"</b> là dùng được ngay. Nên dùng tệp HTML <b>tự chứa</b> (CSS, JS, ảnh nhúng sẵn trong một tệp), tối đa ${gmFmtSize(GM_MAX)}. Trò chơi chạy trong khung riêng biệt: không đọc được dữ liệu của web, và dữ liệu trò chơi tự lưu (nếu có) chỉ giữ trong lần chạy đó.</div>
+        <div class="form-group"><label class="form-label">Thẻ</label><select class="form-select" onchange="gmDraft.tab = this.value">${tabs.map(t => `<option value="${t.id}" ${t.id === d.tab ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}</select></div>
+        <div class="form-group"><label class="form-label">Tên trò chơi</label><input class="form-input" id="gm-name" type="text" maxlength="120" value="${escapeHtml(d.name)}" oninput="gmDraft.name = this.value"></div>
+        <div class="form-group"><label class="form-label">Mô tả ngắn (không bắt buộc)</label><textarea class="form-input" rows="3" maxlength="500" oninput="gmDraft.desc = this.value">${escapeHtml(d.desc)}</textarea></div>
+        <div class="form-group"><label class="form-label">${d.editId ? 'Thay tệp HTML (bỏ trống nếu chỉ đổi thông tin)' : 'Tệp HTML'}</label><input type="file" accept=".html,.htm,text/html" onchange="gmPickFile(this)"><div id="gm-file-info" style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="gmSave()" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Đang tải lên...' : 'Lưu trò chơi'}</button>
+          <button type="button" class="btn btn-outline" onclick="gmCancel()" ${d.sending ? 'disabled' : ''}>Hủy</button>
+        </div></div>`;
+    }
+    async function gmSave() {
+      const d = gmDraft; if (!d || gmBusy || !gmCanEdit()) return;
+      const name = d.name.trim();
+      if (!name) return alert('Hãy nhập tên trò chơi.');
+      if (!d.editId && !d.file) return alert('Hãy chọn tệp HTML để thêm.');
+      if (d.file && d.file.size > GM_MAX) return alert('Tệp quá lớn (tối đa ' + gmFmtSize(GM_MAX) + ').');
+      if (!cloudCfg()) return alert('Chưa kết nối Supabase nên chưa thêm trò chơi được.');
+      gmBusy = true; d.sending = true; renderGames();
+      let next;
+      try {
+        let html = null;
+        if (d.file) { html = await d.file.text(); if (!/<[a-z!]/i.test(html)) throw new Error('Tệp này không giống một tệp HTML'); }
+        const id = d.editId || 'gl-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const meta = d.editId ? await asCloudGet('game-' + id) : null;
+        if (d.editId && !meta) throw new Error('Trò chơi này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.');
+        const oldV = meta && meta.v;
+        let v = oldV, chunks = meta && meta.chunks, size = meta && meta.size;
+        if (html !== null) {
+          v = Date.now().toString(36);
+          const parts = [];
+          for (let i = 0; i < html.length; i += GM_CHUNK) parts.push(html.slice(i, i + GM_CHUNK));
+          try {
+            for (let i = 0; i < parts.length; i++) await asCloudPut('gamehtml-' + id + '-' + v + '-' + String(i).padStart(3, '0'), { tool: id, n: i, html: parts[i] });
+          } catch (e) { try { await blDeleteRows('like.' + encodeURIComponent('gamehtml-' + id + '-' + v + '-') + '*'); } catch (e2) {} throw e; }
+          chunks = parts.length; size = new Blob([html]).size;
+        }
+        next = Object.assign({}, meta || {}, { id, tab: d.tab, name, desc: d.desc.trim(), v, chunks, size, updatedAt: Date.now() });
+        if (!meta) { next.createdAt = Date.now(); next.addedBy = currentUser.fullName; }
+        await asCloudPut('game-' + id, next);
+        if (html !== null && oldV) { try { await blDeleteRows('like.' + encodeURIComponent('gamehtml-' + id + '-' + oldV + '-') + '*'); } catch (e) {} }
+        const i = gmTools.findIndex(t => t.id === id);
+        if (i >= 0) gmTools[i] = next; else gmTools.push(next);
+        Object.keys(gmHtml).forEach(k => { if (k.startsWith(id + ':')) delete gmHtml[k]; });
+      } catch (e) {
+        gmBusy = false; d.sending = false; renderGames();
+        return alert('Chưa lưu được trò chơi (' + (e.message || e) + ').');
+      }
+      gmBusy = false; gmDraft = null; gmMode = 'list'; gmTab = next.tab; renderGames();
+    }
+    async function gmDelete(id) {
+      const t = gmFind(id); if (!t || !gmCanEdit() || gmBusy) return;
+      if (!confirm('Xóa trò chơi "' + t.name + '"? Không thể khôi phục.')) return;
+      gmBusy = true;
+      try {
+        await blDeleteRows('eq.' + encodeURIComponent('game-' + id));
+        await blDeleteRows('like.' + encodeURIComponent('gamehtml-' + id + '-') + '*');
+        gmTools = gmTools.filter(x => x.id !== id);
+        Object.keys(gmHtml).forEach(k => { if (k.startsWith(id + ':')) delete gmHtml[k]; });
+      } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
+      gmBusy = false; renderGames();
+    }
+
+    /* ---- Chạy trò chơi ---- */
+    async function gmGetHtml(t) {
+      const key = t.id + ':' + t.v;
+      if (gmHtml[key]) return gmHtml[key];
+      const rows = await blList('gamehtml-' + t.id + '-' + t.v + '-', 300, 60000);
+      const parts = (rows || []).filter(r => r && typeof r.html === 'string').sort((a, b) => a.n - b.n);
+      if (!parts.length || parts.length !== t.chunks) throw new Error('Tệp chưa tải đủ (' + parts.length + '/' + t.chunks + ' phần)');
+      return (gmHtml[key] = parts.map(r => r.html).join(''));
+    }
+    // Trong khung sandbox không có allow-same-origin, localStorage/sessionStorage bị chặn: thay bằng bộ nhớ tạm để trò chơi không bị lỗi.
+    function gmInject(html) {
+      const shim = '<script>(function(){function mk(){var d={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}["localStorage","sessionStorage"].forEach(function(n){try{void window[n]}catch(e){try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(e2){}}})})();<\/script>';
+      let m;
+      if ((m = /<head[^>]*>/i.exec(html))) return html.slice(0, m.index + m[0].length) + shim + html.slice(m.index + m[0].length);
+      if ((m = /<html[^>]*>/i.exec(html))) return html.slice(0, m.index + m[0].length) + '<head>' + shim + '</head>' + html.slice(m.index + m[0].length);
+      if ((m = /^\s*<!doctype[^>]*>/i.exec(html))) return html.slice(0, m[0].length) + shim + html.slice(m[0].length);
+      return shim + html;
+    }
+    function gmCloseRun() {
+      const o = document.getElementById('gm-run-overlay');
+      if (o && o.parentNode) o.parentNode.removeChild(o);
+      if (gmRunKeyHandler) { document.removeEventListener('keydown', gmRunKeyHandler); gmRunKeyHandler = null; }
+      if (document.body) document.body.style.overflow = '';
+    }
+    async function gmRun(id) {
+      const t = gmFind(id); if (!t) return;
+      gmCloseRun();
+      const o = document.createElement('div');
+      o.id = 'gm-run-overlay';
+      o.style.cssText = 'position:fixed; inset:0; z-index:9999; background:#0f172a; display:flex; flex-direction:column;';
+      o.innerHTML = `<div style="display:flex; gap:10px; align-items:center; padding:8px 12px; background:var(--blue-deep); color:#fff;">
+          <strong style="flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(t.name)}</strong>
+          <button type="button" class="btn btn-outline btn-sm" id="gm-run-reload" style="background:#fff;">Tải lại</button>
+          <button type="button" class="btn btn-outline btn-sm" id="gm-run-close" style="background:#fff; display:inline-flex; align-items:center; gap:6px;"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Đóng</button></div>
+        <div id="gm-run-body" style="flex:1; min-height:0; background:#fff; display:flex; align-items:center; justify-content:center; color:var(--ink-muted);">Đang tải trò chơi...</div>`;
+      document.body.appendChild(o); document.body.style.overflow = 'hidden';
+      o.querySelector('#gm-run-close').onclick = gmCloseRun;
+      gmRunKeyHandler = ev => { if (ev.key === 'Escape') gmCloseRun(); };
+      document.addEventListener('keydown', gmRunKeyHandler);
+      const body = o.querySelector('#gm-run-body');
+      let html;
+      try { html = await gmGetHtml(t); }
+      catch (e) { if (document.getElementById('gm-run-overlay') === o) body.textContent = 'Không mở được trò chơi: ' + (e.message || e); return; }
+      if (document.getElementById('gm-run-overlay') !== o) return;
+      const mount = () => {
+        body.innerHTML = '';
+        const f = document.createElement('iframe');
+        f.title = t.name;
+        f.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-popups allow-pointer-lock allow-downloads');
+        f.setAttribute('allow', 'fullscreen; autoplay; clipboard-write');
+        f.setAttribute('allowfullscreen', '');
+        f.style.cssText = 'width:100%; height:100%; border:0; background:#fff;';
+        f.srcdoc = gmInject(html);
+        body.appendChild(f);
+      };
+      o.querySelector('#gm-run-reload').onclick = mount;
+      mount();
+    }
+
+    /* ================= KHO ĐỀ KIỂM TRA: thêm đề (Word / PDF), phân loại theo loại đề + khối lớp, chú thích riêng từng đề =================
+       Quản trị viên / Trợ lý thêm, sửa, xóa đề và tùy chỉnh danh sách "Loại đề", "Khối lớp". Kiểm duyệt viên chỉ xem, đọc, tải về.
+       Supabase (bảng app_backups): examdoc-<id> = thông tin đề { title, typeId, gradeId, note, uploader, ext, size, v, chunks, pp };
+       examdocpart-<id>-<v>-<nnn> = nội dung tệp (base64, cắt nhiều phần); examcfg-main = { types:[{id,name}], grades:[{id,name}] }.
+       Đọc online và tải về dùng chung bộ đọc của "Tài liệu tham khảo" (PDF, Word .docx). */
+    const EB_DEFAULT_CFG = {
+      types: [{ id: 'et-1', name: 'Đề kiểm tra thường xuyên' }, { id: 'et-2', name: 'Đề giữa kỳ' }, { id: 'et-3', name: 'Đề cuối kỳ' }, { id: 'et-4', name: 'Đề ôn tập' }],
+      grades: [{ id: 'eg-6', name: 'Khối 6' }, { id: 'eg-7', name: 'Khối 7' }, { id: 'eg-8', name: 'Khối 8' }, { id: 'eg-9', name: 'Khối 9' }]
+    };
+    const EB_EXT = ['pdf', 'docx', 'doc'];
+    let ebDocs = [], ebLoaded = false, ebOnline = true, ebMode = 'list', ebDraft = null, ebBusy = false, ebQuery = '', ebFType = 'all', ebFGrade = 'all', ebCfg = null, ebCfgDraft = null;
+
+    function ebCanEdit() { return myRank() >= 2; }
+    function ebGetCfg() { return ebCfg || EB_DEFAULT_CFG; }
+    function ebNameOf(list, id) { const x = list.find(i => i.id === id); return x ? x.name : ''; }
+    function ebNewId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+    function ebReset() { ebDocs = []; ebLoaded = false; ebMode = 'list'; ebDraft = null; ebCfgDraft = null; ebBusy = false; ebQuery = ''; ebFType = 'all'; ebFGrade = 'all'; const r = document.getElementById('eb-root'); if (r) r.innerHTML = ''; }
+    function ebOpenModule() { ebMode = 'list'; ebDraft = null; ebCfgDraft = null; ebRender(); ebLoad(); }
+    async function ebLoad(silent) {
+      if (!currentUser) return;
+      if (!cloudCfg()) { ebOnline = false; ebLoaded = true; ebRender(); return; }
+      try {
+        const [rows, cfg] = await Promise.all([blList('examdoc-', 1000), asCloudGet('examcfg-main')]);
+        ebDocs = (rows || []).filter(d => d && d.id && d.title);
+        if (cfg && Array.isArray(cfg.types) && Array.isArray(cfg.grades)) ebCfg = { types: cfg.types, grades: cfg.grades };
+        ebOnline = true;
+      } catch (e) { ebOnline = true; if (!silent) alert('Không tải được kho đề (' + (e.message || e) + '). Bấm "Tải lại" để thử lại.'); }
+      ebLoaded = true;
+      if (document.getElementById('eb-root') && ebMode === 'list') ebRender();
+    }
+
+    function ebRender() {
+      const root = document.getElementById('eb-root');
+      if (!root) return;
+      if (!currentUser) { root.innerHTML = ''; return; }
+      if (ebMode === 'form' && ebDraft && ebCanEdit()) { root.innerHTML = ebFormHTML(); return; }
+      if (ebMode === 'cfg' && ebCfgDraft && ebCanEdit()) { root.innerHTML = ebCfgHTML(); return; }
+      ebMode = 'list';
+      const cfg = ebGetCfg();
+      const chip = (cur, id, label, fn, n) => `<button type="button" class="btn ${cur === id ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="${fn}('${escapeHtml(id)}')">${escapeHtml(label)}${n ? ' (' + n + ')' : ''}</button>`;
+      const inGrade = d => ebFGrade === 'all' || d.gradeId === ebFGrade;
+      const inType = d => ebFType === 'all' || d.typeId === ebFType;
+      root.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+          ${ebCanEdit() && ebOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="ebNew()">＋ Thêm đề</button><button type="button" class="btn btn-secondary btn-sm" onclick="ebOpenCfg()">⚙ Tùy chỉnh loại đề &amp; khối lớp</button>' : ''}
+          ${ebOnline ? '<button type="button" class="btn btn-outline btn-sm" onclick="ebLoad()">Tải lại</button>' : ''}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <span style="font-size:0.82rem; font-weight:700; color:var(--blue-deep); min-width:64px;">Khối lớp</span>
+          ${chip(ebFGrade, 'all', 'Tất cả', 'ebSetGrade', ebDocs.filter(inType).length)}${cfg.grades.map(g => chip(ebFGrade, g.id, g.name, 'ebSetGrade', ebDocs.filter(d => inType(d) && d.gradeId === g.id).length)).join('')}
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+          <span style="font-size:0.82rem; font-weight:700; color:var(--blue-deep); min-width:64px;">Loại đề</span>
+          ${chip(ebFType, 'all', 'Tất cả', 'ebSetType', ebDocs.filter(inGrade).length)}${cfg.types.map(t => chip(ebFType, t.id, t.name, 'ebSetType', ebDocs.filter(d => inGrade(d) && d.typeId === t.id).length)).join('')}
+        </div>
+        <div style="margin-bottom:14px;"><input type="text" class="form-input" id="eb-search" style="max-width:340px;" placeholder="Tìm theo tên đề, người đăng, chú thích..." value="${escapeHtml(ebQuery)}" oninput="ebSetQuery(this.value)"></div>
+        <div id="eb-list"></div>`;
+      ebRenderList();
+    }
+    function ebSetQuery(v) { ebQuery = v; ebRenderList(); }
+    function ebSetType(id) { ebFType = id; ebRender(); }
+    function ebSetGrade(id) { ebFGrade = id; ebRender(); }
+    function ebRenderList() {
+      const box = document.getElementById('eb-list');
+      if (!box) return;
+      if (!ebOnline) { box.innerHTML = '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và xem đề được. Quản trị viên cần kết nối Supabase trước.</div>'; return; }
+      if (!ebLoaded) { box.innerHTML = '<div style="text-align:center; padding:18px; color:var(--ink-muted);">Đang tải kho đề...</div>'; return; }
+      const cfg = ebGetCfg(), kw = slugVN(ebQuery || '');
+      const list = ebDocs.filter(d => (ebFType === 'all' || d.typeId === ebFType) && (ebFGrade === 'all' || d.gradeId === ebFGrade)
+        && (!kw || slugVN([d.title, d.uploader, d.note, ebNameOf(cfg.types, d.typeId), ebNameOf(cfg.grades, d.gradeId)].join(' ')).includes(kw))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      if (!list.length) {
+        box.innerHTML = `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">${ebDocs.length ? 'Không có đề nào phù hợp bộ lọc.' : 'Chưa có đề nào.' + (ebCanEdit() ? ' Bấm "＋ Thêm đề" để tải đề Word hoặc PDF lên.' : '')}</div>`;
+        return;
+      }
+      const edit = ebCanEdit();
+      box.innerHTML = `<div class="workspace-list">${list.map(d => {
+        const i = escapeHtml(d.id), tn = ebNameOf(cfg.types, d.typeId), gn = ebNameOf(cfg.grades, d.gradeId);
+        return `<div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">${escapeHtml(tn || 'Chưa phân loại')} • ${escapeHtml(gn || 'Chưa chọn khối')}</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:3px; overflow-wrap:anywhere;">${escapeHtml(d.title)}</div>
+          <div style="font-size:0.8rem; color:var(--ink-muted); margin-bottom:6px;">${RF_LABEL[d.ext] || escapeHtml((d.ext || '').toUpperCase())} • ${rfFmtSize(d.size)} • ${escapeHtml(d.uploader || '—')} • ${blShortDate(d.createdAt)}</div>
+          ${d.note ? `<div style="font-size:0.86rem; color:var(--ink); white-space:pre-wrap; margin-bottom:8px; overflow-wrap:anywhere; background:#FFF9EC; border-left:3px solid var(--gold-vintage); border-radius:6px; padding:7px 10px;"><b style="font-size:0.76rem; color:var(--gold-vintage);">CHÚ THÍCH</b><br>${escapeHtml(d.note)}</div>` : ''}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            ${rfCanRead(d) ? `<button type="button" class="btn btn-primary btn-sm" onclick="rfRead('${i}')">📖 Xem đề</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" onclick="rfDownload('${i}')">⬇ Tải về</button>
+            ${edit ? `<button type="button" class="btn btn-outline btn-sm" onclick="ebEdit('${i}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="ebDelete('${i}')">Xóa</button>` : ''}
+          </div>
+          ${!rfCanRead(d) ? '<div style="font-size:0.76rem; color:var(--ink-muted); margin-top:6px;">Tệp Word đời cũ (.doc) chỉ tải về, chưa xem trực tiếp được.</div>' : ''}
+        </div>`;
+      }).join('')}</div>`;
+    }
+
+    /* ---- Thêm / sửa / xóa đề ---- */
+    function ebNew() {
+      const cfg = ebGetCfg();
+      ebDraft = { editId: '', title: '', typeId: ebFType !== 'all' ? ebFType : '', gradeId: ebFGrade !== 'all' ? ebFGrade : '', uploader: currentUser.fullName || '', note: '', file: null, sending: false, progress: '' };
+      ebMode = 'form'; ebRender();
+    }
+    function ebEdit(id) {
+      const d = rfFind(id); if (!d || !ebCanEdit()) return;
+      ebDraft = { editId: id, title: d.title, typeId: d.typeId || '', gradeId: d.gradeId || '', uploader: d.uploader || '', note: d.note || '', file: null, sending: false, progress: '' };
+      ebMode = 'form'; ebRender();
+    }
+    function ebCancel() { ebDraft = null; ebMode = 'list'; ebRender(); }
+    function ebPickFile(inp) {
+      const f = inp.files && inp.files[0]; if (!ebDraft) return;
+      ebDraft.file = f || null;
+      const info = document.getElementById('eb-file-info'), nm = document.getElementById('eb-title');
+      if (f) {
+        const ext = rfExt(f.name);
+        if (!ebDraft.title.trim()) { ebDraft.title = f.name.replace(/\.[a-z0-9]+$/i, ''); if (nm) nm.value = ebDraft.title; }
+        if (info) info.textContent = f.name + ' • ' + rfFmtSize(f.size) + (!EB_EXT.includes(ext) ? ' — định dạng chưa hỗ trợ (chỉ Word, PDF)' : f.size > RF_MAX ? ' — quá lớn (tối đa ' + rfFmtSize(RF_MAX) + ')' : '');
+      } else if (info) info.textContent = '';
+    }
+    function ebFormHTML() {
+      const d = ebDraft, cfg = ebGetCfg();
+      const opts = (list, cur, blank) => `<option value="">${blank}</option>` + list.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === cur ? 'selected' : ''}>${escapeHtml(x.name)}</option>`).join('');
+      return `<div class="as-card">
+        <h3 style="color:var(--blue-deep); margin-bottom:10px;">${d.editId ? 'Sửa đề' : 'Thêm đề kiểm tra'}</h3>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Hỗ trợ <b>Word (.docx, .doc)</b> và <b>PDF</b>, tối đa ${rfFmtSize(RF_MAX)} mỗi tệp. Muốn thêm hoặc đổi tên loại đề, khối lớp: bấm <b>"⚙ Tùy chỉnh loại đề &amp; khối lớp"</b> ở trang kho đề.</div>
+        <div class="form-group"><label class="form-label">Tên đề *</label><input class="form-input" id="eb-title" type="text" maxlength="200" value="${escapeHtml(d.title)}" oninput="ebDraft.title = this.value"></div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;">
+          <div class="form-group"><label class="form-label">Loại đề</label><select class="form-select" onchange="ebDraft.typeId = this.value">${opts(cfg.types, d.typeId, '— Chưa phân loại —')}</select></div>
+          <div class="form-group"><label class="form-label">Khối lớp</label><select class="form-select" onchange="ebDraft.gradeId = this.value">${opts(cfg.grades, d.gradeId, '— Chưa chọn khối —')}</select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Người đăng tải</label><input class="form-input" type="text" maxlength="120" value="${escapeHtml(d.uploader)}" oninput="ebDraft.uploader = this.value"></div>
+        <div class="form-group"><label class="form-label">Chú thích riêng cho đề này</label><textarea class="form-input" rows="4" maxlength="1000" placeholder="Ví dụ: đề có đáp án ở trang cuối, thời gian làm bài 45 phút, dùng cho tuần ôn tập..." oninput="ebDraft.note = this.value">${escapeHtml(d.note)}</textarea></div>
+        <div class="form-group"><label class="form-label">${d.editId ? 'Thay tệp (bỏ trống nếu chỉ đổi thông tin)' : 'Tệp đề *'}</label><input type="file" accept=".docx,.doc,.pdf" onchange="ebPickFile(this)"><div id="eb-file-info" style="font-size:0.84rem; color:var(--ink-muted); margin-top:4px;"></div></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary" onclick="ebSave()" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Đang tải lên...' : 'Lưu đề'}</button>
+          <button type="button" class="btn btn-outline" onclick="ebCancel()" ${d.sending ? 'disabled' : ''}>Hủy</button>
+          <span id="eb-progress" style="font-size:0.86rem; color:var(--ink-muted);">${escapeHtml(d.progress)}</span>
+        </div></div>`;
+    }
+    async function ebSave() {
+      const d = ebDraft; if (!d || ebBusy || !ebCanEdit()) return;
+      const title = d.title.trim();
+      if (!title) return alert('Hãy nhập tên đề.');
+      if (!d.editId && !d.file) return alert('Hãy chọn tệp đề (Word hoặc PDF).');
+      if (d.file) {
+        if (!EB_EXT.includes(rfExt(d.file.name))) return alert('Chỉ hỗ trợ tệp Word (.docx, .doc) và PDF.');
+        if (d.file.size > RF_MAX) return alert('Tệp quá lớn (tối đa ' + rfFmtSize(RF_MAX) + ').');
+      }
+      if (!cloudCfg()) return alert('Chưa kết nối Supabase nên chưa thêm đề được.');
+      ebBusy = true; d.sending = true; ebRender();
+      const say = t => { d.progress = t; const el = document.getElementById('eb-progress'); if (el) el.textContent = t; };
+      try {
+        const id = d.editId || 'ed-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const meta = d.editId ? await asCloudGet('examdoc-' + id) : null;
+        if (d.editId && !meta) throw new Error('Đề này không còn nữa (có thể đã bị xóa). Bấm "Tải lại" nhé.');
+        const oldV = meta && meta.v;
+        let v = oldV, chunks = meta && meta.chunks, size = meta && meta.size, ext = meta && meta.ext, filename = meta && meta.filename;
+        if (d.file) {
+          say('Đang đọc tệp...');
+          const b64 = await rfFileToB64(d.file);
+          v = Date.now().toString(36);
+          const n = Math.ceil(b64.length / RF_CHUNK);
+          try {
+            for (let k = 0; k < n; k++) {
+              say('Đang tải lên ' + (k + 1) + '/' + n + '...');
+              await asCloudPut('examdocpart-' + id + '-' + v + '-' + String(k).padStart(3, '0'), { n: k, b: b64.slice(k * RF_CHUNK, (k + 1) * RF_CHUNK) });
+            }
+          } catch (e) { try { await blDeleteRows('like.' + encodeURIComponent('examdocpart-' + id + '-' + v + '-') + '*'); } catch (e2) {} throw e; }
+          chunks = n; size = d.file.size; ext = rfExt(d.file.name); filename = d.file.name;
+        }
+        const next = Object.assign({}, meta || {}, { id, title, typeId: d.typeId, gradeId: d.gradeId, uploader: d.uploader.trim(), note: d.note.trim(), ext, filename, size, v, chunks, pp: 'examdocpart-', updatedAt: Date.now() });
+        if (!meta) { next.createdAt = Date.now(); next.addedBy = currentUser.fullName; }
+        say('Đang lưu...');
+        await asCloudPut('examdoc-' + id, next);
+        if (d.file && oldV) { try { await blDeleteRows('like.' + encodeURIComponent('examdocpart-' + id + '-' + oldV + '-') + '*'); } catch (e) {} }
+        const k = ebDocs.findIndex(x => x.id === id);
+        if (k >= 0) ebDocs[k] = next; else ebDocs.push(next);
+        Object.keys(rfBlobs).forEach(key => { if (key.startsWith(id + ':')) delete rfBlobs[key]; });
+      } catch (e) {
+        ebBusy = false; d.sending = false; ebRender();
+        return alert('Chưa lưu được đề (' + (e.message || e) + ').');
+      }
+      ebBusy = false; ebDraft = null; ebMode = 'list'; ebRender();
+    }
+    async function ebDelete(id) {
+      const d = ebDocs.find(x => x.id === id); if (!d || !ebCanEdit() || ebBusy) return;
+      if (!confirm('Xóa đề "' + d.title + '"? Không thể khôi phục.')) return;
+      ebBusy = true;
+      try {
+        await blDeleteRows('eq.' + encodeURIComponent('examdoc-' + id));
+        await blDeleteRows('like.' + encodeURIComponent('examdocpart-' + id + '-') + '*');
+        ebDocs = ebDocs.filter(x => x.id !== id);
+        Object.keys(rfBlobs).forEach(key => { if (key.startsWith(id + ':')) delete rfBlobs[key]; });
+      } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
+      ebBusy = false; ebRender();
+    }
+
+    /* ---- Tùy chỉnh danh sách "Loại đề" và "Khối lớp" ---- */
+    function ebOpenCfg() {
+      if (!ebCanEdit()) return;
+      const c = ebGetCfg();
+      ebCfgDraft = { types: c.types.map(x => ({ id: x.id, name: x.name })), grades: c.grades.map(x => ({ id: x.id, name: x.name })), sending: false };
+      ebMode = 'cfg'; ebRender();
+    }
+    function ebCfgBack() { ebCfgDraft = null; ebMode = 'list'; ebRender(); }
+    function ebCfgName(key, i, v) { if (ebCfgDraft && ebCfgDraft[key][i]) ebCfgDraft[key][i].name = v; }
+    function ebCfgAdd(key) {
+      ebCfgDraft[key].push({ id: ebNewId(key === 'types' ? 'et-' : 'eg-'), name: '' });
+      ebRender();
+      const ins = document.querySelectorAll('#eb-cfg-' + key + ' input'); if (ins.length) ins[ins.length - 1].focus();
+    }
+    function ebCfgMove(key, i, d) { const a = ebCfgDraft[key], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; ebRender(); }
+    function ebCfgDel(key, i) {
+      const it = ebCfgDraft[key][i]; if (!it) return;
+      const field = key === 'types' ? 'typeId' : 'gradeId';
+      const n = ebDocs.filter(x => x[field] === it.id).length;
+      if (n && !confirm('Đang có ' + n + ' đề thuộc "' + (it.name || 'mục này') + '". Xóa mục này thì các đề đó sẽ hiện là "Chưa phân loại". Vẫn xóa?')) return;
+      ebCfgDraft[key].splice(i, 1); ebRender();
+    }
+    function ebCfgListHTML(key, title, hint) {
+      const list = ebCfgDraft[key];
+      return `<div style="margin-bottom:18px;">
+        <div class="kg-section-title" style="margin-top:0;">${title}</div>
+        <div style="font-size:0.82rem; color:var(--ink-muted); margin-bottom:8px;">${hint}</div>
+        <div id="eb-cfg-${key}" style="display:grid; gap:6px; margin-bottom:8px;">${list.map((it, i) => `
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input class="form-input" type="text" maxlength="60" value="${escapeHtml(it.name)}" placeholder="Nhập tên..." oninput="ebCfgName('${key}', ${i}, this.value)" style="flex:1; min-width:0;">
+            <button type="button" class="btn btn-outline btn-sm" title="Lên" onclick="ebCfgMove('${key}', ${i}, -1)" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn btn-outline btn-sm" title="Xuống" onclick="ebCfgMove('${key}', ${i}, 1)" ${i === list.length - 1 ? 'disabled' : ''}>↓</button>
+            <button type="button" class="btn btn-outline btn-sm" title="Xóa" onclick="ebCfgDel('${key}', ${i})">Xóa</button>
+          </div>`).join('')}</div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="ebCfgAdd('${key}')">＋ Thêm</button></div>`;
+    }
+    function ebCfgHTML() {
+      const d = ebCfgDraft;
+      return `<div class="as-card">
+        <h3 style="color:var(--blue-deep); margin-bottom:10px;">Tùy chỉnh loại đề &amp; khối lớp</h3>
+        <div class="alert-box alert-info" style="font-size:0.84rem;">Đổi tên thì các đề đã đăng tự cập nhật theo tên mới. Thứ tự ở đây cũng là thứ tự các nút lọc ở trang kho đề.</div>
+        ${ebCfgListHTML('types', 'Loại đề', 'Ví dụ: Kiểm tra 15 phút, Giữa kỳ, Cuối kỳ, Thi vào 10, Học sinh giỏi...')}
+        ${ebCfgListHTML('grades', 'Khối lớp', 'Ví dụ: Khối 6, Khối 7, Khối 8, Khối 9...')}
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" onclick="ebCfgSave()" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Đang lưu...' : 'Lưu tùy chỉnh'}</button>
+          <button type="button" class="btn btn-outline" onclick="ebCfgBack()" ${d.sending ? 'disabled' : ''}>Hủy</button>
+        </div></div>`;
+    }
+    async function ebCfgSave() {
+      const d = ebCfgDraft; if (!d || ebBusy || !ebCanEdit()) return;
+      const clean = list => list.map(x => ({ id: x.id, name: String(x.name || '').trim() })).filter(x => x.name);
+      const types = clean(d.types), grades = clean(d.grades);
+      if (!types.length) return alert('Cần ít nhất một loại đề.');
+      if (!grades.length) return alert('Cần ít nhất một khối lớp.');
+      const dup = list => new Set(list.map(x => slugVN(x.name))).size !== list.length;
+      if (dup(types)) return alert('Có hai loại đề trùng tên, hãy đổi lại.');
+      if (dup(grades)) return alert('Có hai khối lớp trùng tên, hãy đổi lại.');
+      if (!cloudCfg()) return alert('Chưa kết nối Supabase nên chưa lưu tùy chỉnh được.');
+      ebBusy = true; d.sending = true; ebRender();
+      try {
+        await asCloudPut('examcfg-main', { types, grades, updatedAt: Date.now(), updatedBy: currentUser.fullName });
+        ebCfg = { types, grades };
+        if (ebFType !== 'all' && !types.some(x => x.id === ebFType)) ebFType = 'all';
+        if (ebFGrade !== 'all' && !grades.some(x => x.id === ebFGrade)) ebFGrade = 'all';
+      } catch (e) {
+        ebBusy = false; d.sending = false; ebRender();
+        return alert('Chưa lưu được tùy chỉnh (' + (e.message || e) + ').');
+      }
+      ebBusy = false; ebCfgDraft = null; ebMode = 'list'; ebRender();
     }
 
     /* ================= BLOG VĂN CHƯƠNG =================
