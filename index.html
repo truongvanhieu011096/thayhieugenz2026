@@ -4858,6 +4858,9 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     /* Modern minimalist SVG line-art icons for modules and features */
     function renderLuxuryIcon(iconKey, sizeClass = 'lux-svg') {
       const icons = {
+        'reportCard': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+        'reportSubmissionStats': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
+        'studentSelfReport': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>`,
         'teaching-tools': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`,
         'class-management': `<svg class="${sizeClass}" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
         'games': `<svg class="${sizeClass}" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="6" y1="12" x2="10" y2="12"/><circle cx="15.5" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg>`,
@@ -5022,6 +5025,9 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       { key: 'bulletinBoard', label: 'Bài viết nổi bật & bài ghim', desc: 'Hiển thị các bài được ghim và bài viết nổi bật trên Trang chủ' },
       { key: 'personalProfile', label: 'Thẻ thành viên', desc: 'Hiển thị thẻ thành viên (họ tên, chức vụ, lớp) trên Trang chủ' },
       { key: 'editPersonalProfile', label: 'Chức năng chỉnh sửa hồ sơ cá nhân', desc: 'Cho phép người dùng tự chỉnh sửa thông tin cá nhân của mình' },
+      { key: 'reportCard', label: 'Báo cáo học tập cuối kỳ (xuất PDF)', desc: 'Nút tạo báo cáo mỗi em một trang A4 trong mục Kết quả học tập, để in gửi phụ huynh' },
+      { key: 'reportSubmissionStats', label: 'Thống kê bài đã nộp trong báo cáo', desc: 'Đưa số bài tập, bài kiểm tra đã nộp, nộp trễ và điểm trung bình các bài vào báo cáo (cần Supabase)' },
+      { key: 'studentSelfReport', label: 'Cho học sinh tự in báo cáo của mình', desc: 'Học sinh thấy nút tạo báo cáo cá nhân (chỉ dữ liệu của chính em). Mặc định tắt' },
       ...CLASS_MODULES.map(m => ({ key: m.id, label: `Chuyên mục: ${m.title}`, desc: m.shortDesc }))
     ];
 
@@ -5083,6 +5089,9 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
           bulletinBoard: true,
           personalProfile: true,
           editPersonalProfile: true,
+          reportCard: true,
+          reportSubmissionStats: true,
+          studentSelfReport: false,
           'teaching-tools': true,
           'class-management': true,
           'games': true,
@@ -5439,7 +5448,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       }
     }
 
-    const FEATURES_OFF_BY_DEFAULT = ['surveys'];   // chỉ bật khi Quản trị viên tự bật ở Bật / tắt chức năng
+    const FEATURES_OFF_BY_DEFAULT = ['surveys', 'studentSelfReport'];   // chỉ bật khi Quản trị viên tự bật ở Bật / tắt chức năng
     function isFeatureEnabled(key) {
       const flags = appState.settings?.featureFlags || DEFAULT_STATE.settings.featureFlags;
       if (FEATURES_OFF_BY_DEFAULT.includes(key)) return flags[key] === true;
@@ -8167,6 +8176,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
             ${grSemTabs()}
           </div>
           <div class="gr-fgroup" style="margin-left:auto;">
+            ${isFeatureEnabled('reportCard') ? `<button type="button" class="btn btn-primary btn-sm btn-ico" onclick="rpOpen()" title="Báo cáo mỗi em một trang A4, in hoặc lưu PDF gửi phụ huynh">📄 Báo cáo cuối kỳ (PDF)</button>` : ''}
             <button type="button" class="btn btn-outline btn-sm btn-ico" onclick="grExportXlsx('class')" title="Tải bảng điểm lớp đang chọn (HK1 + HK2)"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Xuất Excel lớp này</button>
             <button type="button" class="btn btn-secondary btn-sm btn-ico" onclick="grExportXlsx('year')" title="Mỗi lớp một sheet, kèm sheet tổng hợp"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>Xuất Excel cả năm học</button>
           </div>
@@ -8421,7 +8431,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const grades = hasSnap ? (grCloudSnap.grades || {}) : grStore();
       const out = [];
       classes.forEach(c => (c.students || []).forEach(st => {
-        if (st.userId && st.userId === currentUser.id) out.push({ schoolYear: c.schoolYear, name: c.name, rec: (grades[c.id] && grades[c.id][st.sid]) || {} });
+        if (st.userId && st.userId === currentUser.id) out.push({ classId: c.id, fullName: st.fullName, schoolYear: c.schoolYear, name: c.name, rec: (grades[c.id] && grades[c.id][st.sid]) || {} });
       }));
       out.sort((x, y) => cmYearStart(y.schoolYear) - cmYearStart(x.schoolYear));
       grMine = out;
@@ -8465,7 +8475,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
             <div class="gr-comment"><b>NHẬN XÉT ${isH2 ? 'HỌC KỲ 2' : 'HỌC KỲ 1'}</b>${(() => { const t = r.note && r.note.trim() ? r.note : ''; return t ? escapeHtml(t) : 'Chưa có nhận xét.'; })()}</div>
           </div>`;
       }).join('');
-      return `${note}<div style="margin-bottom:14px;">${grSemTabs()}</div>${cards}<p class="gr-formula">${grFormulaText()}</p>`;
+      const selfBtn = isFeatureEnabled('studentSelfReport') ? '<div style="margin-bottom:14px;"><button type="button" class="btn btn-secondary btn-sm" onclick="rpOpenSelf()">📄 Tạo báo cáo học tập của em (in / lưu PDF)</button></div>' : '';
+      return `${note}<div style="margin-bottom:14px;">${grSemTabs()}</div>${selfBtn}${cards}<p class="gr-formula">${grFormulaText()}</p>`;
     }
 
 
@@ -13733,6 +13744,336 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       });
     }
     initCollapsibleCards();
+
+    /* ================= BÁO CÁO HỌC TẬP CUỐI KỲ =================
+       Mỗi học sinh một trang A4: điểm (TX, giữa kỳ, cuối kỳ, ĐTB), thống kê bài đã nộp, nhận xét, ô ký phụ huynh.
+       Xuất bằng hộp thoại in của trình duyệt (chọn "Lưu dưới dạng PDF") nên giữ đúng tiếng Việt.
+       Thiết lập chung (trường, giáo viên, lời nhắn, tuỳ chọn) lưu ở appState.settings.reportInfo (đồng bộ cùng cài đặt).
+       Công tắc ở Bật / tắt chức năng: reportCard, reportSubmissionStats, studentSelfReport (mặc định tắt). */
+    const RP_OPT_DEFAULT = { stats: true, detail: true, comment: true, classAvg: false, sign: true };
+    let rpCtx = null;
+
+    function rpEsc(s) { return escapeHtml(s == null ? '' : String(s)); }
+    function rpInfo() {
+      const s = appState.settings;
+      if (!s.reportInfo || typeof s.reportInfo !== 'object' || Array.isArray(s.reportInfo)) s.reportInfo = {};
+      const r = s.reportInfo;
+      if (typeof r.school !== 'string') r.school = '';
+      if (typeof r.teacher !== 'string') r.teacher = myRank() >= 2 && currentUser ? (currentUser.fullName || '') : '';
+      if (typeof r.message !== 'string') r.message = '';
+      if (!r.opt || typeof r.opt !== 'object') r.opt = { ...RP_OPT_DEFAULT };
+      return r;
+    }
+    function rpSlug(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function rpYmd(ms) { const d = new Date(ms), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+    function rpFromYmd(v, end) {
+      if (!v) return 0;
+      const p = v.split('-').map(Number);
+      const t = end ? new Date(p[0], p[1] - 1, p[2] + 1).getTime() - 1 : new Date(p[0], p[1] - 1, p[2]).getTime();
+      return isFinite(t) ? t : 0;
+    }
+    // Khoảng thời gian mặc định để tính bài đã nộp: HK1 = 1/8 → 31/1, HK2 = 1/2 → 31/7, cả năm = 1/8 → 31/7 (sửa được trong hộp thoại)
+    function rpTermRange(year, term) {
+      const y = cmYearStart(year);
+      const a = new Date(y, 7, 1).getTime(), mid = new Date(y + 1, 1, 1).getTime(), b = new Date(y + 1, 7, 1).getTime();
+      return term === 'hk1' ? [a, mid - 1] : term === 'hk2' ? [mid, b - 1] : [a, b - 1];
+    }
+    function rpInRange(it, from, to) { const t = it.due || it.opens || 0; if (!t) return true; return (!from || t >= from) && (!to || t <= to); }
+    function rpTermLabel(t) { return t === 'hk1' ? 'HỌC KỲ 1' : t === 'hk2' ? 'HỌC KỲ 2' : 'CẢ NĂM HỌC'; }
+    function rpTerms(t) { return t === 'year' ? ['hk1', 'hk2'] : [t]; }
+
+    /* ---------- Giao diện: hộp thoại ---------- */
+    function rpStyle() {
+      if (document.getElementById('rp-style')) return;
+      const st = document.createElement('style'); st.id = 'rp-style';
+      st.textContent = `#rp-overlay{position:fixed;inset:0;z-index:99998;background:rgba(15,30,50,.55);overflow:auto;padding:20px;display:flex;justify-content:center;align-items:flex-start}
+.rp-panel{background:#fff;color:#1d2b3a;border-radius:12px;max-width:640px;width:100%;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.3);font-size:14px}
+.rp-panel.rp-wide{max-width:960px}
+.rp-head{display:flex;justify-content:space-between;align-items:center;font-size:16px;margin-bottom:4px}
+.rp-x{border:0;background:#eef3f8;border-radius:8px;width:30px;height:30px;cursor:pointer}
+.rp-sub{color:#5b6b7c;font-size:13px;margin-bottom:10px}
+.rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rp-grid label,.rp-lab{display:block;font-size:12px;font-weight:700;color:#35506b;margin-bottom:3px}
+.rp-grid input,.rp-grid select,.rp-panel textarea{width:100%;padding:7px 8px;border:1px solid #b8c7d6;border-radius:8px;font:inherit;background:#fff;color:inherit}
+.rp-full{grid-column:1/-1}
+.rp-opts{display:flex;flex-direction:column;gap:5px;margin:10px 0}
+.rp-chk{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.rp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.rp-btn{padding:8px 14px;border-radius:8px;border:1px solid #1B4975;background:#fff;color:#1B4975;font-weight:700;cursor:pointer}
+.rp-pri{background:#1B4975;color:#fff}
+.rp-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.rp-bar select{padding:7px;border:1px solid #b8c7d6;border-radius:8px;max-width:260px}
+.rp-warn{background:#FFF4E0;border:1px solid #f0c27b;color:#7a4b00;padding:7px 10px;border-radius:8px;font-size:13px;margin-bottom:6px}
+.rp-tip{font-size:12.5px;color:#5b6b7c;margin-bottom:6px}
+.rp-frame{width:100%;height:68vh;border:1px solid #c9d5e1;border-radius:8px;background:#e9edf2}
+.rp-busy{padding:30px;text-align:center}
+@media(max-width:600px){.rp-grid{grid-template-columns:1fr}}`;
+      document.head.appendChild(st);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('rp-overlay')) rpClose(); });
+    }
+    function rpHost() { let o = document.getElementById('rp-overlay'); if (!o) { rpStyle(); o = document.createElement('div'); o.id = 'rp-overlay'; document.body.appendChild(o); } return o; }
+    function rpClose() { const o = document.getElementById('rp-overlay'); if (o) o.remove(); rpCtx = null; }
+
+    function rpOpen() {
+      if (!isFeatureEnabled('reportCard') || myRank() < 2) return;
+      try { grFlush(); } catch (e) {}
+      const cls = cmClasses().find(c => c.id === grClassSel);
+      if (!cls) { alert('Hãy chọn lớp trước khi tạo báo cáo.'); return; }
+      rpCtx = { self: false, classId: cls.id, term: grSemSel === 'hk2' ? 'hk2' : 'hk1' };
+      rpShowForm();
+    }
+    function rpOpenSelf() {
+      if (!currentUser || !isFeatureEnabled('studentSelfReport')) return;
+      if (!grMine) grBuildMine();
+      if (!grMine || !grMine.length) { alert('Chưa có kết quả học tập để lập báo cáo.'); return; }
+      rpCtx = { self: true, idx: 0, term: grSemSel === 'hk2' ? 'hk2' : 'hk1' };
+      rpShowForm();
+    }
+    function rpYearOfCtx() { return rpCtx.self ? grMine[rpCtx.idx].schoolYear : cmClasses().find(c => c.id === rpCtx.classId).schoolYear; }
+
+    function rpShowForm() {
+      const self = rpCtx.self, info = rpInfo(), opt = { ...RP_OPT_DEFAULT, ...(info.opt || {}) };
+      const statsOn = isFeatureEnabled('reportSubmissionStats');
+      const cls = self ? null : cmClasses().find(c => c.id === rpCtx.classId);
+      const [from, to] = rpTermRange(rpYearOfCtx(), rpCtx.term);
+      const chk = (id, label, on, dis) => `<label class="rp-chk"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${dis ? 'disabled' : ''}> ${label}</label>`;
+      const term = rpCtx.term;
+      const clsPick = self && grMine.length > 1
+        ? `<div class="rp-full"><label for="rp-idx">Lớp / năm học</label><select id="rp-idx" onchange="rpCtx.idx=+this.value;rpTermChanged()">${grMine.map((m, i) => `<option value="${i}" ${i === (rpCtx.idx || 0) ? 'selected' : ''}>Lớp ${rpEsc(m.name)} • ${rpEsc(m.schoolYear)}</option>`).join('')}</select></div>` : '';
+      rpHost().innerHTML = `<div class="rp-panel">
+        <div class="rp-head"><b>Báo cáo học tập cuối kỳ</b><button type="button" class="rp-x" onclick="rpClose()" aria-label="Đóng">✕</button></div>
+        <div class="rp-sub">${self ? 'Báo cáo của riêng em' : `Lớp ${rpEsc(cls.name)} • Năm học ${rpEsc(cls.schoolYear)} • ${cls.students.length} học sinh`}</div>
+        <div class="rp-grid">
+          ${clsPick}
+          <div><label for="rp-term">Kỳ báo cáo</label><select id="rp-term" onchange="rpTermChanged()">
+            <option value="hk1" ${term === 'hk1' ? 'selected' : ''}>Học kỳ 1</option>
+            <option value="hk2" ${term === 'hk2' ? 'selected' : ''}>Học kỳ 2 (kèm TB năm học)</option>
+            <option value="year" ${term === 'year' ? 'selected' : ''}>Cả năm (HK1 + HK2)</option></select></div>
+          ${self ? '' : `<div><label for="rp-sid">Học sinh</label><select id="rp-sid"><option value="all">Cả lớp (mỗi em một trang)</option>${cls.students.map(s => `<option value="${rpEsc(s.sid)}">${rpEsc(s.fullName)}</option>`).join('')}</select></div>`}
+          <div><label for="rp-from">Tính bài từ ngày</label><input type="date" id="rp-from" value="${rpYmd(from)}"></div>
+          <div><label for="rp-to">Đến ngày</label><input type="date" id="rp-to" value="${rpYmd(to)}"></div>
+          ${self ? '' : `<div><label for="rp-school">Trường (in ở đầu trang)</label><input id="rp-school" value="${rpEsc(info.school)}" placeholder="Ví dụ: Trường THCS ..."></div>
+          <div><label for="rp-teacher">Giáo viên (ký tên cuối trang)</label><input id="rp-teacher" value="${rpEsc(info.teacher)}"></div>
+          <div class="rp-full"><label for="rp-msg">Lời nhắn chung gửi phụ huynh (không bắt buộc)</label><textarea id="rp-msg" rows="2">${rpEsc(info.message)}</textarea></div>`}
+        </div>
+        <div class="rp-opts">
+          ${chk('rp-o-stats', 'Thống kê bài tập / bài kiểm tra đã nộp' + (statsOn ? '' : ' <i>(đang tắt trong Bật / tắt chức năng)</i>'), opt.stats && statsOn, !statsOn)}
+          ${chk('rp-o-detail', 'Bảng chi tiết từng bài (tối đa 12 bài gần nhất)', opt.detail, false)}
+          ${chk('rp-o-comment', 'Nhận xét của giáo viên (để trống thì chừa dòng kẻ để viết tay)', opt.comment, false)}
+          ${self ? '' : chk('rp-o-avg', 'Hiện ĐTB cả lớp để phụ huynh tham khảo', opt.classAvg, false)}
+          ${chk('rp-o-sign', 'Ô ký tên phụ huynh và giáo viên', opt.sign, false)}
+        </div>
+        <div class="rp-acts"><button type="button" class="rp-btn" onclick="rpClose()">Đóng</button><button type="button" class="rp-btn rp-pri" onclick="rpGenerate()">Tạo báo cáo</button></div>
+      </div>`;
+    }
+    function rpTermChanged() {
+      const t = document.getElementById('rp-term'); if (!t || !rpCtx) return;
+      rpCtx.term = t.value;
+      const [a, b] = rpTermRange(rpYearOfCtx(), rpCtx.term);
+      const f = document.getElementById('rp-from'), e = document.getElementById('rp-to');
+      if (f) f.value = rpYmd(a); if (e) e.value = rpYmd(b);
+    }
+    function rpReadForm() {
+      const v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+      const c = id => { const e = document.getElementById(id); return !!(e && e.checked && !e.disabled); };
+      const cfg = {
+        term: v('rp-term') || 'hk1', sid: v('rp-sid') || 'all', from: rpFromYmd(v('rp-from')), to: rpFromYmd(v('rp-to'), true),
+        opt: { stats: c('rp-o-stats'), detail: c('rp-o-detail'), comment: c('rp-o-comment'), classAvg: c('rp-o-avg'), sign: c('rp-o-sign') }
+      };
+      if (!rpCtx.self) {
+        const info = rpInfo(), statsOn = isFeatureEnabled('reportSubmissionStats');
+        info.school = v('rp-school').trim(); info.teacher = v('rp-teacher').trim(); info.message = v('rp-msg').trim();
+        info.opt = { ...cfg.opt, stats: statsOn ? cfg.opt.stats : (info.opt.stats !== false) };
+        persistState();
+      }
+      return cfg;
+    }
+
+    /* ---------- Số liệu ---------- */
+    function rpScore10(it, row, keys) {
+      const g = row.grade;
+      if (g && typeof g.total === 'number' && g.max > 0) return grRound(g.total / g.max * 10);
+      if (!keys) return null;
+      const sc = asScores(it, row, keys), qs = it.questions || [];
+      if (!qs.length || sc.max <= 0) return null;
+      if (qs.some(q => sc.per[q.id].value === null)) return null;   // còn câu chưa chấm
+      return grRound(sc.total / sc.max * 10);
+    }
+    function rpStatFor(items, getRow, getKey, isLoaded) {
+      const list = []; let aT = 0, aD = 0, tT = 0, tD = 0, late = 0, sum = 0, n = 0;
+      items.forEach(it => {
+        const isTest = it.kind === 'test';
+        if (isTest) tT++; else aT++;
+        if (!isLoaded(it)) { list.push({ it, label: '—', s10: null, unknown: true }); return; }
+        const row = getRow(it), done = !!(row && row.submittedAt);
+        let lateF = false, s10 = null, label = 'Chưa nộp';
+        if (done) {
+          lateF = row.submittedAt > (it.due || Infinity) + 5000;
+          label = lateF ? 'Nộp trễ' : row.auto ? 'Tự nộp hết giờ' : 'Đã nộp';
+          if (isTest) tD++; else aD++;
+          if (lateF) late++;
+          s10 = rpScore10(it, row, getKey(it));
+          if (s10 !== null) { sum += s10; n++; } else label += ' • chờ chấm';
+        } else if (row && row.startedAt) label = 'Chưa nộp (đã mở bài)';
+        list.push({ it, label, s10, late: lateF, miss: !done });
+      });
+      return { list, aT, aD, tT, tD, late, avg: n ? grRound(sum / n) : null, graded: n };
+    }
+    const rpMean = a => { const b = a.filter(x => x !== null); return b.length ? grRound(b.reduce((p, q) => p + q, 0) / b.length) : null; };
+
+    async function rpCollectStaff(cfg) {
+      const cls = cmClasses().find(c => c.id === rpCtx.classId);
+      if (!cls) throw new Error('Không tìm thấy lớp.');
+      const students = cfg.sid === 'all' ? cls.students : cls.students.filter(s => s.sid === cfg.sid);
+      const items = cfg.opt.stats ? asAll().filter(it => (it.classIds || []).includes(cls.id) && rpInRange(it, cfg.from, cfg.to)).sort((a, b) => (a.due || a.opens || 0) - (b.due || b.opens || 0)) : [];
+      const subs = {}, keys = {}; let note = '';
+      if (items.length) {
+        const sb = cloudCfg();
+        if (!sb) note = 'Chưa kết nối Supabase nên không lấy được số liệu bài nộp; phần thống kê hiển thị "—".';
+        else {
+          let failed = 0;
+          for (let i = 0; i < items.length; i += 4) {
+            await Promise.all(items.slice(i, i + 4).map(async it => {
+              try {
+                const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent('sub-' + it.id + '-')}*&select=id,data&limit=2000`, { headers: cloudHeaders(sb) }, 15000);
+                if (!res.ok) throw new Error(String(res.status));
+                const rows = {}; (await res.json()).forEach(r => { if (r.data && r.data.userId) rows[r.data.userId] = r.data; });
+                let k = asKeys()[it.id];
+                if (!k) { const kk = await asCloudGet('key-' + it.id); k = (kk && kk.keys) || {}; }
+                subs[it.id] = rows; keys[it.id] = k;
+              } catch (e) { failed++; }
+            }));
+          }
+          if (failed) note = `Không tải được ${failed}/${items.length} bài từ Supabase; các bài đó hiển thị "—".`;
+        }
+      }
+      const termAvg = {
+        hk1: rpMean(cls.students.map(s => grAvg(grGet(cls.id, s.sid, 'hk1')))),
+        hk2: rpMean(cls.students.map(s => grAvg(grGet(cls.id, s.sid, 'hk2')))),
+        year: rpMean(cls.students.map(s => grYearAvg(grAvg(grGet(cls.id, s.sid, 'hk1')), grAvg(grGet(cls.id, s.sid, 'hk2')))))
+      };
+      const noAcc = students.filter(s => !s.userId).length;
+      if (cfg.opt.stats && items.length && noAcc) note += (note ? ' ' : '') + `${noAcc} em chưa gắn tài khoản nên phần bài nộp của các em đó để "—".`;
+      const pages = students.map(st => ({
+        name: st.fullName, clsName: cls.name, year: cls.schoolYear,
+        recs: { hk1: grGet(cls.id, st.sid, 'hk1'), hk2: grGet(cls.id, st.sid, 'hk2') },
+        termAvg,
+        stat: cfg.opt.stats ? rpStatFor(items, it => (subs[it.id] || {})[st.userId], it => keys[it.id], it => !!st.userId && !!subs[it.id]) : null
+      }));
+      return { pages, note, cls: cls.name, year: cls.schoolYear };
+    }
+    async function rpCollectSelf(cfg) {
+      const m = grMine[rpCtx.idx || 0];
+      const items = (cfg.opt.stats && m.classId) ? asAll().filter(it => (it.classIds || []).includes(m.classId) && rpInRange(it, cfg.from, cfg.to)).sort((a, b) => (a.due || a.opens || 0) - (b.due || b.opens || 0)) : [];
+      const rows = {}; let note = '';
+      if (items.length) {
+        if (!cloudCfg()) note = 'Chưa kết nối được máy chủ nên chưa có số liệu bài nộp.';
+        else {
+          let failed = 0;
+          for (let i = 0; i < items.length; i += 4) {
+            await Promise.all(items.slice(i, i + 4).map(async it => {
+              try { const r = await asCloudGet(asRid(it.id, currentUser.id)); if (r !== undefined) rows[it.id] = r; else failed++; } catch (e) { failed++; }
+            }));
+          }
+          if (failed) note = `Không tải được ${failed}/${items.length} bài; các bài đó hiển thị "—".`;
+        }
+      }
+      const page = {
+        name: m.fullName || currentUser.fullName, clsName: m.name, year: m.schoolYear, recs: m.rec || {}, termAvg: {},
+        stat: cfg.opt.stats ? rpStatFor(items, it => rows[it.id], () => null, it => rows[it.id] !== undefined) : null
+      };
+      return { pages: [page], note, cls: m.name, year: m.schoolYear };
+    }
+
+    async function rpGenerate() {
+      const cfg = rpReadForm(); rpCtx.cfg = cfg; rpCtx.term = cfg.term;
+      rpHost().innerHTML = '<div class="rp-panel"><div class="rp-busy">Đang tổng hợp số liệu…</div></div>';
+      try { rpCtx.data = rpCtx.self ? await rpCollectSelf(cfg) : await rpCollectStaff(cfg); }
+      catch (e) { alert('Không tạo được báo cáo: ' + (e.message || e)); rpShowForm(); return; }
+      rpCtx.pick = 'all'; rpShowPreview();
+    }
+
+    /* ---------- Trang báo cáo ---------- */
+    const RP_DOC_CSS = `@page{size:A4;margin:12mm}*{box-sizing:border-box}
+body{margin:0;font-family:"Times New Roman",Times,serif;color:#111;font-size:12.5px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{page-break-after:always;break-after:page}.pg:last-child{page-break-after:auto;break-after:auto}
+.hd{text-align:center;border-bottom:2px solid #1B4975;padding-bottom:8px;margin-bottom:10px}
+.sc{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#444}
+h1{font-size:19px;margin:4px 0 2px;color:#1B4975}.sb{font-size:12px;color:#444}
+.who{display:flex;gap:22px;flex-wrap:wrap;margin:8px 0;font-size:13px}.who b{font-size:14px}
+h2{font-size:12.5px;margin:12px 0 5px;color:#1B4975;text-transform:uppercase;border-left:4px solid #1B4975;padding-left:6px}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:4px 5px;text-align:center;font-size:12px}th{background:#E8F1FA}
+td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
+.bx>div{flex:1;border:1px solid #9bb7d1;border-radius:6px;padding:6px 8px;text-align:center;background:#F6FAFE}
+.bx span{display:block;font-size:10.5px;color:#444}.bx b{font-size:17px;color:#1B4975}.bx small{display:block;font-size:10px;color:#666}
+.cm{border:1px solid #bbb;border-radius:6px;padding:7px 9px;min-height:44px;white-space:pre-wrap}
+.cm.em{background:repeating-linear-gradient(transparent 0 19px,#999 19px 20px);min-height:62px}
+.sg{display:flex;justify-content:space-between;margin-top:18px;text-align:center;font-size:12.5px}.sg>div{width:46%}
+.sg i{display:block;font-size:11px;color:#555}.sg .sp{height:56px}
+.late{color:#a05a00;font-weight:700}.miss{color:#b3261e;font-weight:700}.nt{font-size:10.5px;color:#555;margin-top:4px}
+@media screen{body{background:#e9edf2;padding:10px}.pg{background:#fff;max-width:190mm;margin:0 auto 12px;padding:10mm;box-shadow:0 1px 6px rgba(0,0,0,.2)}}`;
+
+    function rpPageHTML(p, cfg, info) {
+      const e = rpEsc, terms = rpTerms(cfg.term), o = cfg.opt;
+      const rows = terms.map(hk => { const r = grPick(p.recs, hk); return { hk, r, a: grAvg(r) }; });
+      const yr = cfg.term !== 'hk1' ? grYearAvg(grAvg(grPick(p.recs, 'hk1')), grAvg(grPick(p.recs, 'hk2'))) : null;
+      const tbl = `<table><thead><tr><th class="l" rowspan="2">Học kỳ</th><th colspan="4">Thường xuyên (hệ số ${GR_W.tx})</th><th rowspan="2">Giữa kỳ<br>(hệ số ${GR_W.gk})</th><th rowspan="2">Cuối kỳ<br>(hệ số ${GR_W.ck})</th><th rowspan="2">ĐTB</th></tr><tr><th>TX1</th><th>TX2</th><th>TX3</th><th>TX4</th></tr></thead><tbody>${rows.map(x => `<tr><td class="l"><b>${x.hk === 'hk1' ? 'Học kỳ 1' : 'Học kỳ 2'}</b></td>${[0, 1, 2, 3].map(k => `<td>${grShow(x.r.tx && x.r.tx[k])}</td>`).join('')}<td>${grShow(x.r.gk)}</td><td>${grShow(x.r.ck)}</td><td><b>${grFmt(x.a)}</b></td></tr>`).join('')}</tbody></table>`;
+      const boxes = rows.map(x => `<div><span>ĐTB ${x.hk === 'hk1' ? 'học kỳ 1' : 'học kỳ 2'}</span><b>${grFmt(x.a)}</b>${o.classAvg && p.termAvg && p.termAvg[x.hk] != null ? `<small>Trung bình lớp: ${grFmt(p.termAvg[x.hk])}</small>` : ''}</div>`);
+      if (cfg.term !== 'hk1') boxes.push(`<div><span>TB cả năm học</span><b>${grFmt(yr)}</b>${o.classAvg && p.termAvg && p.termAvg.year != null ? `<small>Trung bình lớp: ${grFmt(p.termAvg.year)}</small>` : ''}</div>`);
+
+      let stats = '';
+      if (o.stats && p.stat) {
+        const s = p.stat;
+        stats = `<h2>Việc học trên lớp học số</h2>
+        <div class="bx"><div><span>Bài tập đã nộp</span><b>${s.aD}/${s.aT}</b></div><div><span>Bài kiểm tra đã làm</span><b>${s.tD}/${s.tT}</b></div><div><span>Số bài nộp trễ</span><b>${s.late}</b></div><div><span>Điểm TB các bài đã chấm (thang 10)</span><b>${grFmt(s.avg)}</b><small>${s.graded} bài</small></div></div>`;
+        if (!s.list.length) stats += '<div class="nt">Chưa có bài tập hay bài kiểm tra nào trong khoảng thời gian đã chọn.</div>';
+        else if (o.detail) {
+          const shown = s.list.slice(-12), hidden = s.list.length - shown.length;
+          stats += `<table><thead><tr><th class="l">Tên bài</th><th>Loại</th><th>Hạn nộp</th><th>Tình trạng</th><th>Điểm (/10)</th></tr></thead><tbody>${shown.map(x => `<tr><td class="l">${e(x.it.title)}</td><td>${x.it.kind === 'test' ? 'Kiểm tra' : 'Bài tập'}</td><td>${x.it.due ? new Date(x.it.due).toLocaleDateString('vi-VN') : '—'}</td><td class="${x.late ? 'late' : x.miss ? 'miss' : ''}">${e(x.label)}</td><td>${grFmt(x.s10)}</td></tr>`).join('')}</tbody></table>${hidden > 0 ? `<div class="nt">Còn ${hidden} bài cũ hơn đã được tính vào số liệu tổng ở trên.</div>` : ''}`;
+        }
+      }
+      let cm = '';
+      if (o.comment) {
+        cm = `<h2>Nhận xét của giáo viên</h2>` + terms.map(hk => {
+          const t = (grPick(p.recs, hk).note || '').trim();
+          return `${terms.length > 1 ? `<div class="nt" style="margin:4px 0 2px"><b>${hk === 'hk1' ? 'Học kỳ 1' : 'Học kỳ 2'}</b></div>` : ''}<div class="cm ${t ? '' : 'em'}">${t ? e(t) : ''}</div>`;
+        }).join('');
+      }
+      const msg = info.message ? `<h2>Lời nhắn gửi phụ huynh</h2><div class="cm">${e(info.message)}</div>` : '';
+      const d = new Date();
+      const sign = o.sign ? `<div class="sg"><div><b>Phụ huynh học sinh</b><i>(Ký, ghi rõ họ tên)</i><div class="sp"></div></div><div><i style="font-size:12px;color:#111">Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}</i><b>Giáo viên</b><i>(Ký, ghi rõ họ tên)</i><div class="sp"></div><b>${e(info.teacher || '')}</b></div></div>` : '';
+      return `<section class="pg"><div class="hd">${info.school ? `<div class="sc">${e(info.school)}</div>` : ''}<h1>BÁO CÁO HỌC TẬP ${rpTermLabel(cfg.term)}</h1><div class="sb">Môn Ngữ văn • Năm học ${e(p.year)}</div></div>
+        <div class="who"><div>Học sinh: <b>${e(p.name)}</b></div><div>Lớp: <b>${e(p.clsName)}</b></div></div>
+        <h2>Kết quả học tập</h2>${tbl}<div class="bx">${boxes.join('')}</div>${stats}${cm}${msg}${sign}</section>`;
+    }
+    function rpDocHTML(pages, cfg, info, title) {
+      return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>${rpEsc(title)}</title><style>${RP_DOC_CSS}</style></head><body>${pages.map(p => rpPageHTML(p, cfg, info)).join('')}</body></html>`;
+    }
+
+    function rpShowPreview() {
+      const d = rpCtx.data, cfg = rpCtx.cfg, info = rpInfo();
+      const one = rpCtx.pick !== 'all';
+      const pages = one ? [d.pages[+rpCtx.pick]] : d.pages;
+      const term = cfg.term === 'year' ? 'ca-nam' : cfg.term.toUpperCase();
+      rpCtx.fileName = 'Bao-cao_' + [rpSlug(d.cls), one ? rpSlug(pages[0].name) : 'ca-lop', term, rpSlug(d.year)].filter(Boolean).join('_');
+      const pick = d.pages.length > 1
+        ? `<select onchange="rpPick(this.value)" aria-label="Chọn học sinh"><option value="all" ${one ? '' : 'selected'}>Cả lớp (${d.pages.length} trang)</option>${d.pages.map((p, i) => `<option value="${i}" ${one && +rpCtx.pick === i ? 'selected' : ''}>${rpEsc(p.name)}</option>`).join('')}</select>` : '';
+      rpHost().innerHTML = `<div class="rp-panel rp-wide">
+        <div class="rp-head"><b>Xem trước báo cáo • ${pages.length} trang</b><button type="button" class="rp-x" onclick="rpClose()" aria-label="Đóng">✕</button></div>
+        <div class="rp-bar"><button type="button" class="rp-btn" onclick="rpShowForm()">← Chỉnh lại</button>${pick}<button type="button" class="rp-btn rp-pri" onclick="rpPrint()">🖨 In / Lưu PDF</button></div>
+        ${d.note ? `<div class="rp-warn">${rpEsc(d.note)}</div>` : ''}
+        <div class="rp-tip">Trong hộp thoại in, chọn <b>Lưu dưới dạng PDF</b> (Chrome, Edge) hoặc <b>PDF → Lưu dưới dạng PDF</b> (Safari), khổ A4, tắt “Đầu trang và chân trang”. Muốn mỗi em một tệp PDF riêng thì chọn từng em ở ô phía trên rồi bấm in.</div>
+        <iframe id="rp-frame" class="rp-frame" title="Báo cáo học tập"></iframe></div>`;
+      document.getElementById('rp-frame').srcdoc = rpDocHTML(pages, cfg, info, rpCtx.fileName);
+    }
+    function rpPick(v) { rpCtx.pick = v; rpShowPreview(); }
+    function rpPrint() {
+      const fr = document.getElementById('rp-frame');
+      if (!fr || !fr.contentWindow) return;
+      const old = document.title; document.title = rpCtx.fileName || old;
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { alert('Trình duyệt chặn in. Hãy thử Ctrl/Cmd + P.'); }
+      setTimeout(() => { document.title = old; }, 2000);
+    }
 
     function escapeHtml(str) {
       return String(str || '')
