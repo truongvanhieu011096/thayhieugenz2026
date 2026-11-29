@@ -2080,6 +2080,10 @@
           <label class="form-label" for="det-password">Đặt lại mật khẩu <span style="font-weight:400; color:var(--ink-muted);">(để trống nếu giữ nguyên)</span></label>
           <input class="form-input" id="det-password" type="text" placeholder="Mật khẩu mới..." />
         </div>
+        <div class="form-group hidden" id="det-cardno-group">
+          <label class="form-label" for="det-cardno">Số thẻ thành viên <span style="font-weight:400; color:var(--ink-muted);">(16 chữ số, để trống = dùng số tự động)</span></label>
+          <input class="form-input" id="det-cardno" type="text" inputmode="numeric" maxlength="19" placeholder="VD: 8888 8888 8888 8888" />
+        </div>
         <div id="det-permission-note" style="font-size:0.82rem; color:var(--ink-muted);"></div>
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
           <button type="button" class="btn btn-outline" onclick="closeUserDetailModal()">Đóng</button>
@@ -2379,6 +2383,9 @@
             <button type="button" id="subtab-kingdom-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('kingdom')">
               <span>Chức vụ &amp; Huy chương</span>
             </button>
+            <button type="button" id="subtab-stats-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('stats')">
+              <span>Thống kê &amp; số liệu</span>
+            </button>
             <button type="button" id="subtab-quotes-btn" class="admin-menu-btn" onclick="switchAdminSubtab('quotes')">
               <span>Kho trích dẫn &amp; nhận định</span>
             </button>
@@ -2650,6 +2657,14 @@
                 </div>
                 <div id="qt-list"></div>
               </div>
+            </div>
+
+            <div id="admin-subtab-stats" class="vintage-card section-panel hidden">
+              <div class="panel-header"><div>
+                <h2>Thống kê &amp; số liệu</h2>
+                <p>Số liệu bài tập, bài kiểm tra (và khảo sát sau này) tổng hợp riêng cho Quản trị viên và những người được cấp quyền xem.</p>
+              </div></div>
+              <div id="stats-root"></div>
             </div>
 
             <div id="admin-subtab-settings" class="vintage-card section-panel hidden">
@@ -6143,6 +6158,11 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     }
 
     function memberCardNumber(u) {
+      const ov = appState.settings && appState.settings.cardNumbers && appState.settings.cardNumbers[u.id];
+      if (ov && /^\d{16}$/.test(String(ov))) return String(ov).replace(/(\d{4})(?=\d)/g, '$1 ');
+      return memberCardAuto(u);
+    }
+    function memberCardAuto(u) {
       const s = String(u.id || u.username || '0');
       let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
       for (let i = 0; i < s.length; i++) {
@@ -6280,13 +6300,15 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
 
     /* ================= ADMIN MANAGEMENT ================= */
     function switchAdminSubtab(subtab) {
+      { const bs = document.getElementById('subtab-stats-btn'); if (bs) bs.classList.toggle('hidden', !canViewStats()); }
+      if (subtab === 'stats' && !canViewStats()) subtab = 'users';
       if ((subtab === 'settings' || subtab === 'features') && (!currentUser || currentUser.role !== 'admin')) {
         subtab = 'accounts';
       }
       if (subtab === 'kingdom' && myRank() < 2) subtab = 'users';
       if (subtab === 'quotes' && myRank() < 1) subtab = 'users';
       if ((subtab === 'accounts' || subtab === 'users') && myRank() < 1) subtab = 'users';
-      const ids = ['accounts', 'users', 'features', 'kingdom', 'quotes', 'settings'];
+      const ids = ['accounts', 'users', 'features', 'kingdom', 'stats', 'quotes', 'settings'];
       ids.forEach(k => {
         const tab = document.getElementById('admin-subtab-' + k);
         const btn = document.getElementById('subtab-' + k + '-btn');
@@ -6296,6 +6318,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
       else if (subtab === 'kingdom') { renderKgConfigEditor(); }
+      else if (subtab === 'stats') { renderStatsTab(); }
       else if (subtab === 'quotes') { renderQuoteEditor(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
@@ -6316,6 +6339,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
 
       const btnKgSub = document.getElementById('subtab-kingdom-btn');
       if (btnKgSub) btnKgSub.classList.toggle('hidden', myRank() < 2);
+      { const bs = document.getElementById('subtab-stats-btn'); if (bs) bs.classList.toggle('hidden', !canViewStats()); }
 
       const createBtn = document.getElementById('btn-open-create-user');
       if (createBtn) createBtn.classList.toggle('hidden', !canCreateAccounts());
@@ -6542,6 +6566,16 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       document.getElementById('det-note').value = u.note || '';
       document.getElementById('det-status').value = u.status || 'approved';
       document.getElementById('det-password').value = '';
+      {
+        const isAdminViewer = !!(currentUser && currentUser.role === 'admin');
+        const cg = document.getElementById('det-cardno-group'), ci = document.getElementById('det-cardno');
+        if (cg && ci) {
+          cg.classList.toggle('hidden', !isAdminViewer);
+          const ov = appState.settings && appState.settings.cardNumbers && appState.settings.cardNumbers[u.id];
+          ci.value = ov ? String(ov).replace(/(\d{4})(?=\d)/g, '$1 ') : '';
+          ci.placeholder = 'Số tự động: ' + memberCardAuto(u);
+        }
+      }
       fillRoleSelect(document.getElementById('detail-user-role'), normRole(u.role));
       // quản trị viên có thể gán mọi chức vụ; người khác chỉ gán chức vụ thấp hơn mình
       ['det-fullname', 'det-username', 'det-grade', 'det-phone', 'det-email', 'det-dob', 'det-note'].forEach(id => { document.getElementById(id).disabled = !editInfo; });
@@ -6591,6 +6625,16 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       }
       if (email && allAccounts().some(x => x.id !== u.id && x.email && x.email.toLowerCase() === email.toLowerCase())) { alert('Email này đã được dùng cho tài khoản khác.'); return; }
       if (isSysAdmin && username !== ADMIN_ACCOUNT.username && appState.users.some(x => String(x.username).toLowerCase() === username)) { alert('ID này đã được dùng cho tài khoản khác.'); return; }
+      let cardNoNew = null;
+      if (currentUser && currentUser.role === 'admin' && document.getElementById('det-cardno')) {
+        const raw = document.getElementById('det-cardno').value.replace(/\D/g, '');
+        if (raw && raw.length !== 16) { alert('Số thẻ phải đủ 16 chữ số.'); return; }
+        if (raw) {
+          const clash = allAccounts().find(x => x.id !== u.id && memberCardNumber(x).replace(/\D/g, '') === raw);
+          if (clash) { alert('Số thẻ này đang thuộc về ' + clash.fullName + '.'); return; }
+        }
+        cardNoNew = raw;
+      }
       u.fullName = document.getElementById('det-fullname').value.trim() || u.fullName;
       u.username = username;
       u.dob = document.getElementById('det-dob').value;
@@ -6612,8 +6656,13 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       }
       const newPass = document.getElementById('det-password').value;
       if (newPass && !isSysAdmin && canEditSensitive(u) && u.provider !== 'google') u.password = newPass;
+      if (cardNoNew !== null) {
+        const m = appState.settings.cardNumbers = (appState.settings.cardNumbers && typeof appState.settings.cardNumbers === 'object') ? appState.settings.cardNumbers : {};
+        if (cardNoNew) m[u.id] = cardNoNew; else delete m[u.id];
+      }
       if (isSysAdmin) saveAdminProfile();
       persistState();
+      if (typeof renderMemberProfile === 'function') { try { renderMemberProfile(); } catch (e) {} }
       closeUserDetailModal();
       refreshAdminViews();
     }
@@ -8726,6 +8775,136 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     }
 
     /* ================= GIÁO VIÊN: danh sách ================= */
+
+    /* ---- Hẹn giờ mở / tự khoá: trạng thái, thông báo và tự cập nhật khi đến giờ ---- */
+    function asPhase(it) {
+      const now = Date.now();
+      if (it.opens && now < it.opens) return { key: 0, label: 'Chưa mở', cls: 'warn' };
+      if (it.due && now > it.due) return { key: 2, label: 'Đã khoá (hết hạn)', cls: 'bad' };
+      return { key: 1, label: 'Đang mở', cls: 'ok' };
+    }
+    function asNoticeHTML(items) {
+      const now = Date.now(), DAY = 86400000, out = [];
+      items.forEach(it => {
+        const row = asSubs[it.id] || null, done = !!(row && row.submittedAt), started = !!(row && row.startedAt);
+        const t = escapeHtml(it.title);
+        if (done) return;
+        if (it.opens && now >= it.opens && now - it.opens < 3 * DAY && !started && (!it.due || now <= it.due))
+          out.push(`<div class="alert-box alert-info" style="font-size:0.88rem;">🔔 <b>${t}</b> đã mở, hạn nộp ${asFmt(it.due)}.</div>`);
+        if (it.due && now <= it.due && it.due - now < DAY && (!it.opens || now >= it.opens))
+          out.push(`<div class="alert-box alert-info" style="font-size:0.88rem; color:var(--danger-text);">⏳ <b>${t}</b> sắp hết hạn lúc ${asFmt(it.due)}.</div>`);
+        if (it.due && now > it.due && now - it.due < 3 * DAY && !started)
+          out.push(`<div class="alert-box alert-info" style="font-size:0.88rem; color:var(--danger-text);">⛔ <b>${t}</b> đã hết hạn lúc ${asFmt(it.due)}, em chưa nộp bài.</div>`);
+      });
+      return out.join('');
+    }
+    let asWatchSig = '';
+    function asScheduleWatch() {
+      if (!currentUser || !document.getElementById('as-root')) return;
+      if (asMode !== 'list') return;
+      const rk = myRank(), kind = asKind();
+      const items = rk === 0 ? asMyItems(kind) : asAll().filter(i => i.kind === kind);
+      const sig = kind + '|' + items.map(i => i.id + ':' + asPhase(i).key).join(',');
+      if (asWatchSig && sig !== asWatchSig) renderAssess();
+      asWatchSig = sig;
+    }
+    setInterval(asScheduleWatch, 5000);
+
+    /* ================= THỐNG KÊ & SỐ LIỆU (Quản trị viên + người được cấp quyền) =================
+       Quyền xem: appState.settings.statsViewers = [userId, ...]; Quản trị viên luôn xem được.
+       Khảo sát sau này: đẩy thêm nguồn vào window.STATS_EXTRA_SOURCES = [{ id, title, load: async () => htmlString }] */
+    function canViewStats() {
+      if (!currentUser) return false;
+      if (currentUser.role === 'admin') return true;
+      const v = appState.settings && appState.settings.statsViewers;
+      return Array.isArray(v) && v.includes(currentUser.id);
+    }
+    let stSel = '';
+    function statsSources() {
+      const a = asAll().slice().sort((x, y) => (y.due || 0) - (x.due || 0)).map(i => ({
+        id: 'as:' + i.id, title: (i.kind === 'test' ? '[Kiểm tra] ' : '[Bài tập] ') + i.title + ' – ' + ((i.classIds || []).map(asClassLabel).join(', ') || '—'),
+        load: () => statsAssignmentHTML(i.id)
+      }));
+      return a.concat(window.STATS_EXTRA_SOURCES || []);
+    }
+    function renderStatsTab() {
+      const root = document.getElementById('stats-root'); if (!root) return;
+      if (!canViewStats()) { root.innerHTML = ''; return; }
+      const src = statsSources();
+      if (!src.some(x => x.id === stSel)) stSel = src.length ? src[0].id : '';
+      const isAdmin = currentUser.role === 'admin';
+      const staff = allAccounts().filter(u => u.id !== ADMIN_ACCOUNT.id && rankOf(u) >= 1);
+      const viewers = new Set((appState.settings && appState.settings.statsViewers) || []);
+      root.innerHTML = `
+        <div class="as-card">
+          <label class="form-label">Chọn bài cần xem số liệu</label>
+          ${src.length ? `<select class="form-select" id="st-src" onchange="stSel=this.value">${src.map(x => `<option value="${escapeHtml(x.id)}" ${x.id === stSel ? 'selected' : ''}>${escapeHtml(x.title)}</option>`).join('')}</select>
+          <div style="margin-top:10px;"><button type="button" class="btn btn-primary btn-sm" onclick="statsLoad()">Tải số liệu</button></div>` : '<div style="color:var(--ink-muted);">Chưa có bài tập hay bài kiểm tra nào để thống kê.</div>'}
+        </div>
+        <div id="st-out"></div>
+        ${isAdmin ? `<details class="as-card" style="margin-top:14px;"><summary style="cursor:pointer; font-weight:700; color:var(--gold-vintage);">Cấp quyền xem thống kê</summary>
+          <p style="font-size:0.84rem; color:var(--ink-muted); margin:8px 0;">Chỉ Quản trị viên chỉnh được danh sách này. Người được chọn sẽ thấy mục "Thống kê &amp; số liệu" trong khu Quản lý.</p>
+          ${staff.length ? staff.map(u => `<label style="display:flex; gap:8px; align-items:center; padding:3px 0;"><input type="checkbox" ${viewers.has(u.id) ? 'checked' : ''} onchange="statsToggleViewer('${escapeHtml(u.id)}', this.checked)"> ${escapeHtml(u.fullName)} <span style="color:var(--ink-muted); font-size:0.8rem;">(${escapeHtml(roleLabelOf(u))})</span></label>`).join('') : '<div style="color:var(--ink-muted);">Chưa có tài khoản Kiểm duyệt viên / Trợ lý nào.</div>'}
+        </details>` : ''}`;
+    }
+    function statsToggleViewer(id, on) {
+      if (!currentUser || currentUser.role !== 'admin') return;
+      const set = new Set(Array.isArray(appState.settings.statsViewers) ? appState.settings.statsViewers : []);
+      if (on) set.add(id); else set.delete(id);
+      appState.settings.statsViewers = [...set];
+      persistState();
+    }
+    async function statsLoad() {
+      const out = document.getElementById('st-out'); if (!out || !canViewStats()) return;
+      const src = statsSources().find(x => x.id === stSel); if (!src) return;
+      out.innerHTML = '<div style="padding:18px; text-align:center; color:var(--ink-muted);">Đang tải số liệu...</div>';
+      try { out.innerHTML = await src.load(); } catch (e) { out.innerHTML = '<div class="alert-box alert-info">Không tải được số liệu: ' + escapeHtml(e.message || String(e)) + '</div>'; }
+    }
+    async function statsAssignmentHTML(id) {
+      const it = asFind(id); if (!it) return '<div class="alert-box alert-info">Không tìm thấy bài.</div>';
+      const sb = cloudCfg();
+      if (!sb) return '<div class="alert-box alert-info">Chưa kết nối Supabase nên chưa có bài nộp của học sinh để thống kê.</div>';
+      const rows = {};
+      const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent('sub-' + id + '-')}*&select=id,data&limit=2000`, { headers: cloudHeaders(sb) }, 15000);
+      if (!res.ok) throw new Error('Supabase trả về mã ' + res.status);
+      (await res.json()).forEach(r => { if (r.data && r.data.userId) rows[r.data.userId] = r.data; });
+      let keys = asKeys()[id] || {};
+      if (!asKeys()[id]) { const k = await asCloudGet('key-' + id); if (k && k.keys) keys = k.keys; }
+      const roster = asRoster(it), qs = it.questions || [];
+      const sub = roster.filter(r => rows[r.userId] && rows[r.userId].submittedAt);
+      const late = sub.filter(r => rows[r.userId].submittedAt > (it.due || Infinity) + 5000).length;
+      const data = sub.map(r => { const sc = asScores(it, rows[r.userId], keys); return { r, sc, p10: sc.max ? sc.total / sc.max * 10 : 0 }; });
+      const avg = data.length ? data.reduce((a, d) => a + d.p10, 0) / data.length : 0;
+      const hi = data.length ? Math.max(...data.map(d => d.p10)) : 0, lo = data.length ? Math.min(...data.map(d => d.p10)) : 0;
+      const f1 = n => (Math.round(n * 10) / 10).toString().replace('.', ',');
+      const card = (t, v) => `<div style="flex:1; min-width:120px; padding:10px 12px; border:1px solid var(--border-vintage); border-radius:10px; text-align:center;"><div style="font-size:0.78rem; color:var(--ink-muted);">${t}</div><div style="font-size:1.35rem; font-weight:800; color:var(--blue-deep);">${v}</div></div>`;
+      const buckets = [['Dưới 5', 0, 5], ['5 đến dưới 6,5', 5, 6.5], ['6,5 đến dưới 8', 6.5, 8], ['Từ 8 trở lên', 8, 10.01]].map(b => ({ l: b[0], n: data.filter(d => d.p10 >= b[1] && d.p10 < b[2]).length }));
+      const bmax = Math.max(1, ...buckets.map(b => b.n));
+      const byCls = {};
+      roster.forEach(r => { const c = byCls[r.cls] = byCls[r.cls] || { n: 0, s: 0, sum: 0 }; c.n++; });
+      data.forEach(d => { const c = byCls[d.r.cls]; c.s++; c.sum += d.p10; });
+      const qrows = qs.map((q, i) => {
+        let ok = 0, cnt = 0, sum = 0, auto = true;
+        data.forEach(d => { const per = d.sc.per[q.id]; if (!per) return; cnt++; sum += (per.value || 0); if (per.auto === null) auto = false; else if ((per.value || 0) >= q.points) ok++; });
+        const rate = cnt ? (auto ? Math.round(ok / cnt * 100) + '%' : '—') : '—';
+        const avgp = cnt && q.points ? f1(sum / cnt) + '/' + q.points : '—';
+        return `<tr><td class="gr-left">Câu ${i + 1}. ${escapeHtml(String(q.text || '').slice(0, 70))}</td><td>${q.type === 'mcq' ? 'Trắc nghiệm' : q.type === 'short' ? 'Trả lời ngắn' : 'Tự luận'}</td><td>${rate}</td><td>${avgp}</td></tr>`;
+      }).join('');
+      const miss = roster.filter(r => !(rows[r.userId] && rows[r.userId].submittedAt));
+      const pending = data.some(d => Object.values(d.sc.per).some(p => p.value === null));
+      return `<div class="as-card" style="margin-top:14px;">
+        <div style="font-weight:700; color:var(--blue-deep); font-size:1.05rem; margin-bottom:10px;">${escapeHtml(it.title)}</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">${card('Sĩ số', roster.length)}${card('Đã nộp', sub.length + ' (' + (roster.length ? Math.round(sub.length / roster.length * 100) : 0) + '%)')}${card('Chưa nộp', miss.length)}${card('Nộp trễ', late)}${card('Điểm TB (thang 10)', data.length ? f1(avg) : '—')}${card('Cao nhất / thấp nhất', data.length ? f1(hi) + ' / ' + f1(lo) : '—')}</div>
+        ${pending ? '<p class="gr-formula" style="margin-top:8px;">Câu tự luận chưa chấm đang được tính 0 điểm.</p>' : ''}
+        <h4 style="margin:16px 0 8px; color:var(--blue-deep);">Phân bố điểm</h4>
+        ${buckets.map(b => `<div style="display:flex; align-items:center; gap:8px; margin:4px 0; font-size:0.86rem;"><div style="width:130px;">${b.l}</div><div style="flex:1; background:var(--border-vintage); border-radius:6px; height:16px; overflow:hidden;"><div style="width:${Math.round(b.n / bmax * 100)}%; height:100%; background:var(--blue-deep);"></div></div><div style="width:34px; text-align:right;">${b.n}</div></div>`).join('')}
+        <h4 style="margin:16px 0 8px; color:var(--blue-deep);">Theo lớp</h4>
+        <div class="table-wrap"><table class="gr-table" style="min-width:420px;"><thead><tr><th>Lớp</th><th>Sĩ số</th><th>Đã nộp</th><th>Điểm TB</th></tr></thead><tbody>${Object.keys(byCls).sort((a, b) => a.localeCompare(b, 'vi', { numeric: true })).map(k => `<tr><td>${escapeHtml(k)}</td><td>${byCls[k].n}</td><td>${byCls[k].s}</td><td>${byCls[k].s ? f1(byCls[k].sum / byCls[k].s) : '—'}</td></tr>`).join('')}</tbody></table></div>
+        <h4 style="margin:16px 0 8px; color:var(--blue-deep);">Theo từng câu</h4>
+        <div class="table-wrap"><table class="gr-table" style="min-width:520px;"><thead><tr><th>Câu hỏi</th><th>Loại</th><th>Tỉ lệ đúng</th><th>Điểm TB</th></tr></thead><tbody>${qrows || '<tr><td colspan="4">Đề chưa có câu hỏi.</td></tr>'}</tbody></table></div>
+        ${miss.length ? `<details style="margin-top:14px;"><summary style="cursor:pointer; font-weight:700;">Học sinh chưa nộp (${miss.length})</summary><div style="font-size:0.88rem; margin-top:6px;">${miss.map(r => escapeHtml(r.fullName) + ' (' + escapeHtml(r.cls) + ')').join(' • ')}</div></details>` : ''}
+      </div>`;
+    }
     function asClassLabel(id) { const c = cmClasses().find(x => x.id === id); return c ? c.name + ' (' + c.schoolYear + ')' : '(lớp đã xóa)'; }
     function asStaffListHTML(kind, readOnly) {
       const isTest = kind === 'test';
@@ -8737,7 +8916,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         <div class="as-card">
           <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
             <div style="min-width:0;">
-              <div style="font-weight:700; color:var(--blue-deep); font-size:1.02rem;">${escapeHtml(it.title)}</div>
+              <div style="font-weight:700; color:var(--blue-deep); font-size:1.02rem;">${escapeHtml(it.title)} <span class="as-chip ${asPhase(it).cls}">${asPhase(it).label}</span></div>
               <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:3px;">Lớp: ${escapeHtml((it.classIds || []).map(asClassLabel).join(', ') || '—')}</div>
               <div style="font-size:0.84rem; color:var(--ink-muted);">${it.opens ? 'Mở: ' + asFmt(it.opens) + ' • ' : ''}Hạn nộp: <b>${asFmt(it.due)}</b>${isTest ? ' • Thời gian làm bài: <b>' + it.duration + ' phút</b>' : ''} • ${(it.questions || []).length} câu</div>
             </div>
@@ -9123,7 +9302,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const items = asMyItems(kind);
       if (!items.length) return `<div style="text-align:center; padding:22px; color:var(--ink-muted);">Hiện chưa có ${isTest ? 'bài kiểm tra' : 'bài tập'} nào dành cho lớp của em.</div>`;
       const now = Date.now();
-      return items.map(it => {
+      return asNoticeHTML(items) + items.map(it => {
         const row = asSubs[it.id] || null;
         let chip, action = '', extra = '';
         if (row && row.submittedAt) {
@@ -9147,7 +9326,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
           <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
             <div style="min-width:0;"><div style="font-weight:700; color:var(--blue-deep); font-size:1.02rem;">${escapeHtml(it.title)} ${chip}</div>
               <div style="font-size:0.84rem; color:var(--ink-muted); margin-top:3px;">Hạn nộp: <b>${asFmt(it.due)}</b>${isTest ? ' • Thời gian làm bài: <b>' + it.duration + ' phút</b> • chỉ được làm 1 lần' : ''} • ${(it.questions || []).length} câu</div>
-              ${it.desc ? `<div style="font-size:0.88rem; margin-top:6px; white-space:pre-wrap;">${escapeHtml(it.desc)}</div>` : ''}
+              ${it.desc && !(it.opens && now < it.opens) ? `<div style="font-size:0.88rem; margin-top:6px; white-space:pre-wrap;">${escapeHtml(it.desc)}</div>` : ''}
               ${extra}</div>
             <div>${action}</div>
           </div></div>`;
@@ -9231,7 +9410,17 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function asLeave() { asSaveDraft(); asStopTick(); asMode = 'list'; renderAssess(); }
     function asStartTick() {
       asStopTick();
-      const it = asFind(asItemId); if (!it || it.kind !== 'test') return;
+      const it = asFind(asItemId); if (!it) return;
+      if (it.kind !== 'test') {
+        asTick = setInterval(() => {
+          if (asMode !== 'take' || asItemId !== it.id) { asStopTick(); return; }
+          if (it.due && Date.now() >= it.due) {
+            asStopTick();
+            asSubmitClick(true).then(() => alert('Đã hết hạn nộp bài. Hệ thống đã tự nộp phần em làm được.'));
+          }
+        }, 1000);
+        return;
+      }
       const tickOnce = () => {
         const row = asSubs[asItemId]; if (!row || asMode !== 'take') { asStopTick(); return; }
         const left = asEndsAt(it, row) - Date.now();
