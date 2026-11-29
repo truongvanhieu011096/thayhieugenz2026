@@ -10862,7 +10862,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const cur = tabs.find(t => t.id === ttTab);
       const canEdit = ttCanEdit();
       const bar = `<div role="tablist" aria-label="Công cụ dạy học theo khối" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">${tabs.map(t => {
-        const n = ttTools.filter(x => x.tab === t.id).length;
+        const n = ttTools.filter(x => x.tab === t.id).length + TT_BUILTIN.filter(x => x.tab === t.id).length;
         return `<button type="button" role="tab" id="tt-tab-${t.id}" aria-selected="${t.id === ttTab}" aria-controls="tt-panel" class="btn ${t.id === ttTab ? 'btn-primary' : 'btn-outline'} btn-sm" onclick="ttSetTab('${t.id}')">${escapeHtml(t.label)}${n ? ' (' + n + ')' : ''}</button>`;
       }).join('')}</div>`;
       const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
@@ -10879,12 +10879,20 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
             ${canEdit ? `<button type="button" class="btn btn-outline btn-sm" onclick="ttEdit('${escapeHtml(t.id)}')">Sửa</button><button type="button" class="btn btn-outline btn-sm" onclick="ttDelete('${escapeHtml(t.id)}')">Xóa</button>` : ''}
           </div>
         </div>`).join('');
+      const biCards = TT_BUILTIN.filter(g => g.tab === cur.id).map(g => `
+        <div class="workspace-box">
+          <div style="font-size:0.76rem; font-weight:700; color:var(--blue-primary); margin-bottom:4px;">CÔNG CỤ CÓ SẴN</div>
+          <div style="font-weight:700; color:var(--blue-deep); margin-bottom:5px; overflow-wrap:anywhere;">${escapeHtml(g.name)}</div>
+          <p style="font-size:0.86rem; color:var(--ink-muted); margin-bottom:8px;">${escapeHtml(g.desc)}</p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;"><button type="button" class="btn btn-primary btn-sm btn-ico" onclick="gmRun('bi:${g.key}')"><svg class="lux-svg-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>Chạy</button></div>
+        </div>`).join('');
       let body = '';
       if (!ttOnline) body += '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa thêm và đồng bộ công cụ được. Quản trị viên cần kết nối Supabase trước.</div>';
       else if (!ttLoaded) body += '<div style="text-align:center; padding:14px; color:var(--ink-muted);">Đang tải công cụ...</div>';
       if (cur.id === 'chung') body += `<div class="kg-section-title">Công cụ có sẵn</div><div class="workspace-list">${tbCardsHTML()}</div>`;
-      if (cards) body += `${cur.id === 'chung' ? '<div class="kg-section-title">Công cụ do thầy tải lên</div>' : ''}<div class="workspace-list">${cards}</div>`;
-      if (!cards && cur.id !== 'chung' && ttLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có công cụ nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm công cụ" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
+      if (biCards) body += `<div class="kg-section-title">Công cụ có sẵn</div><div class="workspace-list">${biCards}</div>`;
+      if (cards) body += `${(cur.id === 'chung' || biCards) ? '<div class="kg-section-title">Công cụ do thầy tải lên</div>' : ''}<div class="workspace-list">${cards}</div>`;
+      if (!cards && !biCards && cur.id !== 'chung' && ttLoaded) body += `<div style="text-align:center; padding:26px 12px; color:var(--ink-muted); border:1px dashed var(--border-vintage); border-radius:var(--radius-md);">Chưa có công cụ nào ở thẻ <b>${escapeHtml(cur.label)}</b>.${canEdit ? ' Bấm "＋ Thêm công cụ" để tải tệp HTML lên.' : ' Thầy sẽ bổ sung dần.'}</div>`;
       return bar + head + `<div role="tabpanel" id="tt-panel" aria-labelledby="tt-tab-${cur.id}">${body}</div>`;
     }
 
@@ -11036,7 +11044,10 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
        Trò chơi chạy trong iframe sandbox (không có allow-same-origin) nên không đọc được dữ liệu của web chính. */
     /* Trò chơi có sẵn (gắn trực tiếp trong file, mọi người đều dùng được; nội dung nằm trong các khối <script type="text/plain" id="gm_...">) */
     const GM_BUILTIN = [
-      { key: 'xaochu', tab: 'chung', src: 'gm_xaochu', name: 'Trò chơi xáo chữ', desc: 'Nhập danh sách từ hoặc cụm từ, trò chơi xáo trộn chữ cái để học sinh sắp xếp lại; có gợi ý và đáp án.' },
+      { key: 'xaochu', tab: 'chung', src: 'gm_xaochu', name: 'Trò chơi xáo chữ', desc: 'Nhập danh sách từ hoặc cụm từ, trò chơi xáo trộn chữ cái để học sinh sắp xếp lại; có gợi ý và đáp án.' }
+    ];
+    /* Công cụ dạy học có sẵn theo khối (hiện ở mục Công cụ dạy học, chạy bằng cùng khung với trò chơi) */
+    const TT_BUILTIN = [
       { key: 'ocdung', tab: 'k6', src: 'gm_ocdung', name: 'Ô chữ & Đúng–Sai – Bức tranh của em gái tôi', desc: 'Truyện của Tạ Duy Anh: ô chữ và trò chơi đúng–sai.' },
       { key: 'lat', tab: 'k6', src: 'gm_lat', name: 'Lật mảnh ghép – Bức tranh của em gái tôi', desc: 'Lật từng mảnh ghép để trả lời câu hỏi và mở bức tranh.' },
       { key: 'dongam', tab: 'k6', src: 'gm_dongam', name: 'Hành trình phá án – Từ đồng âm, từ đa nghĩa', desc: 'Tiếng Việt: hành trình phá án qua các vụ án ngôn ngữ.' }
@@ -11220,7 +11231,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if (document.body) document.body.style.overflow = '';
     }
     async function gmRun(id) {
-      const bi = String(id).startsWith('bi:') ? GM_BUILTIN.find(g => 'bi:' + g.key === id) : null;
+      const bi = String(id).startsWith('bi:') ? GM_BUILTIN.concat(TT_BUILTIN).find(g => 'bi:' + g.key === id) : null;
       const t = bi || gmFind(id); if (!t) return;
       gmCloseRun();
       const o = document.createElement('div');
