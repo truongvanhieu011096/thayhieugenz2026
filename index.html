@@ -2389,6 +2389,9 @@
             <button type="button" id="subtab-quotes-btn" class="admin-menu-btn" onclick="switchAdminSubtab('quotes')">
               <span>Kho trích dẫn &amp; nhận định</span>
             </button>
+            <button type="button" id="subtab-activity-btn" class="admin-menu-btn" onclick="switchAdminSubtab('activity')">
+              <span>Nhật ký hoạt động</span>
+            </button>
             <button type="button" id="subtab-settings-btn" class="admin-menu-btn" onclick="switchAdminSubtab('settings')">
               <span>Cài đặt & Đồng bộ dữ liệu</span>
             </button>
@@ -2608,6 +2611,10 @@
 
             <!-- SUBTAB 2: CÀI ĐẶT, SAO LƯU, XUẤT/NHẬP FILE & ĐỒNG BỘ SUPABASE -->
             <!-- SUBTAB: KHO TRÍCH DẪN & NHẬN ĐỊNH (nhóm quản lý: Kiểm duyệt viên trở lên) -->
+            <div id="admin-subtab-activity" class="vintage-card section-panel hidden">
+              <div class="panel-header"><div><h2>Nhật ký hoạt động</h2><p style="font-size:0.86rem;color:var(--ink-muted);">Theo dõi đăng nhập, truy cập chuyên mục, lượt xem bài viết và các lượt tương tác.</p></div></div>
+              <div id="activity-log-root"></div>
+            </div>
             <div id="admin-subtab-quotes" class="vintage-card section-panel hidden">
               <div class="panel-header">
                 <div>
@@ -5250,6 +5257,65 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       }
     }
 
+
+    /* ================= NHẬT KÝ HOẠT ĐỘNG =================
+       Lưu trên Supabase app_backups với tiền tố activity-; chỉ tài khoản admin xem bảng nhật ký. */
+    const ACTIVITY_PREFIX = 'activity-';
+    let activitySessionId = '';
+    function activitySafe(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function activityLog(type, detail, extra) {
+      if (!currentUser || !cloudCfg()) return;
+      const u = currentUser, now = Date.now();
+      const row = Object.assign({
+        id: ACTIVITY_PREFIX + now + '-' + Math.random().toString(36).slice(2, 9),
+        type, timestamp: now, userId: u.id, name: u.fullName || u.username || 'Người dùng',
+        username: u.username || '', role: u.role || 'student', className: u.grade || '',
+        page: activeModuleId || (document.getElementById('view-admin') && !document.getElementById('view-admin').classList.contains('hidden') ? 'admin' : 'home'),
+        detail: detail || '', sessionId: activitySessionId
+      }, extra || {});
+      asCloudPut(row.id, row).catch(e => console.warn('Không lưu được nhật ký hoạt động:', e));
+    }
+    async function activityLoad() {
+      const root = document.getElementById('activity-log-root');
+      if (!root) return;
+      if (!currentUser || currentUser.role !== 'admin') { root.innerHTML = '<div class="alert-box alert-error">Bạn không có quyền xem mục này.</div>'; return; }
+      root.innerHTML = '<p style="color:var(--ink-muted);">Đang tải nhật ký hoạt động...</p>';
+      try {
+        const rows = await blList(ACTIVITY_PREFIX, 5000);
+        const items = (rows || []).filter(x => x && x.timestamp).sort((a,b) => b.timestamp-a.timestamp);
+        window.__activityRows = items;
+        activityRender(items);
+      } catch (e) {
+        root.innerHTML = '<div class="alert-box alert-error">Không tải được nhật ký: ' + activitySafe(e.message || e) + '</div>';
+      }
+    }
+    function activityRender(items) {
+      const root = document.getElementById('activity-log-root'); if (!root) return;
+      const q = (document.getElementById('activity-search')?.value || '').trim().toLowerCase();
+      const typ = document.getElementById('activity-type')?.value || 'all';
+      const filtered = (items || []).filter(x => (typ === 'all' || x.type === typ) &&
+        (!q || [x.name,x.username,x.className,x.detail,x.page].join(' ').toLowerCase().includes(q)));
+      const count = t => (items || []).filter(x => x.type === t).length;
+      const fmt = t => new Date(t).toLocaleString('vi-VN', { timeZone:'Asia/Ho_Chi_Minh' });
+      root.innerHTML = `
+        <div class="stats-row">
+          <div class="stat-box"><div class="stat-label">Tổng hoạt động</div><div class="stat-val">${items.length}</div></div>
+          <div class="stat-box"><div class="stat-label">Đăng nhập</div><div class="stat-val">${count('login')}</div></div>
+          <div class="stat-box"><div class="stat-label">Lượt xem bài viết</div><div class="stat-val">${count('post_view')}</div></div>
+          <div class="stat-box"><div class="stat-label">Tương tác</div><div class="stat-val">${count('heart_on')+count('heart_off')+count('cheer_on')+count('cheer_off')}</div></div>
+        </div>
+        <div class="toolbar-row">
+          <input id="activity-search" class="form-input" style="max-width:340px;" placeholder="Tìm theo tên, tài khoản, nội dung..." value="${activitySafe(q)}" oninput="activityRender(window.__activityRows||[])">
+          <select id="activity-type" class="form-input" style="max-width:230px;" onchange="activityRender(window.__activityRows||[])">
+            ${[['all','Tất cả hoạt động'],['login','Đăng nhập'],['logout','Đăng xuất'],['page_view','Xem chuyên mục'],['post_view','Xem bài viết'],['heart_on','Thả tim'],['heart_off','Bỏ tim'],['cheer_on','Cổ vũ'],['cheer_off','Bỏ cổ vũ']].map(([v,l])=>`<option value="${v}" ${typ===v?'selected':''}>${l}</option>`).join('')}
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="activityLoad()">↻ Tải lại</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Lớp / Vai trò</th><th>Hoạt động</th><th>Chi tiết</th></tr></thead><tbody>
+        ${filtered.length ? filtered.map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
+        </tbody></table></div>`;
+    }
+
     async function handleLogin(event) {
       event.preventDefault();
       clearAuthAlert();
@@ -5353,6 +5419,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         return;
       }
       currentUser = user;
+      activitySessionId = 'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+      activityLog('login', 'Đăng nhập thành công');
       grBuildMine();
       if (user.role === 'admin') setTimeout(checkCloudNewer, 1500);
       else markOwn(user.id);
@@ -5368,6 +5436,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const navAdmin = document.getElementById('nav-admin');
       const btnSettingsSub = document.getElementById('subtab-settings-btn');
       const btnFeaturesSub = document.getElementById('subtab-features-btn');
+      const btnActivitySub = document.getElementById('subtab-activity-btn');
+      if (btnActivitySub) btnActivitySub.classList.toggle('hidden', user.role !== 'admin');
 
       if (btnSettingsSub) {
         if (user.role === 'admin') btnSettingsSub.classList.remove('hidden');
@@ -5408,6 +5478,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     }
 
     function handleLogout() {
+      activityLog('logout', 'Người dùng đăng xuất');
       { const _m = document.getElementById('ann-pop-modal'); if (_m) _m.classList.add('hidden'); }
       currentUser = null;
       grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); gmReset(); ebReset(); rfReset(); bkReset(); tbClose();
@@ -5446,6 +5517,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         navAdmin.classList.remove('active');
         navHome.classList.add('active');
       }
+      activityLog('page_view', view === 'admin' ? 'Mở khu vực quản trị' : 'Mở trang chủ', { page: view });
     }
 
     const FEATURES_OFF_BY_DEFAULT = ['surveys', 'studentSelfReport'];   // chỉ bật khi Quản trị viên tự bật ở Bật / tắt chức năng
@@ -6322,13 +6394,13 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function switchAdminSubtab(subtab) {
       { const bs = document.getElementById('subtab-stats-btn'); if (bs) bs.classList.toggle('hidden', !canViewStats()); }
       if (subtab === 'stats' && !canViewStats()) subtab = 'users';
-      if ((subtab === 'settings' || subtab === 'features') && (!currentUser || currentUser.role !== 'admin')) {
+      if ((subtab === 'settings' || subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin')) {
         subtab = 'accounts';
       }
       if (subtab === 'kingdom' && myRank() < 2) subtab = 'users';
       if (subtab === 'quotes' && myRank() < 1) subtab = 'users';
       if ((subtab === 'accounts' || subtab === 'users') && myRank() < 1) subtab = 'users';
-      const ids = ['accounts', 'users', 'features', 'kingdom', 'stats', 'quotes', 'settings'];
+      const ids = ['accounts', 'users', 'features', 'kingdom', 'stats', 'quotes', 'activity', 'settings'];
       ids.forEach(k => {
         const tab = document.getElementById('admin-subtab-' + k);
         const btn = document.getElementById('subtab-' + k + '-btn');
@@ -6340,6 +6412,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       else if (subtab === 'kingdom') { renderKgConfigEditor(); }
       else if (subtab === 'stats') { renderStatsTab(); }
       else if (subtab === 'quotes') { renderQuoteEditor(); }
+      else if (subtab === 'activity') { activityLoad(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
     }
@@ -7289,6 +7362,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         return;
       }
       activeModuleId = moduleId;
+      activityLog('page_view', 'Truy cập chuyên mục: ' + (mod.title || moduleId), { page: moduleId });
 
       document.getElementById('view-home').classList.add('hidden');
       document.getElementById('view-admin').classList.add('hidden');
@@ -12376,6 +12450,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const p = blFind(id); if (!p) return;
       if (blMode === 'list' || blMode === 'mod') blBack = blMode;
       blViewId = id; blMode = 'view'; blRender(); blScrollTop();
+      activityLog('post_view', 'Xem bài viết: ' + (p.title || id), { page: 'lit-blog', postId: id, postTitle: p.title || '' });
       if (p.imgCount && !blImgCache[id]) {
         try { const d = await asCloudGet(BL_IMG + id); blImgCache[id] = (d && Array.isArray(d.images) ? d.images : []).filter(blSafeImg); }
         catch (e) { blImgCache[id] = []; }
@@ -12423,6 +12498,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       blRender();
       try {
         await asCloudPut(BL_REACT + id + '-' + currentUser.id, { postId: id, userId: currentUser.id, name: currentUser.fullName, heart: !!o.mine.heart, cheer: !!o.mine.cheer, at: Date.now() });
+        activityLog(kind + (on ? '_on' : '_off'), (on ? 'Đã ' : 'Đã bỏ ') + (kind === 'heart' ? 'thả tim' : 'cổ vũ') + ': ' + (p.title || id), { page: 'lit-blog', postId: id, postTitle: p.title || '', reaction: kind, enabled: on });
       } catch (e) {
         o.mine[kind] = !on; o[kind] += on ? -1 : 1; blRender();
         alert('Chưa gửi được (' + (e.message || e) + '). Em kiểm tra mạng rồi thử lại nhé.');
