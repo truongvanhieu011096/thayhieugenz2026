@@ -2370,6 +2370,9 @@
           <!-- Sidebar Quản lý chung -->
           <aside class="vintage-card admin-sidebar">
             <div class="admin-sidebar-title">Quản lý chung</div>
+            <button type="button" id="subtab-command-btn" class="admin-menu-btn" onclick="switchAdminSubtab('command')">
+              <span>✦ Trung tâm điều hành</span>
+            </button>
             <button type="button" id="subtab-accounts-btn" class="admin-menu-btn" onclick="switchAdminSubtab('accounts')">
               <span>Quản lý tài khoản</span>
             </button>
@@ -2404,6 +2407,12 @@
 
           <!-- Nội dung Quản lý chung -->
           <div>
+            <!-- TRUNG TÂM ĐIỀU HÀNH: dành cho Admin và Trợ lý -->
+            <div id="admin-subtab-command" class="vintage-card section-panel hidden">
+              <div class="panel-header"><div><h2>✦ Trung tâm điều hành</h2><p style="font-size:0.86rem;color:var(--ink-muted);">Bức tranh hoạt động, thành viên trực tuyến và sức hút nội dung của lớp học</p></div><button type="button" class="btn btn-primary btn-sm" onclick="commandCenterLoad()">↻ Làm mới dữ liệu</button></div>
+              <div id="command-center-root"><div class="alert-box alert-info">Đang chuẩn bị dữ liệu điều hành...</div></div>
+            </div>
+
             <!-- SUBTAB 0: QUẢN LÝ TÀI KHOẢN (kiểm duyệt viên trở lên) -->
             <div id="admin-subtab-accounts" class="vintage-card section-panel hidden">
               <div class="panel-header">
@@ -2412,6 +2421,7 @@
                   <p style="font-size:0.86rem; color:var(--ink-muted);">Danh sách tài khoản sắp xếp theo lớp. <span id="acc-permission-note"></span></p>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" id="btn-export-accounts" class="btn btn-outline btn-sm" onclick="exportAccountsCSV()">⇩ Xuất danh sách CSV</button>
                   <button type="button" id="btn-acc-create" class="btn btn-primary btn-sm hidden" onclick="openCreateUserModal()">+ Tạo tài khoản</button>
                   <button type="button" id="btn-acc-bulk" class="btn btn-gold btn-sm hidden" onclick="openBulkModal()">+ Tạo hàng loạt</button>
                 </div>
@@ -2612,7 +2622,7 @@
             <!-- SUBTAB 2: CÀI ĐẶT, SAO LƯU, XUẤT/NHẬP FILE & ĐỒNG BỘ SUPABASE -->
             <!-- SUBTAB: KHO TRÍCH DẪN & NHẬN ĐỊNH (nhóm quản lý: Kiểm duyệt viên trở lên) -->
             <div id="admin-subtab-activity" class="vintage-card section-panel hidden">
-              <div class="panel-header"><div><h2>Nhật ký hoạt động</h2><p style="font-size:0.86rem;color:var(--ink-muted);">Theo dõi đăng nhập, truy cập chuyên mục, lượt xem bài viết và các lượt tương tác.</p></div></div>
+              <div class="panel-header"><div><h2>Nhật ký hoạt động</h2><p style="font-size:0.86rem;color:var(--ink-muted);">Theo dõi đăng nhập, truy cập chuyên mục, lượt xem bài viết và các lượt tương tác.</p></div><button type="button" class="btn btn-primary btn-sm" onclick="exportActivityCSV()">⇩ Xuất nhật ký CSV</button></div>
               <div id="activity-log-root"></div>
             </div>
             <div id="admin-subtab-quotes" class="vintage-card section-panel hidden">
@@ -5258,6 +5268,84 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     }
 
 
+    /* ================= TRUNG TÂM ĐIỀU HÀNH =================
+       Presence heartbeat + phân tích bài viết/tương tác từ app_backups. */
+    const PRESENCE_PREFIX = 'presence-';
+    let presenceTimer = null;
+    function commandDeviceLabel() {
+      const ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return 'iPhone/iPad';
+      if (/Android/i.test(ua)) return 'Android';
+      if (/Macintosh|Mac OS/i.test(ua)) return 'Mac';
+      if (/Windows/i.test(ua)) return 'Windows';
+      return 'Thiết bị khác';
+    }
+    function commandPresenceId() {
+      return PRESENCE_PREFIX + String(currentUser && currentUser.id || 'guest').replace(/[^a-zA-Z0-9_-]/g,'_') + '-' + String(activitySessionId || 'session').replace(/[^a-zA-Z0-9_-]/g,'_');
+    }
+    async function presencePing(online = true) {
+      if (!currentUser || !cloudCfg()) return;
+      const row = { id: commandPresenceId(), userId: currentUser.id, name: currentUser.fullName || currentUser.username,
+        username: currentUser.username || '', role: currentUser.role || 'student', className: currentUser.grade || '',
+        device: commandDeviceLabel(), online: !!online, lastSeen: Date.now(), sessionId: activitySessionId };
+      try { await asCloudPut(row.id, row); } catch (e) { console.warn('Presence sync:', e); }
+    }
+    function presenceStart() {
+      if (presenceTimer) clearInterval(presenceTimer);
+      presencePing(true);
+      presenceTimer = setInterval(() => { if (document.visibilityState !== 'hidden') presencePing(true); }, 45000);
+    }
+    function presenceStop() {
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = null;
+      presencePing(false);
+    }
+    document.addEventListener('visibilitychange', () => { if (!currentUser) return; if (document.visibilityState === 'visible') presencePing(true); });
+    async function commandCenterLoad() {
+      const root = document.getElementById('command-center-root');
+      if (!root) return;
+      if (!currentUser || myRank() < 2) { root.innerHTML = '<div class="alert-box alert-error">Chức năng dành cho Quản trị viên và Trợ lý quản trị viên.</div>'; return; }
+      root.innerHTML = '<div class="alert-box alert-info">Đang đồng bộ dữ liệu thành viên, bài viết và tương tác...</div>';
+      try {
+        const [presences, posts, reacts, activities] = await Promise.all([
+          blList(PRESENCE_PREFIX, 1000).catch(() => []), blList(BL_PREFIX, 1500).catch(() => []),
+          blList(BL_REACT, 8000).catch(() => []), blList(ACTIVITY_PREFIX, 5000).catch(() => [])
+        ]);
+        const now = Date.now(), online = (presences || []).filter(x => x && x.online && now - Number(x.lastSeen || 0) < 120000);
+        const uniqueOnline = new Map(); online.forEach(x => { const k = x.userId || x.username; const old = uniqueOnline.get(k); if (!old || old.lastSeen < x.lastSeen) uniqueOnline.set(k,x); });
+        const approved = appState.users.filter(u => u.status === 'approved').length;
+        const pending = appState.users.filter(u => u.status === 'pending').length;
+        const active7 = new Set((activities || []).filter(x => x && now - Number(x.timestamp || 0) < 7*86400000).map(x => x.userId)).size;
+        const reactMap = {};
+        (reacts || []).forEach(r => { if (!r || !r.postId) return; const a = reactMap[r.postId] || (reactMap[r.postId] = {heart:0,cheer:0}); if (r.heart) a.heart++; if (r.cheer) a.cheer++; });
+        const visiblePosts = (posts || []).filter(p => p && p.status === 'visible');
+        const ranked = visiblePosts.map(p => ({p, ...(reactMap[p.id] || {heart:0,cheer:0})})).sort((a,b) => (b.heart+b.cheer)-(a.heart+a.cheer)).slice(0,6);
+        const classes = {};
+        appState.users.filter(u => u.status === 'approved' && normRole(u.role)==='student').forEach(u => { const c=u.grade||'Chưa xếp lớp'; classes[c]=(classes[c]||0)+1; });
+        const topClasses = Object.entries(classes).sort((a,b)=>b[1]-a[1]).slice(0,6);
+        const fmt = t => t ? new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}) : '—';
+        root.innerHTML = `
+          <div class="stats-row">
+            <div class="stat-box"><div class="stat-label">Thành viên đã duyệt</div><div class="stat-val">${approved}</div></div>
+            <div class="stat-box"><div class="stat-label">Đang trực tuyến</div><div class="stat-val" style="color:#16a34a">${uniqueOnline.size}</div></div>
+            <div class="stat-box"><div class="stat-label">Chờ phê duyệt</div><div class="stat-val" style="color:${pending?'#d97706':'inherit'}">${pending}</div></div>
+            <div class="stat-box"><div class="stat-label">Bài viết đang hiển thị</div><div class="stat-val">${visiblePosts.length}</div></div>
+            <div class="stat-box"><div class="stat-label">Thành viên có hoạt động 7 ngày</div><div class="stat-val">${active7}</div></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:16px 0;">
+            <div class="setting-card"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:8px;">🟢 Thành viên đang trực tuyến <small style="font-weight:400;color:var(--ink-muted)">cập nhật mỗi 45 giây</small></h3>
+              ${uniqueOnline.size ? '<div class="table-wrap"><table><thead><tr><th>Thành viên</th><th>Lớp / Vai trò</th><th>Thiết bị</th><th>Hoạt động cuối</th></tr></thead><tbody>'+Array.from(uniqueOnline.values()).sort((a,b)=>b.lastSeen-a.lastSeen).map(x=>`<tr><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(ROLE_LABEL[normRole(x.role)]||x.role)}</small></td><td>${activitySafe(x.device||'—')}</td><td>${fmt(x.lastSeen)}</td></tr>`).join('')+'</tbody></table></div>' : '<p style="color:var(--ink-muted)">Chưa có phiên hoạt động trong 2 phút gần nhất. Thành viên cần đăng nhập bằng phiên bản đã cập nhật.</p>'}
+            </div>
+            <div class="setting-card"><h3>📊 Quy mô lớp học theo lớp</h3>${topClasses.length ? topClasses.map(([c,n])=>`<div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:.9rem"><strong>${activitySafe(c)}</strong><span>${n} học sinh</span></div><div style="height:9px;background:var(--bg-card-tint);border-radius:20px;overflow:hidden;margin-top:5px"><div style="height:100%;width:${Math.max(4,Math.round(n/Math.max(...topClasses.map(x=>x[1]))*100))}%;background:linear-gradient(90deg,#5b8def,#36b5a0);border-radius:20px"></div></div></div>`).join('') : '<p>Chưa có dữ liệu lớp.</p>'}</div>
+          </div>
+          <div class="setting-card"><h3>🔥 Bài viết được yêu thích nhất</h3><p style="font-size:.84rem;color:var(--ink-muted)">Xếp hạng theo tổng lượt thả tim và cổ vũ đang lưu trên hệ thống.</p>
+            ${ranked.length ? '<div class="table-wrap"><table><thead><tr><th>#</th><th>Bài viết</th><th>Tác giả</th><th>❤️ Tim</th><th>👏 Cổ vũ</th><th>Tổng</th></tr></thead><tbody>'+ranked.map((x,i)=>`<tr><td><strong>${i+1}</strong></td><td>${activitySafe(x.p.title)}</td><td>${activitySafe(x.p.authorName||x.p.userName||'—')}</td><td>${x.heart}</td><td>${x.cheer}</td><td><strong>${x.heart+x.cheer}</strong></td></tr>`).join('')+'</tbody></table></div>' : '<p style="color:var(--ink-muted)">Chưa có bài viết hiển thị hoặc dữ liệu tương tác.</p>'}
+          </div>
+          <div class="setting-card" style="margin-top:16px"><h3>🚨 Việc cần xử lý</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px"><button class="btn btn-outline" onclick="switchAdminSubtab('users')">${pending} hồ sơ đang chờ duyệt →</button><button class="btn btn-outline" onclick="switchAdminSubtab('accounts')">Mở quản lý ${allAccounts().length} tài khoản →</button><button class="btn btn-outline" onclick="switchAdminSubtab('activity')">Xem nhật ký hoạt động →</button></div></div>
+          <p style="font-size:.78rem;color:var(--ink-muted);margin-top:12px">Dữ liệu trực tuyến chỉ ghi nhận từ những tài khoản đã đăng nhập phiên bản có tính năng heartbeat và có kết nối Supabase. Trạng thái được xem là trực tuyến khi gửi tín hiệu trong 2 phút gần nhất.</p>`;
+      } catch (e) { root.innerHTML = '<div class="alert-box alert-error">Không tải được Trung tâm điều hành: '+activitySafe(e.message||e)+'</div>'; }
+    }
+
     /* ================= NHẬT KÝ HOẠT ĐỘNG =================
        Lưu trên Supabase app_backups với tiền tố activity-; chỉ tài khoản admin xem bảng nhật ký. */
     const ACTIVITY_PREFIX = 'activity-';
@@ -5275,6 +5363,30 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       }, extra || {});
       asCloudPut(row.id, row).catch(e => console.warn('Không lưu được nhật ký hoạt động:', e));
     }
+    function downloadCSV(filename, rows) {
+      const csvCell = value => { let v = String(value == null ? '' : value); if (/^[=+@\-\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    }
+    function exportAccountsCSV() {
+      if (!currentUser || myRank() < 2) { alert('Chỉ Quản trị viên hoặc Trợ lý quản trị viên được xuất danh sách tài khoản.'); return; }
+      const users = allAccounts();
+      const rows = [['Họ và tên','Tên đăng nhập','Email','Số điện thoại','Lớp','Vai trò','Trạng thái']];
+      users.forEach(u => rows.push([u.fullName || '', u.username || '', u.email || '', u.phone || '', u.grade || '', ROLE_LABEL[normRole(u.role)] || u.role || '', u.status || '']));
+      downloadCSV('danh-sach-tai-khoan-' + new Date().toISOString().slice(0,10) + '.csv', rows);
+      if (typeof activityLog === 'function') activityLog('export_accounts', 'Xuất danh sách tài khoản (' + users.length + ' tài khoản)');
+    }
+    function exportActivityCSV() {
+      if (!currentUser || currentUser.role !== 'admin') { alert('Chỉ Quản trị viên được xuất nhật ký hoạt động.'); return; }
+      const items = window.__activityRows || [];
+      const rows = [['Thời gian','Họ tên','Tài khoản','Lớp','Vai trò','Hoạt động','Trang','Chi tiết','Mã người dùng']];
+      items.forEach(x => rows.push([new Date(x.timestamp).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}), x.name, x.username, x.className, ROLE_LABEL[normRole(x.role)] || x.role, x.type, x.page, x.detail, x.userId]));
+      downloadCSV('nhat-ky-hoat-dong-' + new Date().toISOString().slice(0,10) + '.csv', rows);
+    }
+
     async function activityLoad() {
       const root = document.getElementById('activity-log-root');
       if (!root) return;
@@ -5303,16 +5415,17 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
           <div class="stat-box"><div class="stat-label">Đăng nhập</div><div class="stat-val">${count('login')}</div></div>
           <div class="stat-box"><div class="stat-label">Lượt xem bài viết</div><div class="stat-val">${count('post_view')}</div></div>
           <div class="stat-box"><div class="stat-label">Tương tác</div><div class="stat-val">${count('heart_on')+count('heart_off')+count('cheer_on')+count('cheer_off')}</div></div>
+          <div class="stat-box"><div class="stat-label">Hoạt động 24 giờ qua</div><div class="stat-val">${items.filter(x => Date.now() - Number(x.timestamp) <= 86400000).length}</div></div>
         </div>
         <div class="toolbar-row">
           <input id="activity-search" class="form-input" style="max-width:340px;" placeholder="Tìm theo tên, tài khoản, nội dung..." value="${activitySafe(q)}" oninput="activityRender(window.__activityRows||[])">
           <select id="activity-type" class="form-input" style="max-width:230px;" onchange="activityRender(window.__activityRows||[])">
-            ${[['all','Tất cả hoạt động'],['login','Đăng nhập'],['logout','Đăng xuất'],['page_view','Xem chuyên mục'],['post_view','Xem bài viết'],['heart_on','Thả tim'],['heart_off','Bỏ tim'],['cheer_on','Cổ vũ'],['cheer_off','Bỏ cổ vũ']].map(([v,l])=>`<option value="${v}" ${typ===v?'selected':''}>${l}</option>`).join('')}
+            ${[['all','Tất cả hoạt động'],['login','Đăng nhập'],['logout','Đăng xuất'],['page_view','Xem chuyên mục'],['post_view','Xem bài viết'],['heart_on','Thả tim'],['heart_off','Bỏ tim'],['cheer_on','Cổ vũ'],['cheer_off','Bỏ cổ vũ'],['export_accounts','Xuất danh sách tài khoản']].map(([v,l])=>`<option value="${v}" ${typ===v?'selected':''}>${l}</option>`).join('')}
           </select>
           <button class="btn btn-secondary btn-sm" onclick="activityLoad()">↻ Tải lại</button>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Lớp / Vai trò</th><th>Hoạt động</th><th>Chi tiết</th></tr></thead><tbody>
-        ${filtered.length ? filtered.map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
+        ${filtered.length ? filtered.map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ',export_accounts:'Xuất danh sách tài khoản'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
         </tbody></table></div>`;
     }
 
@@ -5421,6 +5534,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       currentUser = user;
       activitySessionId = 'sess-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
       activityLog('login', 'Đăng nhập thành công');
+      presenceStart();
       grBuildMine();
       if (user.role === 'admin') setTimeout(checkCloudNewer, 1500);
       else markOwn(user.id);
@@ -5435,9 +5549,12 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const roleBadge = document.getElementById('topbar-role');
       const navAdmin = document.getElementById('nav-admin');
       const btnSettingsSub = document.getElementById('subtab-settings-btn');
+      { const eb = document.getElementById('btn-export-accounts'); if (eb) eb.classList.toggle('hidden', myRank() < 2); }
       const btnFeaturesSub = document.getElementById('subtab-features-btn');
       const btnActivitySub = document.getElementById('subtab-activity-btn');
       if (btnActivitySub) btnActivitySub.classList.toggle('hidden', user.role !== 'admin');
+      const btnCommand = document.getElementById('subtab-command-btn');
+      if (btnCommand) btnCommand.classList.toggle('hidden', myRank() < 2);
 
       if (btnSettingsSub) {
         if (user.role === 'admin') btnSettingsSub.classList.remove('hidden');
@@ -5479,6 +5596,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
 
     function handleLogout() {
       activityLog('logout', 'Người dùng đăng xuất');
+      presenceStop();
       { const _m = document.getElementById('ann-pop-modal'); if (_m) _m.classList.add('hidden'); }
       currentUser = null;
       grMine = null; grCloudSnap = null; kgMine = null; asStopTick(); asSubs = {}; asLoaded = false; asMode = 'list'; asGrade = null; asDraft = null; blReset(); ttReset(); gmReset(); ebReset(); rfReset(); bkReset(); tbClose();
@@ -6397,10 +6515,11 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if ((subtab === 'settings' || subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin')) {
         subtab = 'accounts';
       }
+      if (subtab === 'command' && myRank() < 2) subtab = 'users';
       if (subtab === 'kingdom' && myRank() < 2) subtab = 'users';
       if (subtab === 'quotes' && myRank() < 1) subtab = 'users';
       if ((subtab === 'accounts' || subtab === 'users') && myRank() < 1) subtab = 'users';
-      const ids = ['accounts', 'users', 'features', 'kingdom', 'stats', 'quotes', 'activity', 'settings'];
+      const ids = ['command', 'accounts', 'users', 'features', 'kingdom', 'stats', 'quotes', 'activity', 'settings'];
       ids.forEach(k => {
         const tab = document.getElementById('admin-subtab-' + k);
         const btn = document.getElementById('subtab-' + k + '-btn');
@@ -6413,6 +6532,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       else if (subtab === 'stats') { renderStatsTab(); }
       else if (subtab === 'quotes') { renderQuoteEditor(); }
       else if (subtab === 'activity') { activityLoad(); }
+      else if (subtab === 'command') { commandCenterLoad(); }
       else if (subtab === 'accounts') { renderAccountsManager(); }
       else { refreshAdminViews(); }
     }
@@ -6424,6 +6544,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const approved = appState.users.filter(u => u.status === 'approved').length;
       const rejected = appState.users.filter(u => u.status === 'rejected').length;
 
+      const btnCommandSub = document.getElementById('subtab-command-btn');
+      if (btnCommandSub) btnCommandSub.classList.toggle('hidden', myRank() < 2);
       const btnFeaturesSub = document.getElementById('subtab-features-btn');
       if (btnFeaturesSub) {
         if (currentUser && currentUser.role === 'admin') btnFeaturesSub.classList.remove('hidden');
