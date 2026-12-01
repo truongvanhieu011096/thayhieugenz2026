@@ -2205,6 +2205,10 @@
             </button>
             <div id="nav-more-menu" class="nav-dropdown-menu hidden"></div>
           </div>
+          <button type="button" id="nav-blog" class="nav-btn" onclick="openModuleView('lit-blog')">
+            <svg class="lux-svg-sm" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg>
+            <span>Blog văn chương</span>
+          </button>
           <!-- Mục Quản lý chung hiển thị cho Quản trị viên hoặc nhân sự được cấp quyền -->
           <button type="button" id="nav-admin" class="nav-btn hidden" onclick="switchMainView('admin')">
             <svg class="lux-svg-sm" viewBox="0 0 24 24">
@@ -2937,7 +2941,7 @@ grant select, insert, update, delete on public.app_backups to anon;
   <footer class="fixed-copyright-bar" role="contentinfo" aria-label="Bản quyền ứng dụng">
     <div class="fixed-copyright-inner">
       <span class="copyright-gold-dot"></span>
-      <span>Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.1.2</span>
+      <span>Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.2.0</span>
       <span class="copyright-gold-dot"></span>
     </div>
   </footer>
@@ -5618,9 +5622,11 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const navHome = document.getElementById('nav-home');
       const navAdmin = document.getElementById('nav-admin');
       const navMore = document.getElementById('nav-more-btn');
+      const navBlog = document.getElementById('nav-blog');
 
       if (modSec) modSec.classList.add('hidden');
       if (navMore) navMore.classList.remove('active');
+      if (navBlog) navBlog.classList.remove('active');
 
       if (view === 'admin' && currentUser && rankOf(currentUser) >= 1) {
         homeSec.classList.add('hidden');
@@ -5662,6 +5668,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const editBtn = document.getElementById('btn-edit-profile');
 
       if (moreWrap) moreWrap.classList.toggle('hidden', !isFeatureEnabled('moreMenuDropdown'));
+      const blogNav = document.getElementById('nav-blog');
+      if (blogNav) blogNav.classList.toggle('hidden', !currentUser || !isFeatureEnabled('lit-blog') || !canSeeModule('lit-blog'));
       if (coreGrid) coreGrid.classList.toggle('hidden', !isFeatureEnabled('coreTopicsGrid'));
       if (quoteBox) quoteBox.classList.toggle('hidden', !isFeatureEnabled('literaryQuote'));
       if (liveBox) liveBox.classList.toggle('hidden', !isFeatureEnabled('liveGreeting'));
@@ -8366,7 +8374,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     /* ================= CHUYÊN MỤC LỚP HỌC ================= */
     function renderClassModulesUI() {
       const moreMenu = document.getElementById('nav-more-menu');
-      const enabledModules = CLASS_MODULES.filter(m => isFeatureEnabled(m.id) && canSeeModule(m.id));
+      const enabledModules = CLASS_MODULES.filter(m => m.id !== 'lit-blog' && isFeatureEnabled(m.id) && canSeeModule(m.id));
 
       if (moreMenu) {
         if (enabledModules.length === 0) {
@@ -8411,7 +8419,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
 
       document.getElementById('nav-home').classList.remove('active');
       document.getElementById('nav-admin').classList.remove('active');
-      document.getElementById('nav-more-btn').classList.add('active');
+      document.getElementById('nav-more-btn').classList.toggle('active', moduleId !== 'lit-blog');
+      document.getElementById('nav-blog')?.classList.toggle('active', moduleId === 'lit-blog');
       document.getElementById('nav-more-menu')?.classList.add('hidden');
 
       document.getElementById('mod-title').innerHTML = `
@@ -13158,11 +13167,11 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
        Mọi tài khoản đều được đăng bài (có thể kèm ảnh). Bài mới ở trạng thái "pending": chỉ Kiểm duyệt viên trở lên (và chính tác giả) thấy.
        Khi nhóm quản lý bật hiển thị (status = 'visible') thì cả lớp mới thấy, thả tim và cổ vũ.
        Dòng Supabase (bảng app_backups): blog-<id> = bài viết (chữ); blogimg-<id> = ảnh (nén JPEG, tải khi mở bài); blogr-<id>-<userId> = tim / cổ vũ của từng em. */
-    const BL_PREFIX = 'blog-', BL_IMG = 'blogimg-', BL_REACT = 'blogr-', BL_MAX_IMG = 4;
-    let blMode = 'list', blBack = 'list', blPosts = [], blReacts = {}, blLoaded = false, blOnline = true, blDraft = null, blViewId = null, blTab = 'pending', blBusy = false, blImgCache = {}, blNote = '';
+    const BL_PREFIX = 'blog-', BL_IMG = 'blogimg-', BL_REACT = 'blogr-', BL_COMMENT = 'blogc-', BL_REPORT = 'blogreport-', BL_NOTICE = 'blognotice-', BL_MAX_IMG = 4;
+    let blMode = 'list', blBack = 'list', blPosts = [], blReacts = {}, blComments = [], blReports = [], blNotices = [], blLoaded = false, blOnline = true, blDraft = null, blViewId = null, blTab = 'pending', blBusy = false, blImgCache = {}, blNote = '';
 
     function blReset() {
-      blMode = 'list'; blPosts = []; blReacts = {}; blLoaded = false; blDraft = null; blViewId = null; blImgCache = {}; blNote = ''; blBusy = false; blQ = ''; blCatF = 'all';
+      blMode = 'list'; blPosts = []; blReacts = {}; blComments = []; blReports = []; blNotices = []; blLoaded = false; blDraft = null; blViewId = null; blImgCache = {}; blNote = ''; blBusy = false; blQ = ''; blCatF = 'all';
       const r = document.getElementById('bl-root'); if (r) r.innerHTML = '';
     }
     function blIsStaff() { return myRank() >= 1; }
@@ -13236,8 +13245,11 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if (!currentUser) return;
       if (!cloudCfg()) { blOnline = false; blLoaded = true; blRender(); return; }
       try {
-        const [posts, reacts] = await Promise.all([blList(BL_PREFIX, 1000), blList(BL_REACT, 5000)]);
+        const [posts, reacts, comments, reports, notices] = await Promise.all([blList(BL_PREFIX, 1000), blList(BL_REACT, 5000), blList(BL_COMMENT, 10000), blList(BL_REPORT, 5000), blList(BL_NOTICE, 5000)]);
         blPosts = (posts || []).filter(p => p && p.id && p.title);
+        blComments = (comments || []).filter(c => c && c.id && c.postId);
+        blReports = (reports || []).filter(r => r && r.id && r.commentId);
+        blNotices = (notices || []).filter(n => n && n.userId === currentUser.id).sort(blByNew);
         blReacts = {};
         (reacts || []).forEach(r => {
           if (!r || !r.postId) return;
@@ -13265,7 +13277,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     }
 
     // Bài nổi bật = do nhóm quản lý chỉ định (featured) HOẶC tự động: nhiều tim nhất (tối đa BL_AUTO_TOP bài, mỗi bài từ BL_AUTO_MIN tim trở lên)
-    let blQ = '', blCatF = 'all';   // tìm kiếm & lọc thể loại ở trang blog
+    let blQ = '', blCatF = 'all', blShowNotices = false;   // tìm kiếm & lọc thể loại ở trang blog
     /* Thể loại bài viết: settings.blogCategories = [{ id, name }]; chỉ Trợ lý quản trị viên trở lên thêm / đổi tên / xóa.
        Mỗi bài có trường cat (id thể loại, có thể trống). Xóa thể loại thì bài về "Chưa phân loại". */
     function blCats() { const a = appState.settings && appState.settings.blogCategories; return (Array.isArray(a) ? a : []).filter(c => c && c.id && c.name); }
@@ -13419,7 +13431,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const tools = staff ? `<div class="bl-tile-tools"><button type="button" class="btn btn-outline btn-sm" onclick="blEdit('${i}')">Sửa</button>${blFlagBtns(p)}<button type="button" class="btn btn-outline btn-sm" onclick="blSetStatus('${i}', 'hidden')">Ẩn bài</button><button type="button" class="btn btn-outline btn-sm" onclick="blDelete('${i}')">Xóa</button></div>` : '';
       return `<div class="bl-cell"><div class="bl-tile" role="button" tabindex="0" onclick="blOpen('${i}')" onkeydown="if (event.key === 'Enter') blOpen('${i}')">
         <div class="bl-cover ${has ? '' : 'ph'}">${cover}<div class="bl-badge-wrap">${blBadges(p)}</div>${p.imgCount > 1 ? `<span class="bl-count">${p.imgCount} ảnh</span>` : ''}</div>
-        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div><div class="bl-tile-author">${escapeHtml(p.author || 'Học viên')}</div>${blCatTag(p)}</div>
+        <div class="bl-tile-body"><div class="bl-tile-title">${escapeHtml(p.title)}</div><div class="bl-tile-author">${escapeHtml(p.author || 'Học viên')} • 💬 ${blCommentsFor(p.id).filter(c => c.status === 'visible').length}</div>${blCatTag(p)}</div>
       </div>${tools}</div>`;
     }
     // Phần hiển thị chung cho cả lớp: bài ghim, bài nổi bật, các bài còn lại (đều là bài đã được duyệt)
@@ -13465,6 +13477,12 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 6px;">Bài do học sinh đăng chỉ hiện ở đây cho tới khi thầy cô bấm <b>"Bật hiển thị"</b>; sau đó bài xuất hiện ở trang blog cho cả lớp thấy, thả tim và cổ vũ.</div>
         ${pend.length ? pend.map(p => blModRow(p, false)).join('') : '<div style="text-align:center; padding:18px; color:var(--ink-muted); border-top:1px dashed var(--border-vintage);">Hiện không có bài nào chờ duyệt.</div>'}
         ${hid.length ? `<details style="margin-top:8px;"><summary style="cursor:pointer; font-weight:700; color:var(--blue-primary);">Bài đã ẩn (${hid.length})</summary>${hid.map(p => blModRow(p, true)).join('')}</details>` : ''}
+        <div style="margin-top:20px;border-top:1px solid var(--border-vintage);padding-top:16px;"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><strong style="color:var(--gold-vintage);">💬 Kiểm duyệt bình luận</strong><span class="as-chip ${blComments.filter(c => c.status === 'pending').length ? 'warn' : 'ok'}">${blComments.filter(c => c.status === 'pending').length} chờ duyệt</span></div>
+        ${blComments.filter(c => c.status === 'pending').sort(blByNew).map(c => `<div class="ann-row"><div class="ann-row-main"><div class="ann-row-title">${escapeHtml(c.author || 'Thành viên')} • ${escapeHtml((blFind(c.postId) || {}).title || 'Bài viết đã xóa')}</div><div style="font-size:.88rem;white-space:pre-wrap;margin-top:5px;">${escapeHtml(c.body)}</div><div class="ann-row-meta">${asFmt(c.createdAt)}${c.parentId ? ' • Câu trả lời' : ''}</div></div><div class="ann-row-actions"><button class="btn btn-primary btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','visible')">Duyệt</button><button class="btn btn-outline btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','rejected')">Từ chối</button></div></div>`).join('') || '<div class="posts-empty">Không có bình luận chờ duyệt.</div>'}</div>
+        <details style="margin-top:12px;"><summary style="cursor:pointer;font-weight:700;color:var(--blue-primary);">Bình luận đã xử lý / ẩn (${blComments.filter(c => c.status !== 'pending').length})</summary>
+        ${blComments.filter(c => c.status !== 'pending').sort(blByNew).map(c => `<div class="ann-row"><div class="ann-row-main"><div class="ann-row-title">${escapeHtml(c.author || 'Thành viên')} • ${escapeHtml((blFind(c.postId) || {}).title || 'Bài viết đã xóa')} <span class="as-chip">${c.status === 'visible' ? 'Đang hiển thị' : c.status === 'hidden' ? 'Đã ẩn' : 'Đã từ chối'}</span></div><div style="font-size:.88rem;white-space:pre-wrap;margin-top:5px;">${escapeHtml(c.body)}</div><div class="ann-row-meta">${asFmt(c.createdAt)}</div></div><div class="ann-row-actions">${c.status !== 'visible' ? `<button class="btn btn-primary btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','visible')">Khôi phục</button>` : `<button class="btn btn-outline btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','hidden')">Ẩn</button>`}<button class="btn btn-outline btn-sm" onclick="blCommentDelete('${escapeHtml(c.id)}')">Xóa</button></div></div>`).join('') || '<div class="posts-empty">Chưa có bình luận nào được xử lý.</div>'}</details>
+        <div style="margin-top:18px;border-top:1px solid var(--border-vintage);padding-top:16px;"><strong style="color:var(--gold-vintage);">⚑ Báo cáo bình luận</strong>
+        ${blReports.filter(r => r.status !== 'resolved').sort(blByNew).map(r => { const c = blComments.find(x => x.id === r.commentId); return `<div class="ann-row"><div class="ann-row-main"><div class="ann-row-title">${escapeHtml(r.reporter || 'Thành viên')} báo cáo bình luận</div><div style="font-size:.86rem;margin-top:4px;">${escapeHtml(r.reason)}</div><div class="ann-row-meta">${escapeHtml(c ? c.body : 'Bình luận không còn tồn tại')}</div></div><div class="ann-row-actions">${c ? `<button class="btn btn-outline btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','hidden')">Ẩn bình luận</button>` : ''}<button class="btn btn-primary btn-sm" onclick="blReportResolve('${escapeHtml(r.id)}')">Đã xử lý</button></div></div>`; }).join('') || '<div class="posts-empty">Không có báo cáo đang chờ xử lý.</div>'}</div>
       </div>`;
     }
     function blListHTML() {
@@ -13472,16 +13490,18 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const pendN = staff ? blPendingCount() : 0;
       const head = `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:14px;">
         ${blOnline ? '<button type="button" class="btn btn-primary btn-sm" onclick="blNew()">✎ Viết bài mới</button>' : ''}
-        ${staff && blOnline ? `<button type="button" class="btn btn-secondary btn-sm" onclick="blMode='mod'; blRender(); blScrollTop()">🛡 Kiểm duyệt bài viết${blLoaded ? ` <span class="as-chip ${pendN ? 'warn' : 'ok'}" style="margin-left:4px;">${pendN}</span>` : ''}</button>` : ''}
+        ${staff && blOnline ? `<button type="button" class="btn btn-secondary btn-sm" onclick="blMode='mod'; blRender(); blScrollTop()">🛡 Kiểm duyệt nội dung${blLoaded ? ` <span class="as-chip ${(pendN + blComments.filter(c => c.status === 'pending').length) ? 'warn' : 'ok'}" style="margin-left:4px;">${pendN + blComments.filter(c => c.status === 'pending').length}</span>` : ''}</button>` : ''}
         ${blCanManageCats() && blOnline ? '<button type="button" class="btn btn-secondary btn-sm" onclick="blMode=\'cats\'; blRender(); blScrollTop()">🏷 Thể loại</button>' : ''}
+        <button type="button" class="btn btn-outline btn-sm" onclick="blShowNotices=!blShowNotices; blRender()">🔔 Thông báo${blNotices.filter(n => !n.read).length ? ' (' + blNotices.filter(n => !n.read).length + ')' : ''}</button>
         <button type="button" class="btn btn-outline btn-sm" onclick="blLoad()">Tải lại</button></div>`;
       const note = blNote ? `<div class="alert-box alert-info" style="font-size:0.88rem;">${escapeHtml(blNote)}</div>` : '';
+      const notices = blShowNotices ? blNoticesHTML() : '';
       if (!blOnline) return head + '<div class="alert-box alert-info" style="font-size:0.86rem;">Chưa kết nối Supabase nên chưa đăng và xem bài viết của cả lớp được. Quản trị viên cần kết nối Supabase trước.</div>';
       if (!blLoaded) return head + '<div style="text-align:center; padding:22px; color:var(--ink-muted);">Đang tải bài viết...</div>';
       const vis = blPosts.filter(p => p.status === 'visible');
-      if (staff) { blResTight = false; return head + note + blFilterBarHTML() + '<div id="bl-results">' + blResultsHTML(true, false) + '</div>'; }
+      if (staff) { blResTight = false; return head + note + notices + blFilterBarHTML() + '<div id="bl-results">' + blResultsHTML(true, false) + '</div>'; }
       const mine = blPosts.filter(p => p.userId === currentUser.id && p.status !== 'visible').sort(blByNew);
-      return head + note
+      return head + note + notices
         + (mine.length ? `<div class="kg-section-title" style="margin-top:0;">Bài của em đang chờ duyệt</div><div style="font-size:0.84rem; color:var(--ink-muted); margin-bottom:8px;">Chỉ thầy cô và em thấy các bài này; khi được bật hiển thị, cả lớp sẽ thấy bài của em.</div>${mine.map(p => blCardHTML(p, { chip: true })).join('')}` : '')
         + blFilterBarHTML() + (blResTight = !mine.length, '<div id="bl-results">' + blResultsHTML(false, blResTight) + '</div>');
     }
@@ -13527,7 +13547,122 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
           <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 12px;">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.editedAt ? ' • đã chỉnh sửa' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
           <div class="bl-body">${inl.html}</div>
           ${gal}${reactions}
-        </div>`;
+        </div>
+        ${p.status === 'visible' ? blCommentsHTML(p.id) : ''}`;
+    }
+
+    /* ---- Thông báo Blog cá nhân ---- */
+    async function blNotify(userId, message, postId, type) {
+      if (!userId || !cloudCfg()) return;
+      const id = 'bn-' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+      const n = { id, userId, message: String(message || '').slice(0,300), postId: postId || '', type: type || 'info', read: false, createdAt: Date.now() };
+      try { await asCloudPut(BL_NOTICE + id, n); if (currentUser && userId === currentUser.id) blNotices.unshift(n); }
+      catch(e) { console.warn('Không lưu được thông báo Blog:', e); }
+    }
+    async function blNotifyStaff(message, postId, type) {
+      const staff = (typeof allAccounts === 'function' ? allAccounts() : []).filter(u => rankOf(u) >= 1);
+      await Promise.all(staff.map(u => blNotify(u.id, message, postId, type)));
+    }
+    function blNoticesHTML() {
+      const unread = blNotices.filter(n => !n.read);
+      return `<div class="as-card" style="margin-bottom:12px;"><div class="panel-header"><h3>🔔 Thông báo Blog</h3><span class="as-chip ${unread.length ? 'warn' : 'ok'}">${unread.length} chưa đọc</span></div>
+        ${blNotices.length ? blNotices.slice(0,12).map(n => `<div class="ann-row"><div class="ann-row-main"><div class="ann-row-title">${escapeHtml(n.message)}</div><div class="ann-row-meta">${asFmt(n.createdAt)} ${n.read ? '• Đã đọc' : '• Chưa đọc'}</div></div><div class="ann-row-actions">${!n.read ? `<button class="btn btn-outline btn-sm" onclick="blNoticeRead('${escapeHtml(n.id)}')">Đánh dấu đã đọc</button>` : ''}${n.postId ? `<button class="btn btn-secondary btn-sm" onclick="blOpen('${escapeHtml(n.postId)}')">Mở bài viết</button>` : ''}</div></div>`).join('') : '<div class="posts-empty">Bạn chưa có thông báo nào.</div>'}
+        ${unread.length ? '<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="blNoticeReadAll()">Đánh dấu tất cả đã đọc</button>' : ''}</div>`;
+    }
+    async function blNoticeRead(id) {
+      const n = blNotices.find(x => x.id === id); if (!n || n.read) return;
+      try { const cur = await asCloudGet(BL_NOTICE + id); if (!cur) return; cur.read = true; cur.readAt = Date.now(); await asCloudPut(BL_NOTICE + id, cur); Object.assign(n, cur); blRender(); }
+      catch(e) { alert('Không cập nhật được thông báo (' + (e.message || e) + ').'); }
+    }
+    async function blNoticeReadAll() {
+      const unread = blNotices.filter(n => !n.read);
+      for (const n of unread) { try { const cur = await asCloudGet(BL_NOTICE + n.id); if (cur) { cur.read = true; cur.readAt = Date.now(); await asCloudPut(BL_NOTICE + n.id, cur); Object.assign(n, cur); } } catch(e) { console.warn(e); } }
+      blRender();
+    }
+
+    /* ---- Bình luận, trả lời, cảm xúc và báo cáo ---- */
+    function blCommentsFor(postId) { return blComments.filter(c => c.postId === postId); }
+    function blCommentCanSee(c) { return c.status === 'visible' || blIsStaff() || (currentUser && c.userId === currentUser.id); }
+    function blCommentCard(c) {
+      const own = currentUser && c.userId === currentUser.id;
+      const replies = blCommentsFor(c.postId).filter(x => x.parentId === c.id && blCommentCanSee(x)).sort(blByNew);
+      const status = c.status === 'pending' ? '<span class="as-chip warn">Chờ duyệt</span>' : c.status === 'rejected' ? '<span class="as-chip">Không được duyệt</span>' : c.status === 'hidden' ? '<span class="as-chip">Đã ẩn</span>' : '';
+      const staffActions = blIsStaff() ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${c.status !== 'visible' ? `<button class="btn btn-primary btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','visible')">Duyệt</button>` : `<button class="btn btn-outline btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','hidden')">Ẩn</button>`}<button class="btn btn-outline btn-sm" onclick="blCommentStatus('${escapeHtml(c.id)}','rejected')">Từ chối</button><button class="btn btn-outline btn-sm" onclick="blCommentDelete('${escapeHtml(c.id)}')">Xóa</button></div>` : '';
+      return `<div style="padding:12px 14px;border:1px solid var(--border-vintage);border-radius:10px;margin:9px 0;background:var(--bg-card-tint);">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;"><strong style="color:var(--blue-deep);">${escapeHtml(c.author || 'Thành viên')}</strong><span style="font-size:.76rem;color:var(--ink-muted);">${asFmt(c.createdAt)} ${status}</span></div>
+        <div style="white-space:pre-wrap;margin-top:7px;line-height:1.6;">${escapeHtml(c.body || '')}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+          ${c.status === 'visible' ? `<button class="btn btn-outline btn-sm" onclick="blCommentLike('${escapeHtml(c.id)}')">♡ Thích (${Number(c.likes || 0)})</button><button class="btn btn-outline btn-sm" onclick="blReply('${escapeHtml(c.id)}')">↳ Trả lời</button>${!own ? `<button class="btn btn-outline btn-sm" onclick="blReportComment('${escapeHtml(c.id)}')">⚑ Báo cáo</button>` : ''}` : own ? '<span style="font-size:.78rem;color:var(--ink-muted);">Bình luận của bạn đang chờ xử lý.</span>' : ''}
+        </div>${staffActions}
+        ${replies.length ? `<div style="margin:10px 0 0 16px;border-left:2px solid var(--gold-vintage);padding-left:12px;">${replies.map(blCommentCard).join('')}</div>` : ''}
+      </div>`;
+    }
+    function blCommentsHTML(postId) {
+      const all = blCommentsFor(postId), visible = all.filter(c => c.status === 'visible' && !c.parentId).sort(blByNew);
+      const mine = all.filter(c => c.userId === currentUser.id && c.status !== 'visible' && !c.parentId).sort(blByNew);
+      return `<section class="as-card" style="margin-top:14px;"><div class="panel-header"><h3>💬 Trao đổi & cảm nhận</h3><span class="as-chip">${visible.length} bình luận</span></div>
+        <p style="font-size:.83rem;color:var(--ink-muted);margin:4px 0 12px;">Bình luận và câu trả lời sẽ được kiểm duyệt trước khi hiển thị công khai.</p>
+        <textarea id="bl-comment-input" class="form-input" rows="3" maxlength="1200" placeholder="Chia sẻ cảm nhận của bạn về bài viết..."></textarea>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;"><span style="font-size:.75rem;color:var(--ink-muted);">Tối đa 1.200 ký tự</span><button class="btn btn-primary btn-sm" onclick="blCommentSend('${escapeHtml(postId)}')">Gửi bình luận</button></div>
+        ${mine.length ? `<div class="kg-section-title" style="margin-top:16px;">Bình luận đang chờ duyệt của bạn</div>${mine.map(blCommentCard).join('')}` : ''}
+        <div class="kg-section-title" style="margin-top:16px;">Bình luận đã được duyệt</div>${visible.length ? visible.map(blCommentCard).join('') : '<div class="posts-empty">Chưa có bình luận nào. Hãy là người chia sẻ cảm nhận đầu tiên!</div>'}
+      </section>`;
+    }
+    async function blCommentSend(postId, parentId) {
+      const p = blFind(postId); if (!p || p.status !== 'visible' || !currentUser) return;
+      const input = document.getElementById('bl-comment-input'); const body = String(input?.value || '').trim();
+      if (body.length < 2) return alert('Bạn hãy nhập nội dung bình luận.');
+      if (body.length > 1200) return alert('Bình luận vượt quá 1.200 ký tự.');
+      if (!cloudCfg()) return alert('Chưa kết nối lưu trữ trực tuyến.');
+      const id = 'bc-' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+      const c = { id, postId, parentId: parentId || '', userId: currentUser.id, author: currentUser.fullName || currentUser.username || 'Thành viên', body, status: 'pending', createdAt: Date.now() };
+      try { await asCloudPut(BL_COMMENT + id, c); blComments.push(c); await blNotifyStaff('Có bình luận mới cần kiểm duyệt dưới bài: ' + (p.title || ''), postId, 'comment_pending'); blRender(); alert('Bình luận đã được gửi và đang chờ kiểm duyệt.'); }
+      catch(e) { alert('Chưa gửi được bình luận (' + (e.message || e) + ').'); }
+    }
+    function blReply(parentId) {
+      const parent = blComments.find(c => c.id === parentId); if (!parent) return;
+      const body = prompt('Nhập nội dung trả lời:'); if (body === null) return;
+      const clean = body.trim(); if (clean.length < 2 || clean.length > 1200) return alert('Câu trả lời cần từ 2 đến 1.200 ký tự.');
+      blCommentSendReply(parent.postId, parentId, clean);
+    }
+    async function blCommentSendReply(postId, parentId, body) {
+      if (!cloudCfg()) return alert('Chưa kết nối lưu trữ trực tuyến.');
+      const id = 'bc-' + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+      const c = { id, postId, parentId, userId: currentUser.id, author: currentUser.fullName || currentUser.username || 'Thành viên', body, status: 'pending', createdAt: Date.now() };
+      try { await asCloudPut(BL_COMMENT + id, c); blComments.push(c); const parent = blComments.find(x => x.id === parentId); if (parent && parent.userId !== currentUser.id) await blNotify(parent.userId, (currentUser.fullName || 'Một thành viên') + ' đã trả lời bình luận của bạn; nội dung đang chờ duyệt.', postId, 'reply_pending'); await blNotifyStaff('Có câu trả lời mới cần kiểm duyệt trong Blog văn chương.', postId, 'comment_pending'); blRender(); alert('Câu trả lời đã được gửi và đang chờ kiểm duyệt.'); }
+      catch(e) { alert('Chưa gửi được câu trả lời (' + (e.message || e) + ').'); }
+    }
+    async function blCommentStatus(id, status) {
+      if (!blIsStaff()) return; const c = blComments.find(x => x.id === id); if (!c) return;
+      try { const cur = await asCloudGet(BL_COMMENT + id); if (!cur) throw new Error('Không tìm thấy bình luận'); const next = Object.assign({}, cur, { status, reviewedBy: currentUser.fullName, reviewedAt: Date.now() }); await asCloudPut(BL_COMMENT + id, next); Object.assign(c, next); if (status === 'visible' && c.userId !== currentUser.id) await blNotify(c.userId, 'Bình luận của bạn đã được duyệt và hiển thị.', c.postId, 'comment_approved'); if (status === 'rejected' && c.userId !== currentUser.id) await blNotify(c.userId, 'Bình luận của bạn chưa được duyệt.', c.postId, 'comment_rejected'); blRender(); }
+      catch(e) { alert('Không cập nhật được bình luận (' + (e.message || e) + ').'); }
+    }
+    async function blCommentDelete(id) {
+      if (!blIsStaff()) return; if (!confirm('Xóa bình luận này và các câu trả lời liên quan?')) return;
+      const ids = new Set([id, ...blComments.filter(c => c.parentId === id).map(c => c.id)]);
+      try { for (const x of ids) await blDeleteRows('eq.' + encodeURIComponent(BL_COMMENT + x)); blComments = blComments.filter(c => !ids.has(c.id)); blRender(); }
+      catch(e) { alert('Không xóa được (' + (e.message || e) + ').'); }
+    }
+    async function blCommentLike(id) {
+      const c = blComments.find(x => x.id === id); if (!c || c.status !== 'visible') return;
+      const key = 'blogcl-' + id + '-' + currentUser.id; const was = !!c['liked_' + currentUser.id];
+      const next = Math.max(0, Number(c.likes || 0) + (was ? -1 : 1));
+      try { const cur = await asCloudGet(BL_COMMENT + id); if (!cur) return; cur.likes = next; cur['liked_' + currentUser.id] = !was; await asCloudPut(BL_COMMENT + id, cur); Object.assign(c, cur); blRender(); }
+      catch(e) { alert('Chưa cập nhật được lượt thích (' + (e.message || e) + ').'); }
+    }
+    async function blReportComment(id) {
+      const c = blComments.find(x => x.id === id); if (!c || !currentUser) return;
+      const reason = prompt('Lý do báo cáo bình luận (ví dụ: xúc phạm, spam, thông tin không phù hợp):'); if (reason === null) return;
+      const clean = reason.trim(); if (clean.length < 3) return alert('Vui lòng nêu lý do cụ thể.');
+      const rid = 'br-' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+      const report = { id: rid, commentId: id, postId: c.postId, reporterId: currentUser.id, reporter: currentUser.fullName || currentUser.username || '', reason: clean.slice(0,500), status: 'pending', createdAt: Date.now() };
+      try { await asCloudPut(BL_REPORT + rid, report); blReports.push(report); alert('Đã gửi báo cáo đến nhóm kiểm duyệt.'); }
+      catch(e) { alert('Chưa gửi được báo cáo (' + (e.message || e) + ').'); }
+    }
+    async function blReportResolve(id) {
+      if (!blIsStaff()) return; const r = blReports.find(x => x.id === id); if (!r) return;
+      try { const cur = await asCloudGet(BL_REPORT + id); if (!cur) return; const next = Object.assign({}, cur, { status: 'resolved', resolvedBy: currentUser.fullName, resolvedAt: Date.now() }); await asCloudPut(BL_REPORT + id, next); Object.assign(r, next); blRender(); }
+      catch(e) { alert('Không cập nhật được báo cáo (' + (e.message || e) + ').'); }
     }
 
     /* ---- Thả tim / cổ vũ ---- */
@@ -13569,6 +13704,10 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         await blDeleteRows('eq.' + encodeURIComponent(BL_PREFIX + id));
         await blDeleteRows('eq.' + encodeURIComponent(BL_IMG + id));
         await blDeleteRows('like.' + encodeURIComponent(BL_REACT + id + '-') + '*');
+        const relatedComments = blComments.filter(c => c.postId === id);
+        for (const c of relatedComments) await blDeleteRows('eq.' + encodeURIComponent(BL_COMMENT + c.id));
+        for (const r of blReports.filter(r => r.postId === id)) await blDeleteRows('eq.' + encodeURIComponent(BL_REPORT + r.id));
+        blComments = blComments.filter(c => c.postId !== id); blReports = blReports.filter(r => r.postId !== id);
         blPosts = blPosts.filter(x => x.id !== id); delete blReacts[id]; delete blImgCache[id];
         if (blViewId === id) { blViewId = null; blMode = (blBack === 'mod' && blIsStaff()) ? 'mod' : 'list'; }
       } catch (e) { alert('Chưa xóa được (' + (e.message || e) + ').'); }
