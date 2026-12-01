@@ -13177,6 +13177,13 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function blIsStaff() { return myRank() >= 1; }
     function blFind(id) { return blPosts.find(p => p.id === id); }
     function blByNew(a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }
+    // Công khai chỉ hiển thị ngày; giờ đăng chỉ dành cho tác giả bài viết và nhóm quản trị Blog.
+    function blPostDate(p) {
+      if (!p || !p.createdAt) return '—';
+      const d = new Date(p.createdAt);
+      const canSeeTime = !!(currentUser && (currentUser.id === p.userId || blIsStaff()));
+      return canSeeTime ? d.toLocaleString('vi-VN') : d.toLocaleDateString('vi-VN');
+    }
     function blCanSee(p) { return p.status === 'visible' || blIsStaff() || (currentUser && p.userId === currentUser.id); }
     function blScrollTop() { const r = document.getElementById('bl-root'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'start' }); }
     // Ảnh hợp lệ: ảnh tải lên (data URL đã nén) hoặc liên kết ảnh ngoài dạng https (không tốn dung lượng sao lưu)
@@ -13412,7 +13419,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:flex-start;">
           <div style="min-width:0; flex:1;">
             <div style="font-weight:700; color:var(--blue-deep); font-size:1.04rem;">${escapeHtml(p.title)} ${opts && opts.chip ? blStatusChip(p) : ''} ${blBadges(p)}</div>
-            <div style="font-size:0.82rem; color:var(--ink-muted); margin-top:2px;">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}</div>
+            <div style="font-size:0.82rem; color:var(--ink-muted); margin-top:2px;">${escapeHtml(p.author || 'Học viên')} • ${blPostDate(p)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}</div>
             ${excerpt ? `<div style="font-size:0.92rem; margin-top:6px; overflow-wrap:anywhere;">${escapeHtml(excerpt)}${String(p.body || '').length > 170 ? '…' : ''}</div>` : ''}
             ${p.status === 'visible' ? `<div style="font-size:0.88rem; margin-top:6px; color:var(--ink-muted);">❤️ ${r.heart} &nbsp; 👏 ${r.cheer}</div>` : ''}
           </div>
@@ -13453,7 +13460,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const excerpt = blPlain(p.body).replace(/\s+/g, ' ').trim().slice(0, 120);
       return `<div class="bl-mod-row">${th}
         <div style="flex:1; min-width:180px;"><div style="font-weight:700; color:var(--blue-deep);">${escapeHtml(p.title)}</div>
-          <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
+          <div style="font-size:0.78rem; color:var(--ink-muted);">${escapeHtml(p.author || 'Học viên')} • ${blPostDate(p)}${p.imgCount ? ' • ' + p.imgCount + ' ảnh' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
           ${excerpt ? `<div style="font-size:0.85rem; margin-top:2px; overflow-wrap:anywhere;">${escapeHtml(excerpt)}${String(p.body || '').length > 120 ? '…' : ''}</div>` : ''}</div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="blOpen('${i}')">Đọc</button>
@@ -13544,7 +13551,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         <div class="as-card">
           ${hero}
           <div style="font-weight:800; color:var(--blue-deep); font-size:1.25rem; line-height:1.35;">${escapeHtml(p.title)} ${p.status !== 'visible' ? blStatusChip(p) : blBadges(p)}</div>
-          <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 12px;">${escapeHtml(p.author || 'Học viên')} • ${asFmt(p.createdAt)}${p.editedAt ? ' • đã chỉnh sửa' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
+          <div style="font-size:0.84rem; color:var(--ink-muted); margin:4px 0 12px;">${escapeHtml(p.author || 'Học viên')} • ${blPostDate(p)}${p.editedAt ? ' • đã chỉnh sửa' : ''}${blCatName(p.cat) ? ' • 🏷 ' + escapeHtml(blCatName(p.cat)) : ''}</div>
           <div class="bl-body">${inl.html}</div>
           ${gal}${reactions}
         </div>
