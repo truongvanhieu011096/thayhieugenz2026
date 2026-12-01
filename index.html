@@ -2937,7 +2937,7 @@ grant select, insert, update, delete on public.app_backups to anon;
   <footer class="fixed-copyright-bar" role="contentinfo" aria-label="Bản quyền ứng dụng">
     <div class="fixed-copyright-inner">
       <span class="copyright-gold-dot"></span>
-      <span>Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.1.1</span>
+      <span>Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.1.2</span>
       <span class="copyright-gold-dot"></span>
     </div>
   </footer>
@@ -6088,70 +6088,936 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
 
     /* ===== Trang chủ: trích dẫn văn học ===== */
     const LITERARY_QUOTES = [
-      {"kind": "Trích dẫn", "text": "Trăm năm trong cõi người ta,\nChữ tài chữ mệnh khéo là ghét nhau.", "who": "Nguyễn Du", "work": "Truyện Kiều", "topic": "Thơ Nôm và thân phận con người"},
-      {"kind": "Trích dẫn", "text": "Chở bao nhiêu đạo thuyền không khẳm,\nĐâm mấy thằng gian bút chẳng tà.", "who": "Nguyễn Đình Chiểu", "work": "Dương Từ – Hà Mậu", "topic": "Đạo lý và trách nhiệm người cầm bút"},
-      {"kind": "Trích dẫn", "text": "Việc nhân nghĩa cốt ở yên dân,\nQuân điếu phạt trước lo trừ bạo.", "who": "Nguyễn Trãi", "work": "Bình Ngô đại cáo", "topic": "Tư tưởng nhân nghĩa"},
-      {"kind": "Trích dẫn", "text": "Lời quê chắp nhặt dông dài,\nMua vui cũng được một vài trống canh.", "who": "Nguyễn Du", "work": "Truyện Kiều", "topic": "Tự ý thức nghệ thuật"},
-      {"kind": "Trích dẫn", "text": "Chữ tâm kia mới bằng ba chữ tài.", "who": "Nguyễn Du", "work": "Truyện Kiều", "topic": "Tài năng và tâm đức"},
-      {"kind": "Nhận định", "text": "Văn chương chỉ dung nạp được những người biết đào sâu, biết tìm tòi, khơi những nguồn chưa ai khơi và sáng tạo những cái gì chưa có.", "who": "Nam Cao", "work": "Đời thừa", "topic": "Sáng tạo nghệ thuật", "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html", "note": "Bản văn có dị bản về một vài từ; nên đối chiếu ấn bản đang sử dụng."},
-      {"kind": "Nhận định", "text": "Một tác phẩm thật sự có giá trị phải vượt lên bên trên tất cả các bờ cõi và giới hạn… Nó làm cho người gần người hơn.", "who": "Nam Cao", "work": "Đời thừa", "topic": "Giá trị nhân loại của tác phẩm", "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html"},
-      {"kind": "Nhận định", "text": "Nghệ thuật không nên là ánh trăng lừa dối.", "who": "Nam Cao", "work": "Trăng sáng", "topic": "Nghệ thuật và hiện thực", "sourceUrl": "https://vannghiep.vn/wp-content/uploads/2017/12/Nam-Cao-nh%C3%A0-v%C4%83n-hi%E1%BB%87n-th%E1%BB%B1c-xu%E1%BA%AFc-2000-Ph%C6%B0%C6%A1ng-Ng%C3%A2n.pdf", "note": "Trích một vế trong quan niệm nghệ thuật."},
-      {"kind": "Nhận định", "text": "Đối với tôi văn chương không phải là một cách đem đến cho người đọc sự thoát ly hay sự quên.", "who": "Thạch Lam", "work": "Lời giới thiệu tập Gió đầu mùa", "topic": "Văn học và đời sống", "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna"},
-      {"kind": "Nhận định", "text": "Văn chương là một thứ khí giới thanh cao và đắc lực.", "who": "Thạch Lam", "work": "Lời giới thiệu tập Gió đầu mùa", "topic": "Chức năng xã hội của văn học", "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna"},
-      {"kind": "Nhận định", "text": "Nguồn gốc cốt yếu của văn chương là lòng thương người.", "who": "Hoài Thanh", "work": "Ý nghĩa văn chương", "topic": "Nguồn gốc và chức năng văn chương", "sourceUrl": "https://dgnl.olm.vn/index.php/cau-hoi/trong-bai-y-nghia-van-chuong-nha-phe-binh-van-hoc-hoai-thanh-viet-nguon-goc-cot-yeu-cua-van-chuong-la-long-thuong-nguoi-rong-ra-la-thuong-ca-muon.187251825437", "note": "Đối chiếu văn bản Ý nghĩa văn chương trong tuyển tập/bản in."},
-      {"kind": "Nhận định", "text": "Tác phẩm nghệ thuật nào cũng xây dựng bằng những vật liệu mượn ở thực tại.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Văn học và hiện thực", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html"},
-      {"kind": "Nhận định", "text": "Nghệ sĩ không những ghi lại cái đã có rồi mà còn muốn nói một điều gì mới mẻ.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Sáng tạo nghệ thuật", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html"},
-      {"kind": "Nhận định", "text": "Anh gửi vào tác phẩm một lá thư, một lời nhắn nhủ.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Tư tưởng và thông điệp nghệ thuật", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html"},
-      {"kind": "Nhận định", "text": "Nghệ thuật là tiếng nói của tình cảm.", "who": "Nguyễn Đình Thi (dẫn Tolstoy)", "work": "Tiếng nói của văn nghệ", "topic": "Đặc trưng tình cảm của nghệ thuật", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html", "note": "Nguyễn Đình Thi dẫn lại quan niệm của Tolstoy; không phải câu nguyên tác do Nguyễn Đình Thi sáng tạo."},
-      {"kind": "Nhận định", "text": "Văn học là nhân học.", "who": "M. Gorki", "work": "Phát biểu về văn học (1928/1931)", "topic": "Con người là đối tượng trung tâm của văn học", "sourceUrl": "https://journal.hcmue.edu.vn/index.php/hcmuejos/article/download/1980/1965/1980", "note": "Quan niệm được nghiên cứu học thuật truy nguyên; cần ghi rõ văn cảnh khi trích dẫn."},
-      {"kind": "Nhận định", "text": "Văn chương không cần đến những người thợ khéo tay, làm theo một vài kiểu mẫu đưa cho.", "who": "Nam Cao", "work": "Đời thừa", "topic": "Sáng tạo và cá tính nghệ thuật", "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html", "note": "Trích nguyên văn; lược bỏ phần tiếp nối."},
-      {"kind": "Nhận định", "text": "Văn chương chỉ dung nạp được những người biết đào sâu, biết tìm tòi, khơi những nguồn chưa ai khơi.", "who": "Nam Cao", "work": "Đời thừa", "topic": "Sáng tạo và cá tính nghệ thuật", "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html", "note": "Trích đoạn; câu đầy đủ còn có phần nói về sáng tạo cái mới."},
-      {"kind": "Nhận định", "text": "Một tác phẩm thật giá trị phải vượt lên bên trên tất cả các bờ cõi và giới hạn.", "who": "Nam Cao", "work": "Đời thừa", "topic": "Giá trị nhân loại của tác phẩm", "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html", "note": "Trích đoạn ngắn; cần đối chiếu ấn bản khi trích dẫn học thuật."},
-      {"kind": "Nhận định", "text": "Nghệ thuật không nên là ánh trăng lừa dối.", "who": "Nam Cao", "work": "Trăng sáng", "topic": "Nghệ thuật và hiện thực", "sourceUrl": "https://vannghiep.vn/wp-content/uploads/2017/12/Nam-Cao-nh%C3%A0-v%C4%83n-hi%E1%BB%87n-th%E1%BB%B1c-xu%E1%BA%A5t-s%E1%BA%AFc-2000-Ph%C6%B0%C6%A1ng-Ng%C3%A2n.pdf", "note": "Trích nguyên văn một vế trong tuyên ngôn nghệ thuật."},
-      {"kind": "Nhận định", "text": "Cái nghề văn, kỵ nhất là cái lối thấy người ta ăn khoai cũng vác mai đi đào.", "who": "Nam Cao", "work": "Những truyện không muốn viết", "topic": "Lao động sáng tạo", "sourceUrl": "https://cdn.tailieu.vn/files/samples/2021/20210924/tabicani/tranthiminhtuyen_tt_5694.pdf", "note": "Trích dẫn được dẫn lại trong tài liệu nghiên cứu; nên đối chiếu tuyển tập Nam Cao."},
-      {"kind": "Nhận định", "text": "Văn chương không phải là một cách đem đến cho người đọc sự thoát ly hay sự quên.", "who": "Thạch Lam", "work": "Lời giới thiệu tập Gió đầu mùa", "topic": "Văn học và đời sống", "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna", "note": "Trích nguyên văn phần mở đầu quan niệm văn chương."},
-      {"kind": "Nhận định", "text": "Văn chương là một thứ khí giới thanh cao và đắc lực.", "who": "Thạch Lam", "work": "Lời giới thiệu tập Gió đầu mùa", "topic": "Chức năng xã hội của văn học", "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna", "note": "Trích đoạn trong lời giới thiệu tập Gió đầu mùa."},
-      {"kind": "Nhận định", "text": "Nguồn gốc cốt yếu của văn chương là lòng thương người.", "who": "Hoài Thanh", "work": "Ý nghĩa văn chương", "topic": "Nguồn gốc và chức năng văn chương", "sourceUrl": "https://dgnl.olm.vn/index.php/cau-hoi/trong-bai-y-nghia-van-chuong-nha-phe-binh-van-hoc-hoai-thanh-viet-nguon-goc-cot-yeu-cua-van-chuong-la-long-thuong-nguoi-rong-ra-la-thuong-ca-muon.187251825437", "note": "Trích dẫn theo văn bản Ý nghĩa văn chương; cần đối chiếu bản in."},
-      {"kind": "Nhận định", "text": "Tác phẩm nghệ thuật nào cũng xây dựng bằng những vật liệu mượn ở thực tại.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Văn học và hiện thực", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html", "note": "Trích nguyên văn."},
-      {"kind": "Nhận định", "text": "Nghệ sĩ không những ghi lại cái đã có rồi mà còn muốn nói một điều gì mới mẻ.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Sáng tạo nghệ thuật", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html", "note": "Trích nguyên văn."},
-      {"kind": "Nhận định", "text": "Anh gửi vào tác phẩm một lá thư, một lời nhắn nhủ.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Tư tưởng và thông điệp nghệ thuật", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html", "note": "Trích đoạn; đặt trong mạch lập luận về thông điệp nghệ sĩ."},
-      {"kind": "Nhận định", "text": "Nghệ thuật là tiếng nói của tình cảm.", "who": "Nguyễn Đình Thi", "work": "Tiếng nói của văn nghệ", "topic": "Đặc trưng tình cảm của nghệ thuật", "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html", "note": "Nguyễn Đình Thi dẫn lại quan niệm của Tolstoy; cần giữ rõ tầng dẫn nguồn."},
-      {"kind": "Nhận định", "text": "Văn học là nhân học.", "who": "M. Gorki", "work": "Quan niệm về văn học (phát biểu năm 1931)", "topic": "Con người là đối tượng trung tâm của văn học", "sourceUrl": "https://journal.hcmue.edu.vn/index.php/hcmuejos/article/download/1980/1965/1980", "note": "Quan niệm được nghiên cứu học thuật truy nguyên; không phải tên một tác phẩm."},
-      {"kind": "Nhận định", "text": "Thơ ca là một hình thức mô phỏng.", "who": "Aristotle", "work": "Poetics (Nghệ thuật thi ca), chương 1", "topic": "Bản chất và phương thức nghệ thuật", "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html", "note": "Bản dịch tham khảo từ tiếng Anh; diễn đạt ngắn gọn."},
-      {"kind": "Nhận định", "text": "Nhà thơ không có nhiệm vụ kể điều đã xảy ra, mà là điều có thể xảy ra.", "who": "Aristotle", "work": "Poetics, chương 9", "topic": "Hư cấu và khả năng khái quát", "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ ca có tính triết học và nghiêm túc hơn lịch sử, vì hướng đến cái phổ quát.", "who": "Aristotle", "work": "Poetics, chương 9", "topic": "Thơ ca và lịch sử", "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Bi kịch là sự mô phỏng một hành động nghiêm túc, trọn vẹn và có quy mô.", "who": "Aristotle", "work": "Poetics, chương 6", "topic": "Bi kịch và cấu trúc hành động", "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Cốt truyện là nguyên tắc và linh hồn của bi kịch.", "who": "Aristotle", "work": "Poetics, chương 6", "topic": "Cốt truyện và kết cấu", "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Điều không thể nhưng có sức thuyết phục vẫn đáng chọn hơn điều có thể mà không thuyết phục.", "who": "Aristotle", "work": "Poetics, chương 24", "topic": "Hư cấu và tính thuyết phục", "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html", "note": "Bản dịch tham khảo; cần đối chiếu số chương theo bản dịch."},
-      {"kind": "Nhận định", "text": "Nghệ thuật là một hoạt động của con người.", "who": "Leo Tolstoy", "work": "What Is Art?, chương 5", "topic": "Bản chất nghệ thuật", "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Mục đích của nghệ thuật là truyền cho người khác những tình cảm mà người nghệ sĩ đã trải qua.", "who": "Leo Tolstoy", "work": "What Is Art?, chương 5", "topic": "Nghệ thuật và truyền cảm", "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Nghệ thuật là phương tiện liên kết con người bằng những tình cảm chung.", "who": "Leo Tolstoy", "work": "What Is Art?, chương 5", "topic": "Nghệ thuật và sự đồng cảm", "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thước đo của nghệ thuật là khả năng truyền cảm.", "who": "Leo Tolstoy", "work": "What Is Art?, chương 5", "topic": "Tiếp nhận nghệ thuật", "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Nghệ thuật bắt đầu khi con người biểu đạt cảm xúc để người khác cùng chia sẻ cảm xúc ấy.", "who": "Leo Tolstoy", "work": "What Is Art?, chương 5", "topic": "Sáng tạo và tiếp nhận", "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Nghệ thuật gắn kết con người, không tồn tại chỉ vì chính nó.", "who": "Leo Tolstoy", "work": "What Is Art?, chương 5", "topic": "Chức năng xã hội của nghệ thuật", "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ hay là sự tuôn trào tự nhiên của những cảm xúc mãnh liệt.", "who": "William Wordsworth", "work": "Preface to Lyrical Ballads (1800)", "topic": "Bản chất thơ ca", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ bắt nguồn từ cảm xúc được hồi tưởng trong trạng thái tĩnh lặng.", "who": "William Wordsworth", "work": "Preface to Lyrical Ballads (1800)", "topic": "Cảm xúc và sáng tác thơ", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Chất liệu của thơ có thể tìm thấy trong mọi điều khiến tâm trí con người rung động.", "who": "William Wordsworth", "work": "Preface to Lyrical Ballads (1800)", "topic": "Chất liệu thơ ca", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Nhà thơ trước hết là một con người đang nói với con người.", "who": "William Wordsworth", "work": "Preface to Lyrical Ballads (1800)", "topic": "Nhà thơ và công chúng", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo; diễn ý ngắn từ lập luận của Wordsworth."},
-      {"kind": "Nhận định", "text": "Ngôn ngữ của thơ cần gần với ngôn ngữ con người thực sự sử dụng.", "who": "William Wordsworth", "work": "Preface to Lyrical Ballads (1800)", "topic": "Ngôn ngữ thơ", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Nhà thơ là những nhà lập pháp không được thừa nhận của thế giới.", "who": "Percy Bysshe Shelley", "work": "A Defence of Poetry", "topic": "Vai trò xã hội của thi sĩ", "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html", "note": "Bản dịch tham khảo; câu nổi tiếng ở phần kết tiểu luận."},
-      {"kind": "Nhận định", "text": "Thơ ca là ghi chép những khoảnh khắc đẹp nhất và hạnh phúc nhất của những tâm trí hạnh phúc nhất.", "who": "Percy Bysshe Shelley", "work": "A Defence of Poetry", "topic": "Thơ ca và cảm hứng", "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ ca nâng tấm màn che khuất vẻ đẹp của thế giới.", "who": "Percy Bysshe Shelley", "work": "A Defence of Poetry", "topic": "Thơ ca và nhận thức thẩm mỹ", "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ ca làm mới những điều quen thuộc bằng cách khiến chúng được cảm nhận lại.", "who": "Percy Bysshe Shelley", "work": "A Defence of Poetry", "topic": "Sức mạnh đổi mới của thơ", "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html", "note": "Diễn ý tham khảo từ lập luận trong tiểu luận, không phải câu dịch nguyên văn."},
-      {"kind": "Nhận định", "text": "Không có gì trong nghệ thuật chỉ đẹp tuyệt đối; cái đẹp có thể cùng tồn tại với cái dị dạng.", "who": "Victor Hugo", "work": "Preface to Cromwell", "topic": "Mỹ học lãng mạn", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo, diễn ý từ quan niệm mỹ học trong lời tựa."},
-      {"kind": "Nhận định", "text": "Mục đích của văn học là hướng dẫn bằng cách làm vui thích.", "who": "Samuel Johnson", "work": "Preface to Shakespeare", "topic": "Chức năng giáo dục và thẩm mỹ", "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html", "note": "Bản dịch tham khảo, diễn ý từ lời tựa."},
-      {"kind": "Nhận định", "text": "Thơ ca là một nghệ thuật mô phỏng, một bức tranh biết nói.", "who": "Philip Sidney", "work": "A Defence of Poesie", "topic": "Bản chất thơ ca", "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html", "note": "Bản dịch tham khảo từ nguyên tác tiếng Anh."},
-      {"kind": "Nhận định", "text": "Thơ ca hướng đến hai mục đích: dạy dỗ và đem lại niềm vui.", "who": "Philip Sidney", "work": "A Defence of Poesie", "topic": "Chức năng giáo dục và thẩm mỹ", "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ ca khơi dậy lòng ham muốn hướng thiện bằng con đường khoái cảm thẩm mỹ.", "who": "Philip Sidney", "work": "A Defence of Poesie", "topic": "Thơ ca và đạo đức", "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html", "note": "Diễn ý tham khảo từ lập luận của Sidney."},
-      {"kind": "Nhận định", "text": "Nhà thơ không bị trói buộc vào điều đã, đang hay sẽ tồn tại; ông hình dung điều có thể và nên có.", "who": "Philip Sidney", "work": "A Defence of Poesie", "topic": "Hư cấu và lý tưởng nghệ thuật", "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Không phải gieo vần hay làm thơ có vần mới tạo nên nhà thơ.", "who": "Philip Sidney", "work": "A Defence of Poesie", "topic": "Thơ và hình thức", "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Cái grotesque là nguồn phong phú nhất mà tự nhiên trao cho nghệ thuật khi đặt bên cạnh cái cao cả.", "who": "Victor Hugo", "work": "Preface to Cromwell", "topic": "Cái cao cả và cái grotesque", "sourceUrl": "https://en.wikisource.org/wiki/Cromwell_(Hugo,_tr._Ives)/Preface", "note": "Bản dịch tham khảo; giữ thuật ngữ mỹ học grotesque."},
-      {"kind": "Nhận định", "text": "Cái đẹp có một kiểu mẫu; cái xấu xí có muôn hình vạn trạng.", "who": "Victor Hugo", "work": "Preface to Cromwell", "topic": "Quan niệm về cái đẹp", "sourceUrl": "https://en.wikisource.org/wiki/Cromwell_(Hugo,_tr._Ives)/Preface", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Thơ ca trọn vẹn là sự hòa hợp của những mặt đối lập.", "who": "Victor Hugo", "work": "Preface to Cromwell", "topic": "Mỹ học lãng mạn", "sourceUrl": "https://www.gavroche.org/vhugo/cromwellpreface.shtml", "note": "Bản dịch tham khảo."},
-      {"kind": "Nhận định", "text": "Nghệ thuật có thể góp phần giáo dục thị hiếu và tâm hồn con người.", "who": "Plato", "work": "The Republic, quyển III", "topic": "Nghệ thuật và giáo dục", "sourceUrl": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm", "note": "Diễn ý tham khảo từ đối thoại của Plato."},
-      {"kind": "Nhận định", "text": "Người nghệ sĩ mô phỏng sự vật và có thể tạo ra hình ảnh cách xa chân lý.", "who": "Plato", "work": "The Republic, quyển X", "topic": "Mô phỏng và chân lý", "sourceUrl": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm", "note": "Diễn ý tham khảo từ lập luận của Plato."},
-      {"kind": "Nhận định", "text": "Thơ ca tác động mạnh đến cảm xúc và vì thế cần được xem xét trong giáo dục.", "who": "Plato", "work": "The Republic, quyển X", "topic": "Thơ ca và cảm xúc", "sourceUrl": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm", "note": "Diễn ý tham khảo từ lập luận của Plato."}
-    ];
+  {
+    "kind": "Trích dẫn",
+    "text": "Trăm năm trong cõi người ta,\nChữ tài chữ mệnh khéo là ghét nhau.",
+    "who": "Nguyễn Du",
+    "work": "Truyện Kiều",
+    "topic": "Thơ Nôm và thân phận con người"
+  },
+  {
+    "kind": "Trích dẫn",
+    "text": "Chở bao nhiêu đạo thuyền không khẳm,\nĐâm mấy thằng gian bút chẳng tà.",
+    "who": "Nguyễn Đình Chiểu",
+    "work": "Dương Từ – Hà Mậu",
+    "topic": "Đạo lý và trách nhiệm người cầm bút"
+  },
+  {
+    "kind": "Trích dẫn",
+    "text": "Việc nhân nghĩa cốt ở yên dân,\nQuân điếu phạt trước lo trừ bạo.",
+    "who": "Nguyễn Trãi",
+    "work": "Bình Ngô đại cáo",
+    "topic": "Tư tưởng nhân nghĩa"
+  },
+  {
+    "kind": "Trích dẫn",
+    "text": "Lời quê chắp nhặt dông dài,\nMua vui cũng được một vài trống canh.",
+    "who": "Nguyễn Du",
+    "work": "Truyện Kiều",
+    "topic": "Tự ý thức nghệ thuật"
+  },
+  {
+    "kind": "Trích dẫn",
+    "text": "Chữ tâm kia mới bằng ba chữ tài.",
+    "who": "Nguyễn Du",
+    "work": "Truyện Kiều",
+    "topic": "Tài năng và tâm đức"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương chỉ dung nạp được những người biết đào sâu, biết tìm tòi, khơi những nguồn chưa ai khơi và sáng tạo những cái gì chưa có.",
+    "who": "Nam Cao",
+    "work": "Đời thừa",
+    "topic": "Sáng tạo nghệ thuật",
+    "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html",
+    "note": "Bản văn có dị bản về một vài từ; nên đối chiếu ấn bản đang sử dụng."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Một tác phẩm thật sự có giá trị phải vượt lên bên trên tất cả các bờ cõi và giới hạn… Nó làm cho người gần người hơn.",
+    "who": "Nam Cao",
+    "work": "Đời thừa",
+    "topic": "Giá trị nhân loại của tác phẩm",
+    "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật không nên là ánh trăng lừa dối.",
+    "who": "Nam Cao",
+    "work": "Trăng sáng",
+    "topic": "Nghệ thuật và hiện thực",
+    "sourceUrl": "https://vannghiep.vn/wp-content/uploads/2017/12/Nam-Cao-nh%C3%A0-v%C4%83n-hi%E1%BB%87n-th%E1%BB%B1c-xu%E1%BA%AFc-2000-Ph%C6%B0%C6%A1ng-Ng%C3%A2n.pdf",
+    "note": "Trích một vế trong quan niệm nghệ thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Đối với tôi văn chương không phải là một cách đem đến cho người đọc sự thoát ly hay sự quên.",
+    "who": "Thạch Lam",
+    "work": "Lời giới thiệu tập Gió đầu mùa",
+    "topic": "Văn học và đời sống",
+    "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương là một thứ khí giới thanh cao và đắc lực.",
+    "who": "Thạch Lam",
+    "work": "Lời giới thiệu tập Gió đầu mùa",
+    "topic": "Chức năng xã hội của văn học",
+    "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nguồn gốc cốt yếu của văn chương là lòng thương người.",
+    "who": "Hoài Thanh",
+    "work": "Ý nghĩa văn chương",
+    "topic": "Nguồn gốc và chức năng văn chương",
+    "sourceUrl": "https://dgnl.olm.vn/index.php/cau-hoi/trong-bai-y-nghia-van-chuong-nha-phe-binh-van-hoc-hoai-thanh-viet-nguon-goc-cot-yeu-cua-van-chuong-la-long-thuong-nguoi-rong-ra-la-thuong-ca-muon.187251825437",
+    "note": "Đối chiếu văn bản Ý nghĩa văn chương trong tuyển tập/bản in."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Tác phẩm nghệ thuật nào cũng xây dựng bằng những vật liệu mượn ở thực tại.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Văn học và hiện thực",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ sĩ không những ghi lại cái đã có rồi mà còn muốn nói một điều gì mới mẻ.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Sáng tạo nghệ thuật",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Anh gửi vào tác phẩm một lá thư, một lời nhắn nhủ.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Tư tưởng và thông điệp nghệ thuật",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html"
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật là tiếng nói của tình cảm.",
+    "who": "Nguyễn Đình Thi (dẫn Tolstoy)",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Đặc trưng tình cảm của nghệ thuật",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html",
+    "note": "Nguyễn Đình Thi dẫn lại quan niệm của Tolstoy; không phải câu nguyên tác do Nguyễn Đình Thi sáng tạo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn học là nhân học.",
+    "who": "M. Gorki",
+    "work": "Phát biểu về văn học (1928/1931)",
+    "topic": "Con người là đối tượng trung tâm của văn học",
+    "sourceUrl": "https://journal.hcmue.edu.vn/index.php/hcmuejos/article/download/1980/1965/1980",
+    "note": "Quan niệm được nghiên cứu học thuật truy nguyên; cần ghi rõ văn cảnh khi trích dẫn."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương không cần đến những người thợ khéo tay, làm theo một vài kiểu mẫu đưa cho.",
+    "who": "Nam Cao",
+    "work": "Đời thừa",
+    "topic": "Sáng tạo và cá tính nghệ thuật",
+    "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html",
+    "note": "Trích nguyên văn; lược bỏ phần tiếp nối."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương chỉ dung nạp được những người biết đào sâu, biết tìm tòi, khơi những nguồn chưa ai khơi.",
+    "who": "Nam Cao",
+    "work": "Đời thừa",
+    "topic": "Sáng tạo và cá tính nghệ thuật",
+    "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html",
+    "note": "Trích đoạn; câu đầy đủ còn có phần nói về sáng tạo cái mới."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Một tác phẩm thật giá trị phải vượt lên bên trên tất cả các bờ cõi và giới hạn.",
+    "who": "Nam Cao",
+    "work": "Đời thừa",
+    "topic": "Giá trị nhân loại của tác phẩm",
+    "sourceUrl": "https://lib.lhbs.vn/BookViewDetail/7330/BK/Doi-thua.html",
+    "note": "Trích đoạn ngắn; cần đối chiếu ấn bản khi trích dẫn học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật không nên là ánh trăng lừa dối.",
+    "who": "Nam Cao",
+    "work": "Trăng sáng",
+    "topic": "Nghệ thuật và hiện thực",
+    "sourceUrl": "https://vannghiep.vn/wp-content/uploads/2017/12/Nam-Cao-nh%C3%A0-v%C4%83n-hi%E1%BB%87n-th%E1%BB%B1c-xu%E1%BA%A5t-s%E1%BA%AFc-2000-Ph%C6%B0%C6%A1ng-Ng%C3%A2n.pdf",
+    "note": "Trích nguyên văn một vế trong tuyên ngôn nghệ thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cái nghề văn, kỵ nhất là cái lối thấy người ta ăn khoai cũng vác mai đi đào.",
+    "who": "Nam Cao",
+    "work": "Những truyện không muốn viết",
+    "topic": "Lao động sáng tạo",
+    "sourceUrl": "https://cdn.tailieu.vn/files/samples/2021/20210924/tabicani/tranthiminhtuyen_tt_5694.pdf",
+    "note": "Trích dẫn được dẫn lại trong tài liệu nghiên cứu; nên đối chiếu tuyển tập Nam Cao."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương không phải là một cách đem đến cho người đọc sự thoát ly hay sự quên.",
+    "who": "Thạch Lam",
+    "work": "Lời giới thiệu tập Gió đầu mùa",
+    "topic": "Văn học và đời sống",
+    "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna",
+    "note": "Trích nguyên văn phần mở đầu quan niệm văn chương."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương là một thứ khí giới thanh cao và đắc lực.",
+    "who": "Thạch Lam",
+    "work": "Lời giới thiệu tập Gió đầu mùa",
+    "topic": "Chức năng xã hội của văn học",
+    "sourceUrl": "https://nvsk.vnanet.vn/thach-lam-2712.vna",
+    "note": "Trích đoạn trong lời giới thiệu tập Gió đầu mùa."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nguồn gốc cốt yếu của văn chương là lòng thương người.",
+    "who": "Hoài Thanh",
+    "work": "Ý nghĩa văn chương",
+    "topic": "Nguồn gốc và chức năng văn chương",
+    "sourceUrl": "https://dgnl.olm.vn/index.php/cau-hoi/trong-bai-y-nghia-van-chuong-nha-phe-binh-van-hoc-hoai-thanh-viet-nguon-goc-cot-yeu-cua-van-chuong-la-long-thuong-nguoi-rong-ra-la-thuong-ca-muon.187251825437",
+    "note": "Trích dẫn theo văn bản Ý nghĩa văn chương; cần đối chiếu bản in."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Tác phẩm nghệ thuật nào cũng xây dựng bằng những vật liệu mượn ở thực tại.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Văn học và hiện thực",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html",
+    "note": "Trích nguyên văn."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ sĩ không những ghi lại cái đã có rồi mà còn muốn nói một điều gì mới mẻ.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Sáng tạo nghệ thuật",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html",
+    "note": "Trích nguyên văn."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Anh gửi vào tác phẩm một lá thư, một lời nhắn nhủ.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Tư tưởng và thông điệp nghệ thuật",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html",
+    "note": "Trích đoạn; đặt trong mạch lập luận về thông điệp nghệ sĩ."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật là tiếng nói của tình cảm.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Tiếng nói của văn nghệ",
+    "topic": "Đặc trưng tình cảm của nghệ thuật",
+    "sourceUrl": "https://nghengu.vn/tho-van-hoc/van-ban-tieng-noi-cua-van-nghe-2809.html",
+    "note": "Nguyễn Đình Thi dẫn lại quan niệm của Tolstoy; cần giữ rõ tầng dẫn nguồn."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn học là nhân học.",
+    "who": "M. Gorki",
+    "work": "Quan niệm về văn học (phát biểu năm 1931)",
+    "topic": "Con người là đối tượng trung tâm của văn học",
+    "sourceUrl": "https://journal.hcmue.edu.vn/index.php/hcmuejos/article/download/1980/1965/1980",
+    "note": "Quan niệm được nghiên cứu học thuật truy nguyên; không phải tên một tác phẩm."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca là một hình thức mô phỏng.",
+    "who": "Aristotle",
+    "work": "Poetics (Nghệ thuật thi ca), chương 1",
+    "topic": "Bản chất và phương thức nghệ thuật",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html",
+    "note": "Bản dịch tham khảo từ tiếng Anh; diễn đạt ngắn gọn."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà thơ không có nhiệm vụ kể điều đã xảy ra, mà là điều có thể xảy ra.",
+    "who": "Aristotle",
+    "work": "Poetics, chương 9",
+    "topic": "Hư cấu và khả năng khái quát",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca có tính triết học và nghiêm túc hơn lịch sử, vì hướng đến cái phổ quát.",
+    "who": "Aristotle",
+    "work": "Poetics, chương 9",
+    "topic": "Thơ ca và lịch sử",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Bi kịch là sự mô phỏng một hành động nghiêm túc, trọn vẹn và có quy mô.",
+    "who": "Aristotle",
+    "work": "Poetics, chương 6",
+    "topic": "Bi kịch và cấu trúc hành động",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cốt truyện là nguyên tắc và linh hồn của bi kịch.",
+    "who": "Aristotle",
+    "work": "Poetics, chương 6",
+    "topic": "Cốt truyện và kết cấu",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Điều không thể nhưng có sức thuyết phục vẫn đáng chọn hơn điều có thể mà không thuyết phục.",
+    "who": "Aristotle",
+    "work": "Poetics, chương 24",
+    "topic": "Hư cấu và tính thuyết phục",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1974/pg1974-images.html",
+    "note": "Bản dịch tham khảo; cần đối chiếu số chương theo bản dịch."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật là một hoạt động của con người.",
+    "who": "Leo Tolstoy",
+    "work": "What Is Art?, chương 5",
+    "topic": "Bản chất nghệ thuật",
+    "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Mục đích của nghệ thuật là truyền cho người khác những tình cảm mà người nghệ sĩ đã trải qua.",
+    "who": "Leo Tolstoy",
+    "work": "What Is Art?, chương 5",
+    "topic": "Nghệ thuật và truyền cảm",
+    "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật là phương tiện liên kết con người bằng những tình cảm chung.",
+    "who": "Leo Tolstoy",
+    "work": "What Is Art?, chương 5",
+    "topic": "Nghệ thuật và sự đồng cảm",
+    "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thước đo của nghệ thuật là khả năng truyền cảm.",
+    "who": "Leo Tolstoy",
+    "work": "What Is Art?, chương 5",
+    "topic": "Tiếp nhận nghệ thuật",
+    "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật bắt đầu khi con người biểu đạt cảm xúc để người khác cùng chia sẻ cảm xúc ấy.",
+    "who": "Leo Tolstoy",
+    "work": "What Is Art?, chương 5",
+    "topic": "Sáng tạo và tiếp nhận",
+    "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật gắn kết con người, không tồn tại chỉ vì chính nó.",
+    "who": "Leo Tolstoy",
+    "work": "What Is Art?, chương 5",
+    "topic": "Chức năng xã hội của nghệ thuật",
+    "sourceUrl": "https://www.gutenberg.org/files/64908/64908-h/64908-h.htm",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ hay là sự tuôn trào tự nhiên của những cảm xúc mãnh liệt.",
+    "who": "William Wordsworth",
+    "work": "Preface to Lyrical Ballads (1800)",
+    "topic": "Bản chất thơ ca",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ bắt nguồn từ cảm xúc được hồi tưởng trong trạng thái tĩnh lặng.",
+    "who": "William Wordsworth",
+    "work": "Preface to Lyrical Ballads (1800)",
+    "topic": "Cảm xúc và sáng tác thơ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Chất liệu của thơ có thể tìm thấy trong mọi điều khiến tâm trí con người rung động.",
+    "who": "William Wordsworth",
+    "work": "Preface to Lyrical Ballads (1800)",
+    "topic": "Chất liệu thơ ca",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà thơ trước hết là một con người đang nói với con người.",
+    "who": "William Wordsworth",
+    "work": "Preface to Lyrical Ballads (1800)",
+    "topic": "Nhà thơ và công chúng",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo; diễn ý ngắn từ lập luận của Wordsworth."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Ngôn ngữ của thơ cần gần với ngôn ngữ con người thực sự sử dụng.",
+    "who": "William Wordsworth",
+    "work": "Preface to Lyrical Ballads (1800)",
+    "topic": "Ngôn ngữ thơ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà thơ là những nhà lập pháp không được thừa nhận của thế giới.",
+    "who": "Percy Bysshe Shelley",
+    "work": "A Defence of Poetry",
+    "topic": "Vai trò xã hội của thi sĩ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html",
+    "note": "Bản dịch tham khảo; câu nổi tiếng ở phần kết tiểu luận."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca là ghi chép những khoảnh khắc đẹp nhất và hạnh phúc nhất của những tâm trí hạnh phúc nhất.",
+    "who": "Percy Bysshe Shelley",
+    "work": "A Defence of Poetry",
+    "topic": "Thơ ca và cảm hứng",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca nâng tấm màn che khuất vẻ đẹp của thế giới.",
+    "who": "Percy Bysshe Shelley",
+    "work": "A Defence of Poetry",
+    "topic": "Thơ ca và nhận thức thẩm mỹ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca làm mới những điều quen thuộc bằng cách khiến chúng được cảm nhận lại.",
+    "who": "Percy Bysshe Shelley",
+    "work": "A Defence of Poetry",
+    "topic": "Sức mạnh đổi mới của thơ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/5428/pg5428-images.html",
+    "note": "Diễn ý tham khảo từ lập luận trong tiểu luận, không phải câu dịch nguyên văn."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Không có gì trong nghệ thuật chỉ đẹp tuyệt đối; cái đẹp có thể cùng tồn tại với cái dị dạng.",
+    "who": "Victor Hugo",
+    "work": "Preface to Cromwell",
+    "topic": "Mỹ học lãng mạn",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo, diễn ý từ quan niệm mỹ học trong lời tựa."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Mục đích của văn học là hướng dẫn bằng cách làm vui thích.",
+    "who": "Samuel Johnson",
+    "work": "Preface to Shakespeare",
+    "topic": "Chức năng giáo dục và thẩm mỹ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/13182/pg13182.html",
+    "note": "Bản dịch tham khảo, diễn ý từ lời tựa."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca là một nghệ thuật mô phỏng, một bức tranh biết nói.",
+    "who": "Philip Sidney",
+    "work": "A Defence of Poesie",
+    "topic": "Bản chất thơ ca",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html",
+    "note": "Bản dịch tham khảo từ nguyên tác tiếng Anh."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca hướng đến hai mục đích: dạy dỗ và đem lại niềm vui.",
+    "who": "Philip Sidney",
+    "work": "A Defence of Poesie",
+    "topic": "Chức năng giáo dục và thẩm mỹ",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca khơi dậy lòng ham muốn hướng thiện bằng con đường khoái cảm thẩm mỹ.",
+    "who": "Philip Sidney",
+    "work": "A Defence of Poesie",
+    "topic": "Thơ ca và đạo đức",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html",
+    "note": "Diễn ý tham khảo từ lập luận của Sidney."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà thơ không bị trói buộc vào điều đã, đang hay sẽ tồn tại; ông hình dung điều có thể và nên có.",
+    "who": "Philip Sidney",
+    "work": "A Defence of Poesie",
+    "topic": "Hư cấu và lý tưởng nghệ thuật",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Không phải gieo vần hay làm thơ có vần mới tạo nên nhà thơ.",
+    "who": "Philip Sidney",
+    "work": "A Defence of Poesie",
+    "topic": "Thơ và hình thức",
+    "sourceUrl": "https://www.gutenberg.org/cache/epub/1962/pg1962-images.html",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cái grotesque là nguồn phong phú nhất mà tự nhiên trao cho nghệ thuật khi đặt bên cạnh cái cao cả.",
+    "who": "Victor Hugo",
+    "work": "Preface to Cromwell",
+    "topic": "Cái cao cả và cái grotesque",
+    "sourceUrl": "https://en.wikisource.org/wiki/Cromwell_(Hugo,_tr._Ives)/Preface",
+    "note": "Bản dịch tham khảo; giữ thuật ngữ mỹ học grotesque."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cái đẹp có một kiểu mẫu; cái xấu xí có muôn hình vạn trạng.",
+    "who": "Victor Hugo",
+    "work": "Preface to Cromwell",
+    "topic": "Quan niệm về cái đẹp",
+    "sourceUrl": "https://en.wikisource.org/wiki/Cromwell_(Hugo,_tr._Ives)/Preface",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca trọn vẹn là sự hòa hợp của những mặt đối lập.",
+    "who": "Victor Hugo",
+    "work": "Preface to Cromwell",
+    "topic": "Mỹ học lãng mạn",
+    "sourceUrl": "https://www.gavroche.org/vhugo/cromwellpreface.shtml",
+    "note": "Bản dịch tham khảo."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật có thể góp phần giáo dục thị hiếu và tâm hồn con người.",
+    "who": "Plato",
+    "work": "The Republic, quyển III",
+    "topic": "Nghệ thuật và giáo dục",
+    "sourceUrl": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm",
+    "note": "Diễn ý tham khảo từ đối thoại của Plato."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Người nghệ sĩ mô phỏng sự vật và có thể tạo ra hình ảnh cách xa chân lý.",
+    "who": "Plato",
+    "work": "The Republic, quyển X",
+    "topic": "Mô phỏng và chân lý",
+    "sourceUrl": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm",
+    "note": "Diễn ý tham khảo từ lập luận của Plato."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ ca tác động mạnh đến cảm xúc và vì thế cần được xem xét trong giáo dục.",
+    "who": "Plato",
+    "work": "The Republic, quyển X",
+    "topic": "Thơ ca và cảm xúc",
+    "sourceUrl": "https://www.gutenberg.org/files/1497/1497-h/1497-h.htm",
+    "note": "Diễn ý tham khảo từ lập luận của Plato."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn học, đó là tư tưởng đi tìm cái đẹp trong ánh sáng.",
+    "who": "Charles Du Bos",
+    "work": "Quan niệm về văn học",
+    "topic": "Bản chất và giá trị thẩm mỹ",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cuộc đời là nơi xuất phát cũng là nơi đi tới của văn học.",
+    "who": "Tố Hữu",
+    "work": "Phát biểu về văn học",
+    "topic": "Văn học và đời sống",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật bao giờ cũng là tiếng nói tình cảm của con người, là sự tự giãi bày và gửi gắm tâm tư.",
+    "who": "Lê Ngọc Trà",
+    "work": "Lý luận văn học",
+    "topic": "Đặc trưng tình cảm của nghệ thuật",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương có loại đáng thờ và loại không đáng thờ. Loại không đáng thờ là loại chỉ chuyên chú ở văn chương, loại đáng thờ là loại chuyên chú ở con người.",
+    "who": "Nguyễn Văn Siêu",
+    "work": "Quan niệm về văn chương",
+    "topic": "Giá trị nhân văn của văn học",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cảm động lòng người trước hết không gì bằng tình cảm và tình cảm là cái gốc của văn chương.",
+    "who": "Bạch Cư Dị",
+    "work": "Quan niệm về văn chương",
+    "topic": "Tình cảm trong sáng tác",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nói nghệ thuật tức là nói đến sự cao cả của tâm hồn.",
+    "who": "Nguyễn Đình Thi",
+    "work": "Quan niệm về nghệ thuật",
+    "topic": "Cái đẹp và tâm hồn nghệ sĩ",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Không có gì nghệ thuật hơn bản thân lòng yêu quý con người.",
+    "who": "Vincent van Gogh",
+    "work": "Thư từ và quan niệm nghệ thuật",
+    "topic": "Nghệ thuật và tình yêu con người",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn chương bất hủ cổ kim đều viết bằng huyết lệ.",
+    "who": "Lâm Ngữ Đường",
+    "work": "Quan niệm về văn chương",
+    "topic": "Lao động và cảm xúc sáng tạo",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Con người đến với cuộc sống từ nhiều nẻo đường, trên muôn vàn cung bậc phong phú nhưng tiêu điểm mà con người hướng đến vẫn là con người.",
+    "who": "Đặng Thai Mai",
+    "work": "Lý luận văn học",
+    "topic": "Con người là trung tâm của văn học",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Tất cả mọi nghệ thuật đều phục vụ cho một nghệ thuật vĩ đại nhất là nghệ thuật sống trên Trái Đất.",
+    "who": "Bertolt Brecht",
+    "work": "Quan niệm về nghệ thuật",
+    "topic": "Nghệ thuật và cuộc sống",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Không có câu chuyện cổ tích nào đẹp hơn câu chuyện do chính cuộc sống viết ra.",
+    "who": "Hans Christian Andersen",
+    "work": "Quan niệm về văn học",
+    "topic": "Chất liệu đời sống",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Các ông muốn tiểu thuyết cứ là tiểu thuyết. Tôi và các nhà văn cùng chí hướng với tôi muốn tiểu thuyết là sự thực ở đời.",
+    "who": "Vũ Trọng Phụng",
+    "work": "Tranh luận về tiểu thuyết",
+    "topic": "Văn học hiện thực",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn học không quan tâm đến những câu trả lời do nhà văn đem lại, mà quan tâm đến những câu hỏi do nhà văn đặt ra.",
+    "who": "Claudio Magris",
+    "work": "Quan niệm về văn học",
+    "topic": "Văn học và suy tư",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cái đẹp là cuộc sống.",
+    "who": "N. G. Chernyshevsky",
+    "work": "Quan niệm mỹ học",
+    "topic": "Mối quan hệ nghệ thuật và hiện thực",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Như một hạt giống vô hình, tư tưởng gieo vào tâm hồn nghệ sĩ và từ mảnh đất màu mỡ ấy triển khai thành một hình thức xác định, thành những hình tượng nghệ thuật đầy vẻ đẹp và sức sống.",
+    "who": "V. G. Belinsky",
+    "work": "Lý luận phê bình",
+    "topic": "Tư tưởng và hình tượng nghệ thuật",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Xét đến cùng, ý nghĩa thực sự của văn học là nhân đạo hóa con người.",
+    "who": "M. Gorky",
+    "work": "Quan niệm về văn học",
+    "topic": "Giá trị nhân đạo",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nếu tác giả không có lối đi riêng thì người đó không bao giờ là nhà văn thực thụ.",
+    "who": "Anton Chekhov",
+    "work": "Quan niệm về sáng tác",
+    "topic": "Phong cách và cá tính sáng tạo",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Giống như ngọn lửa thần bốc lên từ những cành khô, tài năng bắt nguồn từ những tình cảm mạnh mẽ nhất của con người.",
+    "who": "Rasul Gamzatov",
+    "work": "Quan niệm về tài năng",
+    "topic": "Cảm xúc và tài năng nghệ thuật",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà văn phải là nhà thư ký trung thành của thời đại.",
+    "who": "Honoré de Balzac",
+    "work": "Quan niệm về nhà văn",
+    "topic": "Nhà văn và hiện thực xã hội",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà văn phải biết khơi lên ở con người niềm trắc ẩn, ý thức phản kháng cái ác; khát vọng khôi phục và bảo vệ những điều tốt đẹp.",
+    "who": "Chingiz Aitmatov",
+    "work": "Quan niệm về nhà văn",
+    "topic": "Thiên chức nhân văn",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Một nghệ sĩ chân chính phải là một nhà nhân đạo từ trong cốt tủy.",
+    "who": "Anton Chekhov",
+    "work": "Quan niệm về nhà văn",
+    "topic": "Thiên chức nhân văn",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ sĩ là người biết khai thác những ấn tượng riêng, chủ quan của mình, tìm thấy trong những ấn tượng ấy giá trị khái quát và biết làm cho chúng có hình thức riêng.",
+    "who": "M. Gorky",
+    "work": "Quan niệm về nghệ sĩ",
+    "topic": "Cá tính và khái quát nghệ thuật",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà văn phải là người đi tìm những hạt ngọc ẩn giấu trong bề sâu tâm hồn con người.",
+    "who": "Nguyễn Minh Châu",
+    "work": "Trang giấy trước đèn",
+    "topic": "Khám phá vẻ đẹp con người",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nhà văn tồn tại ở trên đời trước hết để bênh vực cho những con người không có ai để bênh vực.",
+    "who": "Nguyễn Minh Châu",
+    "work": "Trang giấy trước đèn",
+    "topic": "Trách nhiệm xã hội của nhà văn",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Một nhà văn thiên tài là người muốn cảm nhận mọi vẻ đẹp man mác của vũ trụ.",
+    "who": "Thạch Lam",
+    "work": "Quan niệm về nhà văn",
+    "topic": "Tâm hồn nghệ sĩ",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Công việc của nhà văn là phát hiện ra cái đẹp ở chỗ không ai ngờ tới, tìm cái đẹp kín đáo và che lấp của sự vật.",
+    "who": "Thạch Lam",
+    "work": "Theo giòng",
+    "topic": "Khám phá cái đẹp",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Niềm vui của nhà văn chân chính là niềm vui của người dẫn đường đến xứ sở cái đẹp.",
+    "who": "Konstantin Paustovsky",
+    "work": "Quan niệm về nhà văn",
+    "topic": "Sứ mệnh thẩm mỹ",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cái quan trọng trong tài năng văn học là tiếng nói của riêng mình.",
+    "who": "Ivan Turgenev",
+    "work": "Quan niệm về sáng tác",
+    "topic": "Phong cách nghệ thuật",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Cuộc bể dâu mà con người nhìn thấy trong văn thơ dân tộc là máu trong trái tim của người nghệ sĩ.",
+    "who": "Tố Hữu",
+    "work": "Quan niệm về thơ",
+    "topic": "Cảm xúc và lịch sử",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Vạt áo của triệu nhà thơ không bọc hết vàng mà đời rơi vãi. Hãy nhặt lấy chữ của đời mà góp nên trang.",
+    "who": "Chế Lan Viên",
+    "work": "Thơ và đời",
+    "topic": "Chất liệu hiện thực và sáng tạo",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Thơ là bà chúa của nghệ thuật.",
+    "who": "Xuân Diệu",
+    "work": "Quan niệm về thơ",
+    "topic": "Đặc trưng thơ ca",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Mỗi tác phẩm nghệ thuật phải là một phát minh về hình thức và một khám phá mới về nội dung.",
+    "who": "Leonid Leonov",
+    "work": "Quan niệm về tác phẩm",
+    "topic": "Nội dung và hình thức",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Giá trị của một tác phẩm nghệ thuật trước hết là ở giá trị tư tưởng của nó; nhưng tư tưởng ấy phải được rung lên ở các bậc tình cảm.",
+    "who": "Nguyễn Khải",
+    "work": "Quan niệm về tác phẩm",
+    "topic": "Tư tưởng và tình cảm",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Chi tiết làm nên bụi vàng của tác phẩm.",
+    "who": "Konstantin Paustovsky",
+    "work": "Quan niệm về nghệ thuật",
+    "topic": "Nghệ thuật chi tiết",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Tác phẩm nghệ thuật sẽ chết nếu nó miêu tả cuộc sống chỉ để miêu tả, nếu nó không phải là tiếng thét khổ đau hay lời ca tụng hân hoan.",
+    "who": "V. G. Belinsky",
+    "work": "Lý luận phê bình",
+    "topic": "Chức năng và cảm hứng nghệ thuật",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Văn học làm cho con người thêm phong phú, tạo khả năng cho con người lớn lên, hiểu được con người nhiều hơn.",
+    "who": "M. L. Kalinin",
+    "work": "Quan niệm về giá trị văn học",
+    "topic": "Giá trị nhận thức và giáo dục",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Một tiểu thuyết thực sự hấp dẫn không chỉ mua vui cho chúng ta, mà còn giúp chúng ta nhận thức và lý giải cuộc sống.",
+    "who": "Georges Duhamel",
+    "work": "Quan niệm về tiểu thuyết",
+    "topic": "Giá trị nhận thức",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Người sáng tác là nhà văn, người tạo nên số phận cho tác phẩm là độc giả.",
+    "who": "M. Gorky",
+    "work": "Quan niệm về tiếp nhận",
+    "topic": "Vai trò người đọc",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nghệ thuật là lĩnh vực của cái độc đáo. Vì vậy, nó đòi hỏi phải có phong cách, tức là phải có nét mới, nét riêng trong tác phẩm.",
+    "who": "Nguyễn Tuân",
+    "work": "Quan niệm về nghệ thuật",
+    "topic": "Phong cách và sáng tạo",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Nếu không có tiếng nói riêng, không mang lại điều mới mẻ cho văn chương mà chỉ biết dẫm theo đường mòn thì tác phẩm nghệ thuật sẽ chết.",
+    "who": "Leonid Leonov",
+    "work": "Quan niệm về sáng tác",
+    "topic": "Tính độc đáo",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Tình huống là một lát cắt của sự sống, qua đó có thể thấy được nhiều phương diện của đời sống con người.",
+    "who": "Nguyễn Minh Châu",
+    "work": "Quan niệm về tình huống truyện",
+    "topic": "Tình huống và tính cách",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  },
+  {
+    "kind": "Nhận định",
+    "text": "Đọc giùm cho người khác, nghĩa là cùng đọc một công trình, nhưng phải chỉ cho người ta thấy ý nghĩa câu chuyện, dụng ý tác giả và nghệ thuật của người làm.",
+    "who": "Thiếu Sơn",
+    "work": "Phê bình và Cảo luận",
+    "topic": "Vai trò của nhà phê bình",
+    "sourceUrl": "https://onthidgnl.com/bo-suu-tap-nhung-nhan-dinh-ly-luan-van-hoc/",
+    "note": "Được tuyển chọn từ nguồn tổng hợp tham khảo. Cần đối chiếu văn bản gốc/ấn bản dịch trước khi trích dẫn nguyên văn trong bài viết học thuật."
+  }
+];
     /* Kho trích dẫn = câu mặc định (LITERARY_QUOTES, id d0, d1…) + câu do nhóm quản lý thêm (settings.quotes).
        Nhóm quản lý có thể ẩn câu mặc định (settings.quotesHidden). Cả hai nằm trong settings nên đồng bộ Supabase. */
     function qtDefaults() { return LITERARY_QUOTES.map((q, i) => ({ ...q, id: 'd' + i, builtin: true })); }
