@@ -1821,7 +1821,7 @@
     .chat-close{border:0;background:#ffffff20;color:white;border-radius:9px;width:36px;height:36px;font-size:22px;cursor:pointer}
     .chat-body{display:grid;grid-template-columns:290px 1fr;min-height:0;flex:1}
     .chat-sidebar{border-right:1px solid #d9e5ef;display:flex;flex-direction:column;min-height:0;background:#f4f9fe}
-    .chat-search{padding:12px;border-bottom:1px solid #d9e5ef}.chat-search input{width:100%;padding:10px 12px;border:1px solid #c8d9e8;border-radius:9px;background:white;font:inherit;outline:none}
+    .chat-search{padding:12px;border-bottom:1px solid #d9e5ef}.chat-search input{width:100%;padding:10px 12px;border:1px solid #c8d9e8;border-radius:9px;background:white;font:inherit;outline:none}.chat-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 12px 0}.chat-filters select{min-width:0;width:100%;padding:8px 7px;border:1px solid #c8d9e8;border-radius:8px;background:#fff;color:#29445d;font:inherit;font-size:.78rem}.chat-group-title{padding:10px 9px 5px;color:#58748d;font-size:.72rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;border-bottom:1px solid #e2ebf2;margin:4px 3px 3px}.chat-compose-hint{font-size:.68rem;color:#8494a2;align-self:center;white-space:nowrap}
     .chat-user-list{overflow:auto;padding:6px}
     .chat-user{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:#1b3147;font:inherit}
     .chat-user:hover,.chat-user.active{background:#e1effa}.chat-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#d7eafb;color:#1b4975;font-weight:700;flex:none;position:relative}
@@ -2262,10 +2262,10 @@
 
     <div id="chat-modal" class="chat-modal hidden" role="dialog" aria-modal="true" aria-label="Trò chuyện">
       <section class="chat-window">
-        <header class="chat-head"><div><h2>💬 Tin nhắn</h2><p>Kết nối với các thành viên trong lớp</p></div><button class="chat-close" type="button" onclick="chatClose()" aria-label="Đóng">×</button></header>
+        <header class="chat-head"><div><h2>💬 Tin nhắn</h2><p>Học sinh chỉ nhắn với nhóm quản lý · Nhóm quản lý có thể nhắn với mọi tài khoản</p></div><button class="chat-close" type="button" onclick="chatClose()" aria-label="Đóng">×</button></header>
         <div class="chat-body">
-          <aside class="chat-sidebar"><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm thành viên..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
-          <section class="chat-main"><div id="chat-conv-head" class="chat-conv-head"><div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Bạn có thể nhắn tin dù người nhận đang ngoại tuyến</div></div><div id="chat-messages" class="chat-messages"><div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div></div><form class="chat-compose" onsubmit="chatSend(event)"><textarea id="chat-input" rows="1" maxlength="3000" placeholder="Nhập tin nhắn..." disabled></textarea><button id="chat-send-btn" type="submit" disabled>Gửi ➤</button></form></section>
+          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
+          <section class="chat-main"><div id="chat-conv-head" class="chat-conv-head"><div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div></div><div id="chat-messages" class="chat-messages"><div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div></div><form id="chat-compose-form" class="chat-compose" onsubmit="chatSend(event)"><textarea id="chat-input" rows="1" maxlength="3000" placeholder="Nhập tin nhắn... (Enter để gửi)" disabled></textarea><span class="chat-compose-hint">Enter: gửi · Shift+Enter: xuống dòng</span><button id="chat-send-btn" type="submit" disabled>Gửi ➤</button></form></section>
         </div>
         <div id="chat-note" class="chat-note">Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.</div>
       </section>
@@ -15405,15 +15405,48 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       const modal=document.getElementById('chat-modal'); if(modal) modal.classList.add('hidden');
       chatSelectedId=null; chatAllMessages=[];
     }
+    function chatIsManager(u) { return !!u && rankOf(u) >= 1; }
+    function chatCanContact(a,b) { return !!a && !!b && (chatIsManager(a) || chatIsManager(b)); }
+    function chatClassInfo(u) {
+      if (!u || chatIsManager(u)) return {year:'Nhóm quản lý', cls:'Nhóm quản lý'};
+      const grade=String(u.grade||'').trim();
+      try {
+        const classes=typeof cmClasses==='function'?cmClasses():[];
+        const linked=classes.filter(c=>(c.students||[]).some(st=>String(st.userId||'')===String(u.id)));
+        const found=(linked.length?linked:classes.filter(c=>String(c.name||'').trim()===grade)).sort((a,b)=>cmYearStart(b.schoolYear)-cmYearStart(a.schoolYear));
+        if(found.length) return {year:String(found[0].schoolYear||'Chưa xác định năm học'),cls:String(found[0].name||grade||'Chưa xếp lớp')};
+      } catch(e) {}
+      return {year:'Chưa xác định năm học',cls:grade||'Chưa xếp lớp'};
+    }
+    function chatRenderFilters() {
+      const wrap=document.getElementById('chat-filters');
+      const year=document.getElementById('chat-year'), cls=document.getElementById('chat-class');
+      if(!wrap||!year||!cls)return;
+      const manager=chatIsManager(currentUser);
+      wrap.classList.toggle('hidden',!manager);
+      if(!manager)return;
+      let classes=[]; try{classes=typeof cmClasses==='function'?cmClasses():[]}catch(e){}
+      const years=[...new Set(classes.map(c=>String(c.schoolYear||'').trim()).filter(Boolean))].sort((a,b)=>cmYearStart(b)-cmYearStart(a));
+      const oldYear=year.value||'all';
+      year.innerHTML='<option value="all">Tất cả năm</option>'+years.map(y=>`<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+      year.value=years.includes(oldYear)?oldYear:'all';
+      const oldClass=cls.value||'all';
+      const names=[...new Set(classes.filter(c=>year.value==='all'||String(c.schoolYear||'')===year.value).map(c=>String(c.name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true}));
+      cls.innerHTML='<option value="all">Tất cả lớp</option>'+names.map(n=>`<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      cls.value=names.includes(oldClass)?oldClass:'all';
+    }
+    function chatYearChanged(){const cls=document.getElementById('chat-class');if(cls)cls.value='all';chatRenderFilters();chatRenderUsers();}
     async function chatGetData() {
       if(!currentUser) return;
       if(!cloudCfg()) throw new Error('Chưa cấu hình kết nối Supabase.');
       const [msgs,pres]=await Promise.all([blList(CHAT_PREFIX,5000),blList(PRESENCE_PREFIX,1500).catch(()=>[])]);
-      chatAllMessages=(msgs||[]).filter(m=>m && m.id && m.fromId && m.toId);
+      chatAllMessages=(msgs||[]).filter(m=>m&&m.id&&m.fromId&&m.toId&&chatCanContact(findAccount(m.fromId),findAccount(m.toId)));
       chatPresence=new Map();
       (pres||[]).forEach(p=>{if(!p||!p.userId||!p.online||Date.now()-Number(p.lastSeen||0)>=120000)return;const old=chatPresence.get(String(p.userId));if(!old||Number(old.lastSeen)<Number(p.lastSeen))chatPresence.set(String(p.userId),p);});
-      chatPeople=allAccounts().filter(u=>u && u.id!==currentUser.id && (u.id===ADMIN_ACCOUNT.id || u.status==='approved'));
-      chatPeople.sort((a,b)=>Number(chatIsOnline(b.id))-Number(chatIsOnline(a.id)) || chatName(a).localeCompare(chatName(b),'vi'));
+      const manager=chatIsManager(currentUser);
+      chatPeople=allAccounts().filter(u=>u&&String(u.id)!==String(currentUser.id)&&(u.id===ADMIN_ACCOUNT.id||u.status==='approved')&&(manager||chatIsManager(u)));
+      chatPeople.sort((a,b)=>Number(chatIsOnline(b.id))-Number(chatIsOnline(a.id))||chatName(a).localeCompare(chatName(b),'vi'));
+      chatRenderFilters();
     }
     function chatUnreadCount() { return chatAllMessages.filter(m=>String(m.toId)===String(currentUser&&currentUser.id) && !m.readAt).length; }
     async function chatUpdateUnread() {
@@ -15428,16 +15461,29 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     function chatRenderUsers() {
       const root=document.getElementById('chat-user-list'); if(!root)return;
       const q=(document.getElementById('chat-search')?.value||'').trim().toLocaleLowerCase('vi');
-      const list=chatPeople.filter(u=>(chatName(u)+' '+(u.username||'')+' '+(u.grade||'')).toLocaleLowerCase('vi').includes(q));
-      if(!list.length){root.innerHTML='<div class="chat-empty">Không tìm thấy thành viên.</div>';return;}
-      root.innerHTML=list.map(u=>{const online=chatIsOnline(u.id), unread=chatAllMessages.filter(m=>String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id)&&!m.readAt).length;
-        return `<button type="button" class="chat-user ${String(chatSelectedId)===String(u.id)?'active':''}" onclick="chatSelect(decodeURIComponent('${encodeURIComponent(String(u.id))}'))"><span class="chat-avatar">${escapeHtml(chatInitial(u))}<i class="chat-dot ${online?'online':''}"></i></span><span class="chat-user-meta"><span class="chat-user-name">${escapeHtml(chatName(u))}</span><span class="chat-user-sub">${escapeHtml(u.grade||u.username||'Thành viên')}</span><span class="chat-status ${online?'':'offline'}">${online?'● Đang online':'○ Ngoại tuyến'}${unread?' · '+unread+' tin mới':''}</span></span></button>`;
+      const year=document.getElementById('chat-year')?.value||'all', cls=document.getElementById('chat-class')?.value||'all';
+      let list=chatPeople.filter(u=>{
+        const info=chatClassInfo(u);
+        return (chatName(u)+' '+(u.username||'')+' '+(u.grade||'')).toLocaleLowerCase('vi').includes(q)
+          &&(!chatIsManager(currentUser)||(year==='all'||info.year===year)&&(cls==='all'||info.cls===cls));
+      });
+      if(!list.length){root.innerHTML='<div class="chat-empty">Không có tài khoản phù hợp với bộ lọc.</div>';return;}
+      const groups=new Map();
+      list.forEach(u=>{const info=chatClassInfo(u);const key=chatIsManager(currentUser)?info.year+'||'+info.cls:'Nhóm quản lý||Nhóm quản lý';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(u);});
+      root.innerHTML=[...groups.entries()].map(([key,users])=>{
+        const [yr,cl]=key.split('||');
+        const title=chatIsManager(currentUser)?(yr==='Nhóm quản lý'?'NHÓM QUẢN LÝ':`Năm học ${yr} · Lớp ${cl}`):'NHÓM QUẢN LÝ';
+        return `<div class="chat-group-title">${escapeHtml(title)}</div>`+users.map(u=>{
+          const online=chatIsOnline(u.id), unread=chatAllMessages.filter(m=>String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id)&&!m.readAt).length;
+          const sub=chatIsManager(u)?(ROLE_LABEL[normRole(u.role)]||'Nhóm quản lý'):(u.grade||u.username||'Học sinh');
+          return `<button type="button" class="chat-user ${String(chatSelectedId)===String(u.id)?'active':''}" onclick="chatSelect(decodeURIComponent('${encodeURIComponent(String(u.id))}'))"><span class="chat-avatar">${escapeHtml(chatInitial(u))}<i class="chat-dot ${online?'online':''}"></i></span><span class="chat-user-meta"><span class="chat-user-name">${escapeHtml(chatName(u))}</span><span class="chat-user-sub">${escapeHtml(sub)}</span><span class="chat-status ${online?'':'offline'}">${online?'● Đang online':'○ Ngoại tuyến'}${unread?' · '+unread+' tin mới':''}</span></span></button>`;
+        }).join('');
       }).join('');
     }
     function chatRenderConversation() {
       const u=chatPeople.find(x=>String(x.id)===String(chatSelectedId));
       const head=document.getElementById('chat-conv-head'), root=document.getElementById('chat-messages'), input=document.getElementById('chat-input'), send=document.getElementById('chat-send-btn');
-      if(!u){head.innerHTML='<div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Bạn có thể nhắn tin dù người nhận đang ngoại tuyến</div>';root.innerHTML='<div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div>';input.disabled=true;send.disabled=true;return;}
+      if(!u){head.innerHTML='<div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div>';root.innerHTML='<div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div>';input.disabled=true;send.disabled=true;return;}
       const online=chatIsOnline(u.id); head.innerHTML=`<div class="chat-conv-title">${escapeHtml(chatName(u))}</div><div class="chat-conv-status">${online?'● Đang trực tuyến':'○ Đang ngoại tuyến'} · Tin nhắn vẫn được gửi và lưu lại</div>`;
       input.disabled=false;send.disabled=false;
       const msgs=chatAllMessages.filter(m=>(String(m.fromId)===String(currentUser.id)&&String(m.toId)===String(u.id))||(String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id))).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
@@ -15475,6 +15521,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       ev.preventDefault(); const input=document.getElementById('chat-input'), btn=document.getElementById('chat-send-btn');
       const text=(input.value||'').trim(), to=chatPeople.find(u=>String(u.id)===String(chatSelectedId));
       if(!text||!to||!currentUser)return;
+      if(!chatCanContact(currentUser,to)){chatNote('Tài khoản học sinh chỉ được nhắn tin với nhóm quản lý.',true);return;}
       if(!cloudCfg()){chatNote('Chưa cấu hình Supabase nên chưa thể gửi tin nhắn.',true);return;}
       btn.disabled=true;
       const id=CHAT_PREFIX+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,10);
@@ -15483,6 +15530,9 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       catch(e){chatNote('Gửi tin nhắn chưa thành công: '+(e.message||e),true);}
       finally{btn.disabled=false;input.focus();}
     }
+    document.getElementById('chat-input')?.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();const form=document.getElementById('chat-compose-form');if(form&&e.target.value.trim())form.requestSubmit();}
+    });
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('chat-modal')?.classList.contains('hidden'))chatClose();});
     document.getElementById('chat-modal')?.addEventListener('click',e=>{if(e.target.id==='chat-modal')chatClose();});
 
