@@ -1837,6 +1837,11 @@
     .chat-compose{display:flex;gap:9px;padding:12px;border-top:1px solid #d9e5ef;background:#fffdf8}.chat-compose textarea{resize:none;min-height:42px;max-height:110px;flex:1;border:1px solid #c8d9e8;border-radius:10px;padding:10px 12px;font:inherit;outline:none}.chat-compose button{border:0;border-radius:10px;padding:0 18px;background:#2b72b3;color:white;font-weight:700;cursor:pointer}.chat-compose button:disabled{opacity:.5;cursor:not-allowed}
     .chat-note{padding:8px 14px;font-size:.78rem;color:#7a6a4c;background:#fff7e7;border-top:1px solid #f0dfbd}
     @media(max-width:650px){.chat-modal{padding:0}.chat-window{height:100dvh;width:100%;border-radius:0}.chat-body{grid-template-columns:112px 1fr}.chat-user{padding:9px 5px;flex-direction:column;gap:4px;text-align:center}.chat-avatar{width:34px;height:34px}.chat-user-name{font-size:.72rem;max-width:98px}.chat-user-sub{display:none}.chat-user-meta{width:100%}.chat-status{font-size:.65rem}.chat-messages{padding:12px 9px}.chat-msg{max-width:90%}.chat-compose{padding:9px}.chat-compose button{padding:0 12px}.chat-head{padding:12px}}
+    .chat-toast-host{position:fixed;right:18px;bottom:18px;z-index:260;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 28px));pointer-events:none}
+    .chat-toast{pointer-events:auto;background:#fffdf8;border:1px solid #c8d9e8;border-left:5px solid #2b72b3;border-radius:13px;padding:12px 14px;box-shadow:0 12px 34px #102b4640;animation:annPopIn .22s ease;cursor:pointer;color:#1b3147}
+    .chat-toast strong{display:block;color:#1b4975;margin-bottom:3px}.chat-toast p{font-size:.86rem;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:4.2em;overflow:hidden}.chat-toast small{display:block;color:#8193a3;margin-top:5px}
+    .chat-autoreply{padding:10px 12px;border-bottom:1px solid #d9e5ef;background:#fffdf8;font-size:.78rem;color:#405970}.chat-autoreply label{display:flex;align-items:center;gap:7px;font-weight:700;cursor:pointer}.chat-autoreply textarea{width:100%;margin-top:7px;min-height:54px;resize:vertical;border:1px solid #c8d9e8;border-radius:8px;padding:7px;font:inherit}.chat-autoreply button{margin-top:6px;border:0;border-radius:7px;padding:6px 10px;background:#2b72b3;color:#fff;font-weight:700;cursor:pointer}.chat-auto-tag{display:inline-block;background:#fff1cf;color:#8a5b0b;border-radius:5px;padding:2px 5px;font-size:.62rem;font-weight:700;margin-bottom:3px}
+    @media(max-width:650px){.chat-toast-host{right:10px;bottom:10px;width:calc(100vw - 20px)}.chat-autoreply{padding:7px}.chat-autoreply textarea{min-height:42px}}
 
 </style>
 </head>
@@ -1876,6 +1881,7 @@
             <input class="form-input" id="login-password" type="password" placeholder="Nhập mật khẩu..." required />
           </div>
           <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width:100%; margin-top:4px;">Vào lớp học</button>
+          <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="checkApprovalStatus()">🔎 Kiểm tra trạng thái duyệt tài khoản</button>
           <button type="button" id="login-refresh-btn" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="manualRefreshFromCloud()">Cập nhật dữ liệu mới nhất</button>
           <div id="login-sync-status" style="font-size:0.8rem; color:var(--ink-muted); margin-top:6px; text-align:center; min-height:1.1em;"></div>
 
@@ -2262,14 +2268,15 @@
 
     <div id="chat-modal" class="chat-modal hidden" role="dialog" aria-modal="true" aria-label="Trò chuyện">
       <section class="chat-window">
-        <header class="chat-head"><div><h2>💬 Tin nhắn</h2><p>Học sinh chỉ nhắn với nhóm quản lý · Nhóm quản lý có thể nhắn với mọi tài khoản</p></div><button class="chat-close" type="button" onclick="chatClose()" aria-label="Đóng">×</button></header>
+        <header class="chat-head"><div><h2>💬 Tin nhắn</h2><p>Học sinh chỉ nhắn với nhóm quản lý · Nhóm quản lý có thể nhắn với mọi tài khoản</p></div><div style="display:flex;gap:7px;align-items:center"><button class="chat-close" type="button" style="width:auto;padding:0 9px;font-size:.72rem" onclick="chatEnableNotifications()" title="Bật thông báo khi trình duyệt chạy nền">🔔 Bật thông báo</button><button class="chat-close" type="button" onclick="chatClose()" aria-label="Đóng">×</button></div></header>
         <div class="chat-body">
-          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
+          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div id="chat-autoreply-panel" class="chat-autoreply hidden"><label><input id="chat-autoreply-enabled" type="checkbox" onchange="chatAutoReplyToggle()"> Bật trả lời tự động</label><div>Trợ lý sẽ tự trả lời một số câu hỏi thường gặp khi học sinh nhắn tin.</div><textarea id="chat-autoreply-custom" maxlength="500" placeholder="Lời nhắn chung khi chưa khớp câu hỏi... "></textarea><button type="button" onclick="chatSaveAutoReply()">Lưu cài đặt</button></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
           <section class="chat-main"><div id="chat-conv-head" class="chat-conv-head"><div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div></div><div id="chat-messages" class="chat-messages"><div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div></div><form id="chat-compose-form" class="chat-compose" onsubmit="chatSend(event)"><textarea id="chat-input" rows="1" maxlength="3000" placeholder="Nhập tin nhắn... (Enter để gửi)" disabled></textarea><span class="chat-compose-hint">Enter: gửi · Shift+Enter: xuống dòng</span><button id="chat-send-btn" type="submit" disabled>Gửi ➤</button></form></section>
         </div>
         <div id="chat-note" class="chat-note">Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.</div>
       </section>
     </div>
+    <div id="chat-toast-host" class="chat-toast-host" aria-live="polite" aria-atomic="false"></div>
 
     <main class="main-container">
       <!-- ===== TRANG CHỦ GIÁO DỤC ===== -->
@@ -5518,6 +5525,24 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       }
 
       enterApp(found);
+    }
+
+    async function checkApprovalStatus() {
+      clearAuthAlert();
+      const identity=(document.getElementById('login-identity')?.value||'').trim().toLowerCase();
+      const password=document.getElementById('login-password')?.value||'';
+      if(!identity||!password){showAuthAlert('Em nhập ID (hoặc email) và mật khẩu vào ô đăng nhập trước, rồi bấm kiểm tra trạng thái nhé.','info');return;}
+      const btn=document.querySelector('button[onclick="checkApprovalStatus()"]');
+      if(btn){btn.disabled=true;btn.textContent='Đang kiểm tra...';}
+      try{
+        await refreshFromCloudSilent(true);
+        const u=appState.users.find(x=>(String(x.username||'').toLowerCase()===identity||String(x.email||'').toLowerCase()===identity)&&x.password===password);
+        if(!u){showAuthAlert('Không tìm thấy tài khoản phù hợp. Em kiểm tra lại ID/email và mật khẩu nhé.','error');return;}
+        if(u.status==='approved'){showAuthAlert('🎉 Tài khoản đã được DUYỆT! Em có thể bấm “Vào lớp học” để đăng nhập.','success');}
+        else if(u.status==='pending'){showAuthAlert('⏳ Tài khoản vẫn đang CHỜ DUYỆT. Nhóm quản lý sẽ kiểm tra hồ sơ và xếp lớp. Em có thể quay lại kiểm tra sau.','info');}
+        else{showAuthAlert('Tài khoản hiện chưa được duyệt hoặc đang tạm khóa.'+(u.rejectReason?' Lý do: '+u.rejectReason:''),'error');}
+      }catch(e){showAuthAlert('Chưa kiểm tra được trạng thái do lỗi kết nối. Em thử lại sau nhé.','error');}
+      finally{if(btn){btn.disabled=false;btn.textContent='🔎 Kiểm tra trạng thái duyệt tài khoản';}}
     }
 
     async function handleRegister(event) {
@@ -15388,7 +15413,8 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     const CHAT_PREFIX = 'chat-msg-';
     let chatPeople = [], chatPresence = new Map(), chatAllMessages = [], chatSelectedId = null;
     let chatPollTimer = null, chatUnreadTimer = null, chatIsLoading = false;
-    const chatReadBusy = new Set();
+    const chatReadBusy = new Set(), chatSeenIncoming = new Set(), chatAutoReplyBusy = new Set();
+    let chatAutoReplyCfg = { enabled:false, message:'' }, chatAutoReplyLoadedFor = null;
     function chatName(u) { return String(u && (u.fullName || u.name || u.username) || 'Thành viên'); }
     function chatInitial(u) { return chatName(u).trim().charAt(0).toUpperCase() || '?'; }
     function chatWhen(t) { const d = new Date(Number(t)||Date.now()); return d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}); }
@@ -15396,14 +15422,21 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     function chatNote(msg, isError=false) { const el=document.getElementById('chat-note'); if(el){el.textContent=msg;el.style.color=isError?'#9b2c2c':'#7a6a4c';} }
     function chatStartBackground() {
       chatStopBackground();
-      chatUpdateUnread();
-      chatUnreadTimer=setInterval(()=>{ if(currentUser) chatUpdateUnread(); },18000);
+      chatSeenIncoming.clear();
+      (async()=>{
+        if(currentUser && chatIsManager(currentUser)){
+          try{const cfg=await asCloudGet('chat-auto-'+String(currentUser.id));chatAutoReplyCfg=cfg&&typeof cfg==='object'?{enabled:!!cfg.enabled,message:String(cfg.message||'')}:{enabled:false,message:''};chatAutoReplyLoadedFor=String(currentUser.id);}
+          catch(e){chatAutoReplyCfg={enabled:false,message:''};}
+        }
+        await chatUpdateUnread(true); // Nạp mốc ban đầu, không bật thông báo cho tin cũ; vẫn xử lý tự động tin còn chưa đọc
+      })();
+      chatUnreadTimer=setInterval(()=>{ if(currentUser) chatUpdateUnread(false); },5000);
     }
     function chatStopBackground() {
       if(chatUnreadTimer) clearInterval(chatUnreadTimer); chatUnreadTimer=null;
       if(chatPollTimer) clearInterval(chatPollTimer); chatPollTimer=null;
       const modal=document.getElementById('chat-modal'); if(modal) modal.classList.add('hidden');
-      chatSelectedId=null; chatAllMessages=[];
+      chatSelectedId=null; chatAllMessages=[]; chatAutoReplyLoadedFor=null; chatAutoReplyCfg={enabled:false,message:''}; chatSeenIncoming.clear();
     }
     function chatIsManager(u) { return !!u && rankOf(u) >= 1; }
     function chatCanContact(a,b) { return !!a && !!b && (chatIsManager(a) || chatIsManager(b)); }
@@ -15444,19 +15477,89 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       chatPresence=new Map();
       (pres||[]).forEach(p=>{if(!p||!p.userId||!p.online||Date.now()-Number(p.lastSeen||0)>=120000)return;const old=chatPresence.get(String(p.userId));if(!old||Number(old.lastSeen)<Number(p.lastSeen))chatPresence.set(String(p.userId),p);});
       const manager=chatIsManager(currentUser);
+      if(manager && chatAutoReplyLoadedFor!==String(currentUser.id)){
+        try{const cfg=await asCloudGet('chat-auto-'+String(currentUser.id));chatAutoReplyCfg=cfg&&typeof cfg==='object'?{enabled:!!cfg.enabled,message:String(cfg.message||'')}:{enabled:false,message:''};}
+        catch(e){chatAutoReplyCfg={enabled:false,message:''};}
+        chatAutoReplyLoadedFor=String(currentUser.id);chatAutoReplyRender();
+      }
       chatPeople=allAccounts().filter(u=>u&&String(u.id)!==String(currentUser.id)&&(u.id===ADMIN_ACCOUNT.id||u.status==='approved')&&(manager||chatIsManager(u)));
       chatPeople.sort((a,b)=>Number(chatIsOnline(b.id))-Number(chatIsOnline(a.id))||chatName(a).localeCompare(chatName(b),'vi'));
       chatRenderFilters();
     }
     function chatUnreadCount() { return chatAllMessages.filter(m=>String(m.toId)===String(currentUser&&currentUser.id) && !m.readAt).length; }
-    async function chatUpdateUnread() {
+    async function chatUpdateUnread(initial=false) {
       if(!currentUser || !cloudCfg()) return;
       try {
         const msgs=await blList(CHAT_PREFIX,5000); if(!Array.isArray(msgs)) return;
-        const n=msgs.filter(m=>m && String(m.toId)===String(currentUser.id) && !m.readAt).length;
-        const b=document.getElementById('chat-unread-badge'); if(!b)return;
-        b.textContent=n>99?'99+':String(n); b.classList.toggle('hidden',n===0);
+        const incoming=msgs.filter(m=>m && String(m.toId)===String(currentUser.id));
+        const n=incoming.filter(m=>!m.readAt).length;
+        const b=document.getElementById('chat-unread-badge');
+        if(b){b.textContent=n>99?'99+':String(n);b.classList.toggle('hidden',n===0);}
+        for(const m of incoming){
+          if(chatSeenIncoming.has(m.id))continue;
+          chatSeenIncoming.add(m.id);
+          if(initial){
+            if(!m.readAt && chatIsManager(currentUser) && chatAutoReplyCfg.enabled && !chatIsManager(findAccount(m.fromId)) && !m.autoReply && !m.autoReplyAt) chatMaybeAutoReply(m);
+            continue;
+          }
+          const modal=document.getElementById('chat-modal');
+          const alreadyViewing=modal&&!modal.classList.contains('hidden')&&String(chatSelectedId)===String(m.fromId);
+          if(!m.readAt&&!alreadyViewing)chatShowToast(m);
+          if(!m.readAt && chatIsManager(currentUser) && !chatIsManager(findAccount(m.fromId)) && !m.autoReply && !m.autoReplyAt) chatMaybeAutoReply(m);
+        }
       } catch(e) { console.warn('Chat unread:',e); }
+    }
+    async function chatEnableNotifications(){
+      if(!('Notification'in window)){chatNote('Trình duyệt này chưa hỗ trợ thông báo hệ thống. Thông báo nổi trong trang vẫn hoạt động.');return;}
+      try{const permission=await Notification.requestPermission();chatNote(permission==='granted'?'Đã bật thông báo trên trình duyệt. Khi trang web đang mở ở nền, bạn sẽ nhận được thông báo mới.': 'Bạn chưa cấp quyền thông báo. Hãy bật quyền thông báo cho trang web trong cài đặt trình duyệt.');}
+      catch(e){chatNote('Không thể bật thông báo trên trình duyệt.',true);}
+    }
+    function chatShowToast(m){
+      const host=document.getElementById('chat-toast-host');if(!host)return;
+      const card=document.createElement('div');card.className='chat-toast';
+      const who=m.fromName||chatName(findAccount(m.fromId))||'Thành viên';
+      card.innerHTML=`<strong>💬 Tin nhắn mới từ ${escapeHtml(who)}</strong><p>${escapeHtml(m.text||'')}</p><small>Nhấn để mở cuộc trò chuyện</small>`;
+      card.addEventListener('click',()=>{card.remove();chatOpen().then(()=>chatSelect(m.fromId));});
+      host.appendChild(card);while(host.children.length>4)host.firstElementChild.remove();
+      setTimeout(()=>{if(card.isConnected)card.remove();},10000);
+      if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){
+        try{const n=new Notification('Tin nhắn mới từ '+who,{body:String(m.text||'').slice(0,140),tag:String(m.id)});n.onclick=()=>{window.focus();chatOpen().then(()=>chatSelect(m.fromId));n.close();};}catch(e){}
+      }
+    }
+    function chatAutoReplyRender(){
+      const panel=document.getElementById('chat-autoreply-panel');if(!panel)return;
+      const manager=chatIsManager(currentUser);panel.classList.toggle('hidden',!manager);if(!manager)return;
+      const cb=document.getElementById('chat-autoreply-enabled'),ta=document.getElementById('chat-autoreply-custom');
+      if(cb)cb.checked=!!chatAutoReplyCfg.enabled;if(ta)ta.value=chatAutoReplyCfg.message||'';
+    }
+    function chatAutoReplyToggle(){chatAutoReplyCfg.enabled=!!document.getElementById('chat-autoreply-enabled')?.checked;chatSaveAutoReply();}
+    async function chatSaveAutoReply(){
+      if(!chatIsManager(currentUser))return;
+      chatAutoReplyCfg={enabled:!!document.getElementById('chat-autoreply-enabled')?.checked,message:String(document.getElementById('chat-autoreply-custom')?.value||'').trim().slice(0,500)};
+      try{await asCloudPut('chat-auto-'+String(currentUser.id),chatAutoReplyCfg);chatNote(chatAutoReplyCfg.enabled?'Đã bật trả lời tự động. Trợ lý sẽ phản hồi một số câu hỏi thường gặp.':'Đã lưu cài đặt trả lời tự động.');}
+      catch(e){chatNote('Không lưu được cài đặt trả lời tự động: '+(e.message||e),true);}
+    }
+    function chatAutoReplyFor(text){
+      const t=String(text||'').toLocaleLowerCase('vi');
+      if(/duyệt|phe duyet|phê duyệt|tài khoản mới|tai khoan moi/.test(t))return 'Tài khoản mới cần được nhóm quản lý kiểm tra và duyệt. Em có thể dùng nút “Kiểm tra trạng thái duyệt tài khoản” ở màn hình đăng nhập để xem tình trạng mới nhất nhé.';
+      if(/mật khẩu|mat khau|quên pass|quen pass|đăng nhập|dang nhap|không vào được|khong vao duoc/.test(t))return 'Nếu em gặp lỗi đăng nhập hoặc quên mật khẩu, hãy gửi lại ID tài khoản và họ tên để nhóm quản lý kiểm tra. Không gửi mật khẩu hiện tại trong tin nhắn nhé.';
+      if(/điểm|diem số|diem so|kết quả|ket qua/.test(t))return 'Về điểm số, em hãy kiểm tra mục Điểm số trong tài khoản. Nếu dữ liệu chưa hiển thị, gửi tên lớp và nội dung cần kiểm tra để nhóm quản lý hỗ trợ.';
+      if(/lịch|lich|ca học|ca hoc|thời khóa biểu|thoi khoa bieu/.test(t))return 'Em kiểm tra mục lịch học/thời khóa biểu trên trang. Nếu lịch chưa đúng, hãy nhắn rõ lớp và ngày cần kiểm tra nhé.';
+      if(/bài tập|bai tap|nhiệm vụ|nhiem vu|bài làm|bai lam/.test(t))return 'Em vào mục Bài tập/Nhiệm vụ để xem nội dung và hạn nộp. Nếu chưa thấy bài, gửi tên lớp và tên bài để nhóm quản lý kiểm tra.';
+      return chatAutoReplyCfg.message||'Nhóm quản lý đã nhận được tin nhắn của em. Hiện thầy cô có thể đang bận; sẽ phản hồi sớm nhất có thể nhé. Em vui lòng không gửi mật khẩu trong tin nhắn.';
+    }
+    async function chatMaybeAutoReply(m){
+      if(!chatAutoReplyCfg.enabled||chatAutoReplyBusy.has(m.id)||!currentUser||!chatIsManager(currentUser))return;
+      chatAutoReplyBusy.add(m.id);
+      try{
+        const replyText=chatAutoReplyFor(m.text);
+        const id=CHAT_PREFIX+Date.now().toString(36)+'-auto-'+Math.random().toString(36).slice(2,7);
+        const reply={id,fromId:currentUser.id,toId:m.fromId,fromName:'Trợ lý tự động · '+chatName(currentUser),toName:m.fromName||'',text:replyText,createdAt:Date.now(),readAt:null,autoReply:true};
+        await asCloudPut(id,reply);
+        const updated={...m,autoReplyAt:Date.now()};await asCloudPut(m.id,updated);
+        chatAllMessages.push(reply);
+      }catch(e){console.warn('Auto reply:',e);}
+      finally{chatAutoReplyBusy.delete(m.id);}
     }
     function chatRenderUsers() {
       const root=document.getElementById('chat-user-list'); if(!root)return;
@@ -15488,7 +15591,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       input.disabled=false;send.disabled=false;
       const msgs=chatAllMessages.filter(m=>(String(m.fromId)===String(currentUser.id)&&String(m.toId)===String(u.id))||(String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id))).sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
       if(!msgs.length) root.innerHTML='<div class="chat-empty"><strong>Chưa có tin nhắn</strong>Hãy gửi lời chào đầu tiên nhé!</div>';
-      else root.innerHTML=msgs.map(m=>`<div class="chat-msg ${String(m.fromId)===String(currentUser.id)?'mine':''}">${escapeHtml(m.text||'')}<span class="chat-msg-time">${chatWhen(m.createdAt)}${String(m.fromId)===String(currentUser.id)?(m.readAt?' · Đã xem':' · Đã gửi'):''}</span></div>`).join('');
+      else root.innerHTML=msgs.map(m=>`<div class="chat-msg ${String(m.fromId)===String(currentUser.id)?'mine':''}">${m.autoReply?'<span class="chat-auto-tag">TRẢ LỜI TỰ ĐỘNG</span><br>':''}${escapeHtml(m.text||'')}<span class="chat-msg-time">${chatWhen(m.createdAt)}${String(m.fromId)===String(currentUser.id)?(m.readAt?' · Đã xem':' · Đã gửi'):''}</span></div>`).join('');
       root.scrollTop=root.scrollHeight;
       msgs.filter(m=>String(m.toId)===String(currentUser.id)&&!m.readAt).forEach(m=>chatMarkRead(m));
     }
@@ -15502,7 +15605,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     async function chatRefresh() {
       if(!currentUser || chatIsLoading || document.getElementById('chat-modal')?.classList.contains('hidden'))return;
       chatIsLoading=true;
-      try { const old=chatSelectedId; await chatGetData(); if(old && chatPeople.some(u=>String(u.id)===String(old)))chatSelectedId=old; chatRenderUsers();chatRenderConversation();chatUpdateUnread(); }
+      try { const old=chatSelectedId; await chatGetData(); chatAutoReplyRender(); if(old && chatPeople.some(u=>String(u.id)===String(old)))chatSelectedId=old; chatRenderUsers();chatRenderConversation();chatUpdateUnread(); }
       catch(e){chatNote('Không tải được tin nhắn: '+(e.message||e),true);}
       finally{chatIsLoading=false;}
     }
@@ -15511,7 +15614,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       const modal=document.getElementById('chat-modal'); modal.classList.remove('hidden');
       const list=document.getElementById('chat-user-list');list.innerHTML='<div class="chat-empty">Đang tải danh sách thành viên...</div>';
       chatNote('Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.');
-      try { await chatGetData(); chatSelectedId=chatPeople.length?chatPeople[0].id:null; chatRenderUsers();chatRenderConversation();await chatUpdateUnread(); }
+      try { await chatGetData(); chatAutoReplyRender(); chatSelectedId=chatPeople.length?chatPeople[0].id:null; chatRenderUsers();chatRenderConversation();await chatUpdateUnread(); }
       catch(e){list.innerHTML='<div class="chat-empty">Không thể tải danh sách.</div>';chatNote('Lỗi kết nối: '+(e.message||e),true);}
       if(chatPollTimer)clearInterval(chatPollTimer);chatPollTimer=setInterval(chatRefresh,7000);
     }
