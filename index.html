@@ -2270,7 +2270,7 @@
       <section class="chat-window">
         <header class="chat-head"><div><h2>💬 Tin nhắn</h2><p>Học sinh chỉ nhắn với nhóm quản lý · Nhóm quản lý có thể nhắn với mọi tài khoản</p></div><div style="display:flex;gap:7px;align-items:center"><button class="chat-close" type="button" style="width:auto;padding:0 9px;font-size:.72rem" onclick="chatEnableNotifications()" title="Bật thông báo khi trình duyệt chạy nền">🔔 Bật thông báo</button><button class="chat-close" type="button" onclick="chatClose()" aria-label="Đóng">×</button></div></header>
         <div class="chat-body">
-          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div id="chat-autoreply-panel" class="chat-autoreply hidden"><label><input id="chat-autoreply-enabled" type="checkbox" onchange="chatAutoReplyToggle()"> Bật trả lời tự động</label><div>Trợ lý sẽ tự trả lời một số câu hỏi thường gặp khi học sinh nhắn tin.</div><textarea id="chat-autoreply-custom" maxlength="500" placeholder="Lời nhắn chung khi chưa khớp câu hỏi... "></textarea><button type="button" onclick="chatSaveAutoReply()">Lưu cài đặt</button></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
+          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div id="chat-autoreply-panel" class="chat-autoreply hidden" style="display:none"><label><input id="chat-autoreply-enabled" type="checkbox" onchange="chatAutoReplyToggle()"> Bật trả lời tự động</label><div>Trợ lý sẽ tự trả lời một số câu hỏi thường gặp khi học sinh nhắn tin.</div><textarea id="chat-autoreply-custom" maxlength="500" placeholder="Lời nhắn chung khi chưa khớp câu hỏi... "></textarea><button type="button" onclick="chatSaveAutoReply()">Lưu cài đặt</button></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
           <section class="chat-main"><div id="chat-conv-head" class="chat-conv-head"><div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div></div><div id="chat-messages" class="chat-messages"><div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div></div><form id="chat-compose-form" class="chat-compose" onsubmit="chatSend(event)"><textarea id="chat-input" rows="1" maxlength="3000" placeholder="Nhập tin nhắn... (Enter để gửi)" disabled></textarea><span class="chat-compose-hint">Enter: gửi · Shift+Enter: xuống dòng</span><button id="chat-send-btn" type="submit" disabled>Gửi ➤</button></form></section>
         </div>
         <div id="chat-note" class="chat-note">Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.</div>
@@ -2752,6 +2752,30 @@
               </div>
 
               <div class="settings-grid">
+                <!-- Tin nhắn tự động khi nhóm quản lý ngoại tuyến -->
+                <div class="setting-card" style="grid-column:1/-1;">
+                  <h3>💬 Tin nhắn tự động khi nhóm quản lý ngoại tuyến</h3>
+                  <p>Khi học sinh gửi tin nhắn mà không có tài khoản quản lý nào đang trực tuyến, hệ thống sẽ tự gửi lời nhắn này trong cuộc trò chuyện. Mỗi học sinh chỉ nhận lại lời nhắn tối đa một lần trong 30 phút.</p>
+                  <div class="switch-row">
+                    <div>
+                      <div style="font-weight:700;color:var(--blue-deep);font-size:0.92rem;">Bật lời nhắn tự động khi quản lý ngoại tuyến</div>
+                      <div style="font-size:0.8rem;color:var(--ink-muted);">Có thể bật/tắt bất cứ lúc nào.</div>
+                    </div>
+                    <label class="switch-toggle">
+                      <input type="checkbox" id="chat-offline-notice-enabled" />
+                      <span class="switch-slider"></span>
+                    </label>
+                  </div>
+                  <div class="form-group" style="margin-top:12px;">
+                    <label class="form-label" for="chat-offline-notice-message">Nội dung lời nhắn</label>
+                    <textarea class="form-input" id="chat-offline-notice-message" rows="5" maxlength="1000" style="resize:vertical;" placeholder="Nhập lời nhắn gửi tự động...">Thầy Hiếu và các thầy cô khác hiện đang không trực tuyến. Nếu cần gấp, em có thể để lại lời nhắn hoặc liên hệ qua Zalo cho thầy Hiếu ở số điện thoại: [SỐ ĐIỆN THOẠI].</textarea>
+                  </div>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="chatOfflineNoticeSave()">Lưu cài đặt lời nhắn</button>
+                    <span id="chat-offline-notice-status" style="font-size:0.82rem;color:var(--ink-muted);"></span>
+                  </div>
+                </div>
+
                 <!-- Tự động lưu & Chuẩn bị Supabase -->
                 <div class="setting-card">
                   <h3>Tự động lưu & Chuẩn bị đồng bộ Supabase</h3>
@@ -7522,7 +7546,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         if (tab) tab.classList.toggle('hidden', k !== subtab);
         if (btn) btn.classList.toggle('active', k === subtab);
       });
-      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); }
+      if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); if (typeof chatOfflineNoticeLoad === 'function') chatOfflineNoticeLoad(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
       else if (subtab === 'kingdom') { renderKgConfigEditor(); }
       else if (subtab === 'stats') { renderStatsTab(); }
@@ -15411,6 +15435,10 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     /* ================= NHẮN TIN NỘI BỘ =================
        Dùng chung bảng app_backups, tách namespace chat-msg-; hỗ trợ cả tài khoản offline. */
     const CHAT_PREFIX = 'chat-msg-';
+    const CHAT_OFFLINE_NOTICE_KEY = 'chat-offline-notice-config';
+    const CHAT_OFFLINE_NOTICE_COOLDOWN = 30 * 60 * 1000;
+    const CHAT_OFFLINE_NOTICE_DEFAULT = 'Thầy Hiếu và các thầy cô khác hiện đang không trực tuyến. Nếu cần gấp, em có thể để lại lời nhắn hoặc liên hệ qua Zalo cho thầy Hiếu ở số điện thoại: [SỐ ĐIỆN THOẠI].';
+    let chatOfflineNoticeCfg = { enabled: false, message: CHAT_OFFLINE_NOTICE_DEFAULT };
     const CHAT_MANAGERS_GROUP_ID = '__chat_managers_group__';
     let chatPeople = [], chatPresence = new Map(), chatAllMessages = [], chatSelectedId = null;
     let chatPollTimer = null, chatUnreadTimer = null, chatIsLoading = false;
@@ -15532,6 +15560,60 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
         try{const n=new Notification('Tin nhắn mới từ '+who,{body:String(m.text||'').slice(0,140),tag:String(m.id)});n.onclick=()=>{window.focus();chatOpen().then(()=>chatSelect(m.fromId));n.close();};}catch(e){}
       }
     }
+    async function chatOfflineNoticeLoad(){
+      const status=document.getElementById('chat-offline-notice-status');
+      const cb=document.getElementById('chat-offline-notice-enabled');
+      const ta=document.getElementById('chat-offline-notice-message');
+      try{
+        const cfg=await asCloudGet(CHAT_OFFLINE_NOTICE_KEY);
+        chatOfflineNoticeCfg=cfg&&typeof cfg==='object'
+          ? {enabled:!!cfg.enabled,message:String(cfg.message||CHAT_OFFLINE_NOTICE_DEFAULT)}
+          : {enabled:false,message:CHAT_OFFLINE_NOTICE_DEFAULT};
+        if(cb)cb.checked=chatOfflineNoticeCfg.enabled;
+        if(ta)ta.value=chatOfflineNoticeCfg.message;
+        if(status)status.textContent='Đã tải cài đặt.';
+      }catch(e){
+        if(status)status.textContent='Không tải được cài đặt từ Supabase.';
+        console.warn('Tải lời nhắn tự động:',e);
+      }
+    }
+    async function chatOfflineNoticeSave(){
+      const status=document.getElementById('chat-offline-notice-status');
+      if(!currentUser||rankOf(currentUser)<2){if(status)status.textContent='Chỉ quản trị viên mới được thay đổi cài đặt này.';return;}
+      const message=String(document.getElementById('chat-offline-notice-message')?.value||'').trim();
+      if(!message){if(status)status.textContent='Vui lòng nhập nội dung lời nhắn.';return;}
+      chatOfflineNoticeCfg={enabled:!!document.getElementById('chat-offline-notice-enabled')?.checked,message:message.slice(0,1000)};
+      try{
+        await asCloudPut(CHAT_OFFLINE_NOTICE_KEY,chatOfflineNoticeCfg);
+        if(status)status.textContent=chatOfflineNoticeCfg.enabled?'Đã lưu và bật lời nhắn tự động.':'Đã lưu; lời nhắn hiện đang tắt.';
+      }catch(e){if(status)status.textContent='Lưu thất bại: '+(e.message||e);}
+    }
+    async function chatMaybeSendOfflineNotice(targetManager){
+      if(!currentUser||chatIsManager(currentUser)||!chatIsManager(targetManager)||!cloudCfg())return;
+      try{
+        const cfg=await asCloudGet(CHAT_OFFLINE_NOTICE_KEY);
+        if(!cfg||!cfg.enabled||!String(cfg.message||'').trim())return;
+        const managers=allAccounts().filter(u=>u&&chatIsManager(u)&&(u.id===ADMIN_ACCOUNT.id||u.status==='approved'));
+        if(!managers.length)return;
+        // Kiểm tra heartbeat của tất cả tài khoản quản lý, không chỉ người nhận tin.
+        const presence=await blList(PRESENCE_PREFIX,1500);
+        if(!Array.isArray(presence))return;
+        const now=Date.now();
+        const onlineIds=new Set(presence.filter(x=>x&&x.userId&&x.online&&now-Number(x.lastSeen||0)<120000).map(x=>String(x.userId)));
+        if(managers.some(m=>onlineIds.has(String(m.id))))return;
+        const cooldownKey='chat-offline-notice-last-'+String(currentUser.id);
+        const last=Number(await asCloudGet(cooldownKey)||0);
+        if(now-last<CHAT_OFFLINE_NOTICE_COOLDOWN)return;
+        const id=CHAT_PREFIX+now.toString(36)+'-offline-'+Math.random().toString(36).slice(2,9);
+        const reply={id,fromId:targetManager.id,toId:currentUser.id,fromName:'Nhóm quản lý · Tin nhắn tự động',toName:chatName(currentUser),text:String(cfg.message).trim(),createdAt:now,readAt:null,autoReply:true,offlineNotice:true};
+        await asCloudPut(id,reply);
+        await asCloudPut(cooldownKey,now);
+        chatAllMessages.push(reply);
+        if(String(chatSelectedId)===String(targetManager.id))chatRenderConversation();
+        chatRenderUsers();
+      }catch(e){console.warn('Không gửi được lời nhắn khi quản lý ngoại tuyến:',e);}
+    }
+
     function chatAutoReplyRender(){
       const panel=document.getElementById('chat-autoreply-panel');if(!panel)return;
       const manager=chatIsManager(currentUser);panel.classList.toggle('hidden',!manager);if(!manager)return;
@@ -15667,6 +15749,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
         chatAllMessages.push(...rows);input.value='';chatRenderConversation();chatRenderUsers();
         chatNote(isGroup?'Đã gửi tin nhắn đến '+recipients.length+' tài khoản quản lý.':'Đã gửi tin nhắn. Nếu người nhận đang offline, tin nhắn sẽ chờ đến khi họ đăng nhập.');
         await chatUpdateUnread();
+        if(!isGroup && !chatIsManager(currentUser)) await chatMaybeSendOfflineNotice(to);
       } catch(e){chatNote('Gửi tin nhắn chưa thành công: '+(e.message||e),true);}
       finally{btn.disabled=false;input.focus();}
     }
