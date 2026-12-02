@@ -1840,6 +1840,7 @@
     .chat-toast-host{position:fixed;right:18px;bottom:18px;z-index:260;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 28px));pointer-events:none}
     .chat-toast{pointer-events:auto;background:#fffdf8;border:1px solid #c8d9e8;border-left:5px solid #2b72b3;border-radius:13px;padding:12px 14px;box-shadow:0 12px 34px #102b4640;animation:annPopIn .22s ease;cursor:pointer;color:#1b3147}
     .chat-toast strong{display:block;color:#1b4975;margin-bottom:3px}.chat-toast p{font-size:.86rem;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:4.2em;overflow:hidden}.chat-toast small{display:block;color:#8193a3;margin-top:5px}
+    .chat-note-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px 10px}.chat-cleanup-btn{flex:0 0 auto;border:1px solid #c9d9e8;background:#f4f8fc;color:#315c7d;border-radius:8px;padding:7px 10px;font-size:.72rem;font-weight:700;cursor:pointer}.chat-cleanup-btn:hover{background:#e8f1f9}.chat-cleanup-btn.hidden{display:none!important}@media(max-width:650px){.chat-note-row{align-items:flex-start;flex-direction:column}.chat-cleanup-btn{width:100%}}
     .chat-autoreply{padding:10px 12px;border-bottom:1px solid #d9e5ef;background:#fffdf8;font-size:.78rem;color:#405970}.chat-autoreply label{display:flex;align-items:center;gap:7px;font-weight:700;cursor:pointer}.chat-autoreply textarea{width:100%;margin-top:7px;min-height:54px;resize:vertical;border:1px solid #c8d9e8;border-radius:8px;padding:7px;font:inherit}.chat-autoreply button{margin-top:6px;border:0;border-radius:7px;padding:6px 10px;background:#2b72b3;color:#fff;font-weight:700;cursor:pointer}.chat-auto-tag{display:inline-block;background:#fff1cf;color:#8a5b0b;border-radius:5px;padding:2px 5px;font-size:.62rem;font-weight:700;margin-bottom:3px}
     @media(max-width:650px){.chat-toast-host{right:10px;bottom:10px;width:calc(100vw - 20px)}.chat-autoreply{padding:7px}.chat-autoreply textarea{min-height:42px}}
 
@@ -2273,7 +2274,7 @@
           <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div id="chat-autoreply-panel" class="chat-autoreply hidden" style="display:none"><label><input id="chat-autoreply-enabled" type="checkbox" onchange="chatAutoReplyToggle()"> Bật trả lời tự động</label><div>Trợ lý sẽ tự trả lời một số câu hỏi thường gặp khi học sinh nhắn tin.</div><textarea id="chat-autoreply-custom" maxlength="500" placeholder="Lời nhắn chung khi chưa khớp câu hỏi... "></textarea><button type="button" onclick="chatSaveAutoReply()">Lưu cài đặt</button></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
           <section class="chat-main"><div id="chat-conv-head" class="chat-conv-head"><div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div></div><div id="chat-messages" class="chat-messages"><div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div></div><form id="chat-compose-form" class="chat-compose" onsubmit="chatSend(event)"><textarea id="chat-input" rows="1" maxlength="3000" placeholder="Nhập tin nhắn... (Enter để gửi)" disabled></textarea><span class="chat-compose-hint">Enter: gửi · Shift+Enter: xuống dòng</span><button id="chat-send-btn" type="submit" disabled>Gửi ➤</button></form></section>
         </div>
-        <div id="chat-note" class="chat-note">Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.</div>
+        <div class="chat-note-row"><div id="chat-note" class="chat-note">Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.</div><button id="chat-cleanup-btn" type="button" class="chat-cleanup-btn hidden" onclick="chatCleanupOldMessages(true)">🧹 Dọn dẹp tin nhắn cũ</button></div>
       </section>
     </div>
     <div id="chat-toast-host" class="chat-toast-host" aria-live="polite" aria-atomic="false"></div>
@@ -5429,10 +5430,18 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
        Lưu trên Supabase app_backups với tiền tố activity-; chỉ tài khoản admin xem bảng nhật ký. */
     const ACTIVITY_PREFIX = 'activity-';
     let activitySessionId = '';
+    const activityRecentKeys = new Map();
     function activitySafe(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function activityLog(type, detail, extra) {
       if (!currentUser || !cloudCfg()) return;
       const u = currentUser, now = Date.now();
+      // Gộp các lượt xem lặp lại trong 5 phút để nhật ký không phình to.
+      if (type === 'page_view' || type === 'post_view') {
+        const key = [u.id, type, (extra && (extra.page || extra.postId)) || detail || ''].join('|');
+        if (now - (activityRecentKeys.get(key) || 0) < 5 * 60 * 1000) return;
+        activityRecentKeys.set(key, now);
+        if (activityRecentKeys.size > 300) activityRecentKeys.clear();
+      }
       const row = Object.assign({
         id: ACTIVITY_PREFIX + now + '-' + Math.random().toString(36).slice(2, 9),
         type, timestamp: now, userId: u.id, name: u.fullName || u.username || 'Người dùng',
@@ -5483,29 +5492,29 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function activityRender(items) {
       const root = document.getElementById('activity-log-root'); if (!root) return;
       const q = (document.getElementById('activity-search')?.value || '').trim().toLowerCase();
-      const typ = document.getElementById('activity-type')?.value || 'all';
-      const filtered = (items || []).filter(x => (typ === 'all' || x.type === typ) &&
+      const typ = document.getElementById('activity-type')?.value || 'important';
+      const noisyTypes = ['page_view','post_view','heart_on','heart_off','cheer_on','cheer_off'];
+      const filtered = (items || []).filter(x => (typ === 'all' || (typ === 'important' ? !noisyTypes.includes(x.type) : x.type === typ)) &&
         (!q || [x.name,x.username,x.className,x.detail,x.page].join(' ').toLowerCase().includes(q)));
       const count = t => (items || []).filter(x => x.type === t).length;
       const fmt = t => new Date(t).toLocaleString('vi-VN', { timeZone:'Asia/Ho_Chi_Minh' });
       root.innerHTML = `
-        <div class="stats-row">
-          <div class="stat-box"><div class="stat-label">Tổng hoạt động</div><div class="stat-val">${items.length}</div></div>
+        <div class="stats-row" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:12px;">
+          <div class="stat-box"><div class="stat-label">Tổng bản ghi</div><div class="stat-val">${items.length}</div></div>
           <div class="stat-box"><div class="stat-label">Đăng nhập</div><div class="stat-val">${count('login')}</div></div>
-          <div class="stat-box"><div class="stat-label">Lượt xem bài viết</div><div class="stat-val">${count('post_view')}</div></div>
-          <div class="stat-box"><div class="stat-label">Tương tác</div><div class="stat-val">${count('heart_on')+count('heart_off')+count('cheer_on')+count('cheer_off')}</div></div>
-          <div class="stat-box"><div class="stat-label">Hoạt động 24 giờ qua</div><div class="stat-val">${items.filter(x => Date.now() - Number(x.timestamp) <= 86400000).length}</div></div>
+          <div class="stat-box"><div class="stat-label">24 giờ qua</div><div class="stat-val">${items.filter(x => Date.now() - Number(x.timestamp) <= 86400000).length}</div></div>
         </div>
+        <p style="font-size:.82rem;color:var(--ink-muted);margin:0 0 10px;">Mặc định chỉ hiện hoạt động chính. Các lượt xem và tương tác lặp lại được ẩn để danh sách gọn hơn; dữ liệu vẫn được giữ để xuất CSV.</p>
         <div class="toolbar-row">
           <input id="activity-search" class="form-input" style="max-width:340px;" placeholder="Tìm theo tên, tài khoản, nội dung..." value="${activitySafe(q)}" oninput="activityRender(window.__activityRows||[])">
           <select id="activity-type" class="form-input" style="max-width:230px;" onchange="activityRender(window.__activityRows||[])">
-            ${[['all','Tất cả hoạt động'],['login','Đăng nhập'],['logout','Đăng xuất'],['page_view','Xem chuyên mục'],['post_view','Xem bài viết'],['heart_on','Thả tim'],['heart_off','Bỏ tim'],['cheer_on','Cổ vũ'],['cheer_off','Bỏ cổ vũ'],['export_accounts','Xuất danh sách tài khoản']].map(([v,l])=>`<option value="${v}" ${typ===v?'selected':''}>${l}</option>`).join('')}
+            ${[['important','Hoạt động chính'],['all','Tất cả hoạt động'],['login','Đăng nhập'],['logout','Đăng xuất'],['page_view','Xem chuyên mục'],['post_view','Xem bài viết'],['heart_on','Thả tim'],['heart_off','Bỏ tim'],['cheer_on','Cổ vũ'],['cheer_off','Bỏ cổ vũ'],['export_accounts','Xuất danh sách tài khoản']].map(([v,l])=>`<option value="${v}" ${typ===v?'selected':''}>${l}</option>`).join('')}
           </select>
           <button class="btn btn-secondary btn-sm" onclick="activityLoad()">↻ Tải lại</button>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Lớp / Vai trò</th><th>Hoạt động</th><th>Chi tiết</th></tr></thead><tbody>
-        ${filtered.length ? filtered.map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ',export_accounts:'Xuất danh sách tài khoản'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
-        </tbody></table></div>`;
+        ${filtered.length ? filtered.slice(0,100).map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ',export_accounts:'Xuất danh sách tài khoản'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
+        </tbody></table></div>${filtered.length > 100 ? `<p style="font-size:.82rem;color:var(--ink-muted);margin-top:8px;">Đang hiển thị 100 / ${filtered.length} bản ghi phù hợp. Hãy tìm kiếm hoặc lọc để xem cụ thể hơn.</p>` : ''}`;
     }
 
     async function handleLogin(event) {
@@ -5654,7 +5663,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if (btnCommand) btnCommand.classList.toggle('hidden', myRank() < 2);
 
       if (btnSettingsSub) {
-        if (rankOf(user) >= 2) btnSettingsSub.classList.remove('hidden');
+        if (user.role === 'admin') btnSettingsSub.classList.remove('hidden');
         else btnSettingsSub.classList.add('hidden');
       }
       if (btnFeaturesSub) {
@@ -7532,7 +7541,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function switchAdminSubtab(subtab) {
       { const bs = document.getElementById('subtab-stats-btn'); if (bs) bs.classList.toggle('hidden', !canViewStats()); }
       if (subtab === 'stats' && !canViewStats()) subtab = 'users';
-      if ((subtab === 'settings' && (!currentUser || rankOf(currentUser) < 2)) || ((subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin'))) {
+      if ((subtab === 'settings' || subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin')) {
         subtab = 'accounts';
       }
       if (subtab === 'command' && myRank() < 2) subtab = 'users';
@@ -15503,6 +15512,39 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       cls.value=names.includes(oldClass)?oldClass:'all';
     }
     function chatYearChanged(){const cls=document.getElementById('chat-class');if(cls)cls.value='all';chatRenderFilters();chatRenderUsers();}
+    const CHAT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+    const CHAT_CLEANUP_MARKER = 'chat-cleanup-last-run';
+    let chatCleanupBusy = false;
+    function chatRenderCleanupControl(){const b=document.getElementById('chat-cleanup-btn');if(b)b.classList.toggle('hidden',!chatIsManager(currentUser));}
+    async function chatCleanupOldMessages(manual=false){
+      if(!currentUser||!chatIsManager(currentUser)||chatCleanupBusy)return;
+      if(manual&&!confirm('Xóa vĩnh viễn các tin nhắn đã đọc và cũ hơn 30 ngày trên Supabase? Tin chưa đọc sẽ được giữ lại.'))return;
+      chatCleanupBusy=true;const btn=document.getElementById('chat-cleanup-btn');if(btn){btn.disabled=true;btn.textContent='Đang dọn dẹp...';}
+      try{
+        const now=Date.now();
+        if(!manual){
+          const last=Number(await asCloudGet(CHAT_CLEANUP_MARKER)||0);
+          if(last&&now-last<24*60*60*1000)return;
+        }
+        // Chỉ xóa bản ghi đã đọc và quá 30 ngày; mọi tin chưa đọc được bảo toàn.
+        const stale=chatAllMessages.filter(m=>m&&m.id&&m.readAt&&Number(m.createdAt)>0&&now-Number(m.createdAt)>CHAT_RETENTION_MS);
+        let deleted=0;const sb=cloudCfg();if(!sb)throw new Error('Chưa kết nối Supabase.');
+        for(let i=0;i<stale.length;i+=100){
+          const ids=stale.slice(i,i+100).map(m=>String(m.id)).filter(id=>/^[a-zA-Z0-9_-]+$/.test(id));
+          if(!ids.length)continue;
+          const res=await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=${encodeURIComponent('in.('+ids.join(',')+')')}`,{method:'DELETE',headers:cloudHeaders(sb)});
+          if(!res.ok)throw new Error(res.status+': '+await res.text());
+          deleted+=ids.length;
+        }
+        chatAllMessages=chatAllMessages.filter(m=>!stale.some(x=>x.id===m.id));
+        if(!manual)await asCloudPut(CHAT_CLEANUP_MARKER,now);
+        if(manual)chatNote(`Đã dọn ${deleted} tin nhắn cũ. Tin chưa đọc vẫn được giữ nguyên.`);
+        else if(deleted)chatNote(`Đã tự động dọn ${deleted} tin nhắn đã đọc cũ hơn 30 ngày.`);
+        if(deleted){chatRenderUsers();chatRenderConversation();chatUpdateUnread();}
+      }catch(e){console.warn('Chat cleanup:',e);if(manual)chatNote('Không dọn được tin nhắn: '+(e.message||e),true);}
+      finally{chatCleanupBusy=false;if(btn){btn.disabled=false;btn.textContent='🧹 Dọn dẹp tin nhắn cũ';}}
+    }
+
     async function chatGetData() {
       if(!currentUser) return;
       if(!cloudCfg()) throw new Error('Chưa cấu hình kết nối Supabase.');
@@ -15511,6 +15553,8 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       chatPresence=new Map();
       (pres||[]).forEach(p=>{if(!p||!p.userId||!p.online||Date.now()-Number(p.lastSeen||0)>=120000)return;const old=chatPresence.get(String(p.userId));if(!old||Number(old.lastSeen)<Number(p.lastSeen))chatPresence.set(String(p.userId),p);});
       const manager=chatIsManager(currentUser);
+      chatRenderCleanupControl();
+      if(manager) chatCleanupOldMessages(false).catch(e=>console.warn('Auto chat cleanup:',e));
       if(manager && chatAutoReplyLoadedFor!==String(currentUser.id)){
         try{const cfg=await asCloudGet('chat-auto-'+String(currentUser.id));chatAutoReplyCfg=cfg&&typeof cfg==='object'?{enabled:!!cfg.enabled,message:String(cfg.message||'')}:{enabled:false,message:''};}
         catch(e){chatAutoReplyCfg={enabled:false,message:''};}
