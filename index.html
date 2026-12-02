@@ -5654,7 +5654,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if (btnCommand) btnCommand.classList.toggle('hidden', myRank() < 2);
 
       if (btnSettingsSub) {
-        if (user.role === 'admin') btnSettingsSub.classList.remove('hidden');
+        if (rankOf(user) >= 2) btnSettingsSub.classList.remove('hidden');
         else btnSettingsSub.classList.add('hidden');
       }
       if (btnFeaturesSub) {
@@ -7532,7 +7532,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function switchAdminSubtab(subtab) {
       { const bs = document.getElementById('subtab-stats-btn'); if (bs) bs.classList.toggle('hidden', !canViewStats()); }
       if (subtab === 'stats' && !canViewStats()) subtab = 'users';
-      if ((subtab === 'settings' || subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin')) {
+      if ((subtab === 'settings' && (!currentUser || rankOf(currentUser) < 2)) || ((subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin'))) {
         subtab = 'accounts';
       }
       if (subtab === 'command' && myRank() < 2) subtab = 'users';
