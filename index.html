@@ -1836,7 +1836,24 @@
     .chat-msg-time{display:block;text-align:right;font-size:.66rem;color:#8292a0;margin-top:4px}
     .chat-compose{display:flex;gap:9px;padding:12px;border-top:1px solid #d9e5ef;background:#fffdf8}.chat-compose textarea{resize:none;min-height:42px;max-height:110px;flex:1;border:1px solid #c8d9e8;border-radius:10px;padding:10px 12px;font:inherit;outline:none}.chat-compose button{border:0;border-radius:10px;padding:0 18px;background:#2b72b3;color:white;font-weight:700;cursor:pointer}.chat-compose button:disabled{opacity:.5;cursor:not-allowed}
     .chat-note{padding:8px 14px;font-size:.78rem;color:#7a6a4c;background:#fff7e7;border-top:1px solid #f0dfbd}
-    @media(max-width:650px){.chat-modal{padding:0}.chat-window{height:100dvh;width:100%;border-radius:0}.chat-body{grid-template-columns:112px 1fr}.chat-user{padding:9px 5px;flex-direction:column;gap:4px;text-align:center}.chat-avatar{width:34px;height:34px}.chat-user-name{font-size:.72rem;max-width:98px}.chat-user-sub{display:none}.chat-user-meta{width:100%}.chat-status{font-size:.65rem}.chat-messages{padding:12px 9px}.chat-msg{max-width:90%}.chat-compose{padding:9px}.chat-compose button{padding:0 12px}.chat-head{padding:12px}}
+    @media(max-width:650px){
+      .chat-modal{padding:0}.chat-window{height:100dvh;width:100%;border-radius:0}
+      .chat-body{display:flex;flex:1;min-height:0}
+      .chat-sidebar{width:100%;min-width:0;border-right:0}
+      .chat-main{display:none;width:100%;flex:1;min-height:0}
+      .chat-body.mobile-chat-active .chat-sidebar{display:none}
+      .chat-body.mobile-chat-active .chat-main{display:flex}
+      .chat-user{padding:11px 9px;flex-direction:row;gap:10px;text-align:left}
+      .chat-avatar{width:42px;height:42px}.chat-user-name{font-size:.9rem;max-width:none}
+      .chat-user-sub{display:block}.chat-user-meta{width:auto}.chat-status{font-size:.72rem}
+      .chat-messages{padding:14px 12px}.chat-msg{max-width:90%;font-size:1rem;line-height:1.5}
+      .chat-compose{padding:12px;gap:8px;align-items:flex-end}
+      .chat-compose textarea{min-height:54px;max-height:140px;padding:13px 14px;font-size:16px;line-height:1.45}
+      .chat-compose button{min-height:54px;padding:0 16px;font-size:.95rem}
+      .chat-compose-hint{display:none}.chat-conv-head{padding:12px;display:flex;align-items:center;gap:10px;min-height:62px}
+      .chat-mobile-back{flex:0 0 auto;border:0;border-radius:9px;background:#e8f1f9;color:#1b4975;padding:9px 12px;font-size:1rem;font-weight:700}
+      .chat-head{padding:12px}
+    }
     .chat-toast-host{position:fixed;right:18px;bottom:18px;z-index:260;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 28px));pointer-events:none}
     .chat-toast{pointer-events:auto;background:#fffdf8;border:1px solid #c8d9e8;border-left:5px solid #2b72b3;border-radius:13px;padding:12px 14px;box-shadow:0 12px 34px #102b4640;animation:annPopIn .22s ease;cursor:pointer;color:#1b3147}
     .chat-toast strong{display:block;color:#1b4975;margin-bottom:3px}.chat-toast p{font-size:.86rem;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:4.2em;overflow:hidden}.chat-toast small{display:block;color:#8193a3;margin-top:5px}
@@ -15726,9 +15743,12 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       const isGroup=String(chatSelectedId)===CHAT_MANAGERS_GROUP_ID;
       const u=isGroup?chatManagersGroup():chatPeople.find(x=>String(x.id)===String(chatSelectedId));
       const head=document.getElementById('chat-conv-head'), root=document.getElementById('chat-messages'), input=document.getElementById('chat-input'), send=document.getElementById('chat-send-btn');
-      if(!u){head.innerHTML='<div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div>';root.innerHTML='<div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div>';input.disabled=true;send.disabled=true;return;}
+      const chatBody=document.querySelector('#chat-modal .chat-body');
+      if(!u){chatBody?.classList.remove('mobile-chat-active');head.innerHTML='<div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div>';root.innerHTML='<div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div>';input.disabled=true;send.disabled=true;return;}
+      chatBody?.classList.add('mobile-chat-active');
       const online=isGroup?true:chatIsOnline(u.id);
-      head.innerHTML=isGroup?'<div class="chat-conv-title">👥 Nhắn nhanh nhóm quản lý</div><div class="chat-conv-status">Tin nhắn sẽ được gửi đến tất cả tài khoản quản lý đã được duyệt</div>':`<div class="chat-conv-title">${escapeHtml(chatName(u))}</div><div class="chat-conv-status">${online?'● Đang trực tuyến':'○ Đang ngoại tuyến'} · Tin nhắn vẫn được gửi và lưu lại</div>`;
+      const conversationTitle=isGroup?'<div><div class="chat-conv-title">👥 Nhắn nhanh nhóm quản lý</div><div class="chat-conv-status">Tin nhắn sẽ được gửi đến tất cả tài khoản quản lý đã được duyệt</div></div>':`<div><div class="chat-conv-title">${escapeHtml(chatName(u))}</div><div class="chat-conv-status">${online?'● Đang trực tuyến':'○ Đang ngoại tuyến'} · Tin nhắn vẫn được gửi và lưu lại</div></div>`;
+      head.innerHTML='<button type="button" class="chat-mobile-back" onclick="chatMobileBack()" aria-label="Quay lại danh sách">‹ Danh sách</button>'+conversationTitle;
       input.disabled=false;send.disabled=false;
       let msgs;
       if(isGroup){
@@ -15769,12 +15789,13 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       const modal=document.getElementById('chat-modal'); modal.classList.remove('hidden');
       const list=document.getElementById('chat-user-list');list.innerHTML='<div class="chat-empty">Đang tải danh sách thành viên...</div>';
       chatNote('Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.');
-      try { await chatGetData(); chatAutoReplyRender(); chatSelectedId=chatPeople.length?chatPeople[0].id:null; chatRenderUsers();chatRenderConversation();await chatUpdateUnread(); }
+      try { await chatGetData(); chatAutoReplyRender(); chatSelectedId=window.matchMedia('(max-width: 650px)').matches?null:(chatPeople.length?chatPeople[0].id:null); chatRenderUsers();chatRenderConversation();await chatUpdateUnread(); }
       catch(e){list.innerHTML='<div class="chat-empty">Không thể tải danh sách.</div>';chatNote('Lỗi kết nối: '+(e.message||e),true);}
       if(chatPollTimer)clearInterval(chatPollTimer);chatPollTimer=setInterval(chatRefresh,7000);
     }
     function chatClose() { document.getElementById('chat-modal')?.classList.add('hidden');if(chatPollTimer)clearInterval(chatPollTimer);chatPollTimer=null; }
     function chatSelect(id) { chatSelectedId=String(id);chatRenderUsers();chatRenderConversation(); }
+    function chatMobileBack() { chatSelectedId=null;chatRenderConversation();chatRenderUsers(); }
     async function chatSend(ev) {
       ev.preventDefault(); const input=document.getElementById('chat-input'), btn=document.getElementById('chat-send-btn');
       const text=(input.value||'').trim(), isGroup=String(chatSelectedId)===CHAT_MANAGERS_GROUP_ID;
