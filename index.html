@@ -1864,6 +1864,20 @@
     .chat-autoreply{padding:10px 12px;border-bottom:1px solid #d9e5ef;background:#fffdf8;font-size:.78rem;color:#405970}.chat-autoreply label{display:flex;align-items:center;gap:7px;font-weight:700;cursor:pointer}.chat-autoreply textarea{width:100%;margin-top:7px;min-height:54px;resize:vertical;border:1px solid #c8d9e8;border-radius:8px;padding:7px;font:inherit}.chat-autoreply button{margin-top:6px;border:0;border-radius:7px;padding:6px 10px;background:#2b72b3;color:#fff;font-weight:700;cursor:pointer}.chat-auto-tag{display:inline-block;background:#fff1cf;color:#8a5b0b;border-radius:5px;padding:2px 5px;font-size:.62rem;font-weight:700;margin-bottom:3px}
     @media(max-width:650px){.chat-toast-host{right:10px;bottom:10px;width:calc(100vw - 20px)}.chat-autoreply{padding:7px}.chat-autoreply textarea{min-height:42px}}
 
+
+/* ===== LINH VẬT & GÓC TƯƠNG TÁC MỖI NGÀY ===== */
+.home-fun-grid{display:grid;grid-template-columns:minmax(260px,.85fr) minmax(320px,1.4fr);gap:16px;margin:18px 0}
+.fun-card{padding:18px;border:1px solid var(--border-vintage);border-radius:16px;background:linear-gradient(145deg,#fffdf7,#f4f8ff);box-shadow:0 5px 18px rgba(50,70,100,.07)}
+.fun-card h2{margin:0 0 7px;color:var(--blue-deep);font-size:1.15rem}.fun-muted{color:var(--ink-muted);font-size:.85rem}
+.mascot-stage{display:flex;align-items:center;gap:15px;margin:14px 0;padding:13px;border-radius:14px;background:rgba(255,255,255,.78)}
+.mascot-face{width:84px;height:84px;display:grid;place-items:center;border-radius:24px;background:#fff1c9;font-size:3.1rem;box-shadow:inset 0 0 0 2px #f3d98e;flex:none}
+.mascot-controls{display:flex;gap:7px;flex-wrap:wrap}.mascot-choice{border:1px solid #d7dce8;background:#fff;border-radius:10px;padding:7px 9px;font-size:1.25rem;cursor:pointer}.mascot-choice.active{border:2px solid #e0a52f;background:#fff6d9}
+.fun-input{width:100%;border:1px solid var(--border-vintage);border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink)}
+.daily-challenge-question{font-size:1.05rem;font-weight:750;color:var(--ink);margin:12px 0}.daily-challenge-meta{font-size:.78rem;color:var(--ink-muted)}
+.daily-challenge-answer{width:100%;min-height:86px;resize:vertical;border:1px solid var(--border-vintage);border-radius:10px;padding:10px;background:#fff;color:var(--ink);font:inherit}
+.daily-challenge-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.daily-challenge-responses{margin-top:12px;padding:10px;border-radius:10px;background:#fff8e8;font-size:.84rem;max-height:230px;overflow:auto}
+@media(max-width:760px){.home-fun-grid{grid-template-columns:1fr}.mascot-stage{align-items:flex-start}}
+
 </style>
 </head>
 <body>
@@ -2350,6 +2364,42 @@
             <span id="home-overview-sub"></span>
           </div>
           <div id="home-overview-grid" class="edu-grid-4"></div>
+        </div>
+
+        <!-- LINH VẬT LỚP HỌC & GÓC TƯƠNG TÁC MỖI NGÀY -->
+        <div class="home-fun-grid">
+          <section class="fun-card" id="home-mascot-card">
+            <h2>🐾 Linh vật của tôi</h2>
+            <div class="fun-muted">Chọn một người bạn đồng hành và đặt tên cho linh vật của mình nhé!</div>
+            <div class="mascot-stage"><div class="mascot-face" id="mascot-face">🐱</div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:1.05rem" id="mascot-name-label">Mèo Mướp</div><div class="fun-muted" id="mascot-owner-label">Người bạn học tập của bạn</div></div></div>
+            <label class="fun-muted" for="mascot-name-input">Tên linh vật</label>
+            <input class="fun-input" id="mascot-name-input" maxlength="24" placeholder="Ví dụ: Mèo Mướp" style="margin:5px 0 10px">
+            <div class="fun-muted" style="margin-bottom:6px">Chọn hình dáng</div>
+            <div class="mascot-controls" id="mascot-choices">
+              <button type="button" class="mascot-choice" data-emoji="🐱" onclick="mascotChoose('🐱')">🐱</button>
+              <button type="button" class="mascot-choice" data-emoji="🐼" onclick="mascotChoose('🐼')">🐼</button>
+              <button type="button" class="mascot-choice" data-emoji="🐰" onclick="mascotChoose('🐰')">🐰</button>
+              <button type="button" class="mascot-choice" data-emoji="🦊" onclick="mascotChoose('🦊')">🦊</button>
+              <button type="button" class="mascot-choice" data-emoji="🐸" onclick="mascotChoose('🐸')">🐸</button>
+              <button type="button" class="mascot-choice" data-emoji="🐧" onclick="mascotChoose('🐧')">🐧</button>
+              <button type="button" class="mascot-choice" data-emoji="🐢" onclick="mascotChoose('🐢')">🐢</button>
+              <button type="button" class="mascot-choice" data-emoji="🐹" onclick="mascotChoose('🐹')">🐹</button>
+            </div>
+            <div class="daily-challenge-actions"><button type="button" class="btn btn-primary btn-sm" onclick="mascotSave()">Lưu linh vật</button><span class="fun-muted" id="mascot-status" aria-live="polite"></span></div>
+          </section>
+          <section class="fun-card" id="home-daily-challenge-card">
+            <h2>🌟 Góc thử thách mỗi ngày</h2>
+            <div class="fun-muted">Một câu hỏi nhỏ để khơi mở suy nghĩ và chia sẻ điều thú vị mỗi ngày.</div>
+            <div id="daily-challenge-display"><p class="fun-muted" style="margin-top:14px">Đang tải thử thách...</p></div>
+            <div id="daily-challenge-manager" class="hidden" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border-vintage)">
+              <div style="font-weight:750;margin-bottom:7px">✍️ Đăng thử thách mới</div>
+              <input id="daily-challenge-title" class="fun-input" maxlength="90" placeholder="Tên thử thách (không bắt buộc)" style="margin-bottom:7px">
+              <textarea id="daily-challenge-prompt" class="daily-challenge-answer" maxlength="700" placeholder="Nhập câu hỏi hoặc nhiệm vụ hôm nay..."></textarea>
+              <div class="daily-challenge-actions"><button type="button" class="btn btn-primary btn-sm" onclick="dailyChallengePublish()">Đăng thử thách</button><button type="button" class="btn btn-outline btn-sm" onclick="dailyChallengeLoad(true)">Tải lại</button></div>
+              <div id="daily-challenge-manager-status" class="fun-muted" style="margin-top:6px"></div>
+              <div id="daily-challenge-responses"></div>
+            </div>
+          </section>
         </div>
 
         <!-- Bài viết nổi bật, bài ghim & Thẻ thành viên -->
@@ -5562,6 +5612,87 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         </tbody></table></div>${filtered.length > 100 ? `<p style="font-size:.82rem;color:var(--ink-muted);margin-top:8px;">Đang hiển thị 100 / ${filtered.length} bản ghi phù hợp. Hãy tìm kiếm hoặc lọc để xem cụ thể hơn.</p>` : ''}`;
     }
 
+
+    /* ===== LINH VẬT CÁ NHÂN & THỬ THÁCH HẰNG NGÀY ===== */
+    const MASCOT_EMOJIS = ['🐱','🐼','🐰','🦊','🐸','🐧','🐢','🐹'];
+    let mascotProfile = { emoji:'🐱', name:'Mèo Mướp' };
+    let dailyChallenge = null;
+    let dailyChallengeResponses = [];
+    function mascotPaint() {
+      const face=document.getElementById('mascot-face'), name=document.getElementById('mascot-name-label'), input=document.getElementById('mascot-name-input');
+      if(face) face.textContent=mascotProfile.emoji||'🐱';
+      if(name) name.textContent=mascotProfile.name||'Người bạn nhỏ';
+      if(input && document.activeElement!==input) input.value=mascotProfile.name||'';
+      document.querySelectorAll('.mascot-choice').forEach(b=>b.classList.toggle('active',b.dataset.emoji===(mascotProfile.emoji||'🐱')));
+    }
+    function mascotChoose(emoji) { if(!MASCOT_EMOJIS.includes(emoji)) return; mascotProfile.emoji=emoji; mascotPaint(); }
+    async function mascotLoad() {
+      if(!currentUser) return;
+      try { const saved=await asCloudGet('class-mascot-profile:'+currentUser.id); if(saved && typeof saved==='object') mascotProfile={emoji:MASCOT_EMOJIS.includes(saved.emoji)?saved.emoji:'🐱',name:String(saved.name||'Người bạn nhỏ').slice(0,24)}; }
+      catch(e){console.warn('Không tải được linh vật:',e)}
+      mascotPaint();
+    }
+    async function mascotSave() {
+      if(!currentUser) return;
+      const name=(document.getElementById('mascot-name-input')?.value||'').trim().slice(0,24)||'Người bạn nhỏ';
+      mascotProfile.name=name; mascotPaint();
+      const status=document.getElementById('mascot-status');
+      try { if(!cloudCfg()) throw new Error('no-cloud'); await asCloudPut('class-mascot-profile:'+currentUser.id,mascotProfile); if(status) status.textContent='Đã lưu linh vật trên hệ thống.'; }
+      catch(e){ if(status) status.textContent='Chưa đồng bộ được. Hãy kiểm tra kết nối mạng/Supabase.'; }
+    }
+    function dailyChallengeRender() {
+      const root=document.getElementById('daily-challenge-display'); if(!root) return;
+      const manager=document.getElementById('daily-challenge-manager'); if(manager) manager.classList.toggle('hidden',myRank()<1);
+      if(!dailyChallenge || !dailyChallenge.prompt) { root.innerHTML='<div class="daily-challenge-question">Chưa có thử thách mới.</div><div class="fun-muted">Thầy cô hoặc nhóm quản lý sẽ sớm đăng một hoạt động thú vị tại đây.</div>'; return; }
+      const safeTitle=escapeHtml(dailyChallenge.title||'Thử thách hôm nay');
+      const safePrompt=escapeHtml(dailyChallenge.prompt).replace(/\n/g,'<br>');
+      const answered=dailyChallengeResponses.some(r=>r.userId===currentUser?.id);
+      const myAnswer=dailyChallengeResponses.find(r=>r.userId===currentUser?.id);
+      root.innerHTML=`<div class="daily-challenge-meta">${safeTitle} · ${escapeHtml(dailyChallenge.dateLabel||'')}</div><div class="daily-challenge-question">${safePrompt}</div>${answered?`<div class="alert-box alert-success">✓ Bạn đã gửi câu trả lời: ${escapeHtml(myAnswer.answer)}</div>`:`<textarea id="daily-challenge-answer" class="daily-challenge-answer" maxlength="1200" placeholder="Viết suy nghĩ hoặc câu trả lời của bạn..."></textarea><div class="daily-challenge-actions"><button type="button" class="btn btn-primary btn-sm" onclick="dailyChallengeSubmit()">Gửi câu trả lời</button></div>`}<div class="fun-muted" style="margin-top:8px">${dailyChallengeResponses.length} lượt tham gia</div>`;
+    }
+    async function dailyChallengeLoad(showStatus=false) {
+      if(!currentUser) return;
+      const status=document.getElementById('daily-challenge-manager-status');
+      try {
+        dailyChallenge=await asCloudGet('daily-challenge-current');
+        dailyChallengeResponses=dailyChallenge?.id ? (await asCloudGet('daily-challenge-responses:'+dailyChallenge.id)||[]) : [];
+        if(!Array.isArray(dailyChallengeResponses)) dailyChallengeResponses=[];
+        dailyChallengeRender();
+        const title=document.getElementById('daily-challenge-title'), prompt=document.getElementById('daily-challenge-prompt');
+        if(dailyChallenge && title && !title.value) title.value=dailyChallenge.title||'';
+        if(dailyChallenge && prompt && !prompt.value) prompt.value=dailyChallenge.prompt||'';
+        if(myRank()>=1) dailyChallengeRenderResponses();
+        if(showStatus && status) status.textContent='Đã tải dữ liệu mới nhất.';
+      } catch(e) { dailyChallenge=null; dailyChallengeResponses=[]; dailyChallengeRender(); if(status) status.textContent='Không tải được dữ liệu. Kiểm tra kết nối Supabase.'; }
+    }
+    async function dailyChallengePublish() {
+      if(myRank()<1) return;
+      const prompt=(document.getElementById('daily-challenge-prompt')?.value||'').trim();
+      const title=(document.getElementById('daily-challenge-title')?.value||'').trim().slice(0,90)||'Thử thách hôm nay';
+      const status=document.getElementById('daily-challenge-manager-status');
+      if(!prompt){if(status)status.textContent='Thầy cô hãy nhập nội dung thử thách trước khi đăng.';return;}
+      const id='challenge-'+Date.now();
+      const now=new Date();
+      const item={id,title,prompt:prompt.slice(0,700),dateLabel:now.toLocaleDateString('vi-VN'),createdAt:now.toISOString(),createdBy:currentUser.id,createdByName:currentUser.fullName};
+      try { if(!cloudCfg()) throw new Error('no-cloud'); await asCloudPut('daily-challenge-current',item); dailyChallenge=item; dailyChallengeResponses=[]; dailyChallengeRender(); dailyChallengeRenderResponses(); if(status)status.textContent='Đã đăng thử thách mới cho mọi thành viên.'; }
+      catch(e){if(status)status.textContent='Đăng chưa thành công. Hãy kiểm tra kết nối Supabase.';}
+    }
+    async function dailyChallengeSubmit() {
+      if(!currentUser || !dailyChallenge?.id) return;
+      const answer=(document.getElementById('daily-challenge-answer')?.value||'').trim();
+      if(!answer){alert('Bạn hãy nhập câu trả lời trước khi gửi nhé!');return;}
+      if(dailyChallengeResponses.some(r=>r.userId===currentUser.id)){dailyChallengeRender();return;}
+      const record={userId:currentUser.id,userName:currentUser.fullName,grade:currentUser.grade||'',answer:answer.slice(0,1200),submittedAt:new Date().toISOString()};
+      const next=[...dailyChallengeResponses,record];
+      try { if(!cloudCfg()) throw new Error('no-cloud'); await asCloudPut('daily-challenge-responses:'+dailyChallenge.id,next); dailyChallengeResponses=next; dailyChallengeRender(); dailyChallengeRenderResponses(); }
+      catch(e){alert('Chưa gửi được câu trả lời. Hãy kiểm tra kết nối mạng rồi thử lại.');}
+    }
+    function dailyChallengeRenderResponses() {
+      const box=document.getElementById('daily-challenge-responses'); if(!box || myRank()<1) return;
+      box.innerHTML='<div style="font-weight:800;margin-bottom:7px">📬 Câu trả lời của học sinh ('+dailyChallengeResponses.length+')</div>'+(dailyChallengeResponses.length?dailyChallengeResponses.map(r=>`<div style="padding:7px 0;border-top:1px solid #f0dfbd"><strong>${escapeHtml(r.userName||'Học sinh')}</strong>${r.grade?' · '+escapeHtml(r.grade):''}<div>${escapeHtml(r.answer||'')}</div><div class="daily-challenge-meta">${escapeHtml(r.submittedAt?new Date(r.submittedAt).toLocaleString('vi-VN'):'')}</div></div>`).join(''):'<div class="fun-muted">Chưa có câu trả lời nào.</div>');
+    }
+    function homeFunLoad() { mascotProfile={emoji:'🐱',name:'Mèo Mướp'}; dailyChallenge=null; dailyChallengeResponses=[]; mascotPaint(); dailyChallengeRender(); mascotLoad(); dailyChallengeLoad(); }
+
     const LOGIN_NOTICE_KEY = 'login-screen-notice-config';
     let loginNoticeConfig = { enabled: true, message: 'Các em hãy sử dụng đúng ID tài khoản và mật khẩu đã được cấp. Nếu mới đăng ký, vui lòng chờ thầy cô phê duyệt trước khi đăng nhập.' };
     function loginNoticeRender() {
@@ -5766,6 +5897,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       renderHomeQuote();
       renderHomePosts();
       renderHomeOverview();
+      homeFunLoad();
       renderAnnouncements();
       updateTopbarLive();
       renderSyncStatus();
