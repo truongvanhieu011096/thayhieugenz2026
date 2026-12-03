@@ -1822,6 +1822,7 @@
     .chat-body{display:grid;grid-template-columns:290px 1fr;min-height:0;flex:1}
     .chat-sidebar{border-right:1px solid #d9e5ef;display:flex;flex-direction:column;min-height:0;background:#f4f9fe}
     .chat-search{padding:12px;border-bottom:1px solid #d9e5ef}.chat-search input{width:100%;padding:10px 12px;border:1px solid #c8d9e8;border-radius:9px;background:white;font:inherit;outline:none}.chat-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 12px 0}.chat-filters select{min-width:0;width:100%;padding:8px 7px;border:1px solid #c8d9e8;border-radius:8px;background:#fff;color:#29445d;font:inherit;font-size:.78rem}.chat-group-title{padding:10px 9px 5px;color:#58748d;font-size:.72rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;border-bottom:1px solid #e2ebf2;margin:4px 3px 3px}.chat-compose-hint{font-size:.68rem;color:#8494a2;align-self:center;white-space:nowrap}
+    .chat-sort-tools{display:flex;gap:5px;padding:8px 10px 2px;flex-wrap:wrap}.chat-sort-tools button{flex:1;min-width:0;padding:7px 5px;border:1px solid #c8d9e8;border-radius:8px;background:#fff;color:#47627b;font:600 .72rem 'Be Vietnam Pro',sans-serif;cursor:pointer}.chat-sort-tools button.active{background:#2b72b3;border-color:#1b4975;color:#fff}
     .chat-user-list{overflow:auto;padding:6px}
     .chat-user{display:flex;align-items:center;gap:10px;width:100%;padding:10px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer;color:#1b3147;font:inherit}
     .chat-user:hover,.chat-user.active{background:#e1effa}.chat-group-shortcut{background:#fff4d9;border:1px solid #f0d69a;margin-bottom:7px}.chat-group-shortcut:hover,.chat-group-shortcut.active{background:#ffedc2}.chat-avatar{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#d7eafb;color:#1b4975;font-weight:700;flex:none;position:relative}
@@ -1904,6 +1905,17 @@
           <button type="button" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="checkApprovalStatus()">🔎 Kiểm tra trạng thái duyệt tài khoản</button>
           <button type="button" id="login-refresh-btn" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="manualRefreshFromCloud()">Cập nhật dữ liệu mới nhất</button>
           <div id="login-sync-status" style="font-size:0.8rem; color:var(--ink-muted); margin-top:6px; text-align:center; min-height:1.1em;"></div>
+          <div id="login-admin-notice" class="alert-box alert-info hidden" style="margin-top:14px;white-space:pre-line;"></div>
+          <details class="login-help" style="margin-top:14px;border:1px solid var(--border-vintage);border-radius:10px;background:#F4F9FE;padding:12px 14px;">
+            <summary style="cursor:pointer;font-weight:700;color:var(--blue-deep);">📘 Hướng dẫn học sinh đăng nhập</summary>
+            <ol style="margin:10px 0 0 20px;padding:0;color:var(--ink-muted);font-size:.88rem;line-height:1.7;">
+              <li>Nhập <strong>ID tài khoản hoặc Email</strong> đã đăng ký/được thầy cô cấp.</li>
+              <li>Nhập <strong>Mật khẩu</strong> tương ứng, sau đó nhấn <strong>Vào lớp học</strong>.</li>
+              <li>Nếu vừa đăng ký, hãy chờ thầy cô phê duyệt; em có thể nhấn <strong>Kiểm tra trạng thái duyệt tài khoản</strong>.</li>
+              <li>Nếu không đăng nhập được, kiểm tra lại ID, mật khẩu và thử <strong>Cập nhật dữ liệu mới nhất</strong>.</li>
+              <li>Không chia sẻ mật khẩu cho bạn bè hoặc gửi mật khẩu qua tin nhắn.</li>
+            </ol>
+          </details>
 
         </form>
 
@@ -2290,7 +2302,7 @@
       <section class="chat-window">
         <header class="chat-head"><div><h2>💬 Tin nhắn</h2><p>Học sinh chỉ nhắn với nhóm quản lý · Nhóm quản lý có thể nhắn với mọi tài khoản</p></div><div style="display:flex;gap:7px;align-items:center"><button class="chat-close" type="button" style="width:auto;padding:0 9px;font-size:.72rem" onclick="chatEnableNotifications()" title="Bật thông báo khi trình duyệt chạy nền">🔔 Bật thông báo</button><button class="chat-close" type="button" onclick="chatClose()" aria-label="Đóng">×</button></div></header>
         <div class="chat-body">
-          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div id="chat-autoreply-panel" class="chat-autoreply hidden" style="display:none"><label><input id="chat-autoreply-enabled" type="checkbox" onchange="chatAutoReplyToggle()"> Bật trả lời tự động</label><div>Trợ lý sẽ tự trả lời một số câu hỏi thường gặp khi học sinh nhắn tin.</div><textarea id="chat-autoreply-custom" maxlength="500" placeholder="Lời nhắn chung khi chưa khớp câu hỏi... "></textarea><button type="button" onclick="chatSaveAutoReply()">Lưu cài đặt</button></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
+          <aside class="chat-sidebar"><div id="chat-filters" class="chat-filters hidden"><select id="chat-year" aria-label="Chọn năm học" onchange="chatYearChanged()"><option value="all">Tất cả năm</option></select><select id="chat-class" aria-label="Chọn lớp" onchange="chatRenderUsers()"><option value="all">Tất cả lớp</option></select></div><div id="chat-autoreply-panel" class="chat-autoreply hidden" style="display:none"><label><input id="chat-autoreply-enabled" type="checkbox" onchange="chatAutoReplyToggle()"> Bật trả lời tự động</label><div>Trợ lý sẽ tự trả lời một số câu hỏi thường gặp khi học sinh nhắn tin.</div><textarea id="chat-autoreply-custom" maxlength="500" placeholder="Lời nhắn chung khi chưa khớp câu hỏi... "></textarea><button type="button" onclick="chatSaveAutoReply()">Lưu cài đặt</button></div><div class="chat-search"><input id="chat-search" type="search" placeholder="Tìm tài khoản..." oninput="chatRenderUsers()"></div><div class="chat-sort-tools" role="group" aria-label="Sắp xếp danh sách tin nhắn"><button type="button" class="active" data-mode="recent" onclick="chatSetListMode('recent')">Tin mới</button><button type="button" data-mode="online" onclick="chatSetListMode('online')">Đang online</button><button type="button" data-mode="groups" onclick="chatSetListMode('groups')">Theo nhóm</button></div><div id="chat-user-list" class="chat-user-list"><div class="chat-empty">Đang tải thành viên...</div></div></aside>
           <section class="chat-main"><div id="chat-conv-head" class="chat-conv-head"><div class="chat-conv-title">Chọn một thành viên</div><div class="chat-conv-status">Tin nhắn vẫn được lưu kể cả khi người nhận ngoại tuyến</div></div><div id="chat-messages" class="chat-messages"><div class="chat-empty"><strong>Chào mừng đến với hộp thư!</strong>Chọn thành viên bên trái để bắt đầu trò chuyện.</div></div><form id="chat-compose-form" class="chat-compose" onsubmit="chatSend(event)"><textarea id="chat-input" rows="1" maxlength="3000" placeholder="Nhập tin nhắn... (Enter để gửi)" disabled></textarea><span class="chat-compose-hint">Enter: gửi · Shift+Enter: xuống dòng</span><button id="chat-send-btn" type="submit" disabled>Gửi ➤</button></form></section>
         </div>
         <div class="chat-note-row"><div id="chat-note" class="chat-note">Tin nhắn được lưu trên Supabase và sẽ hiển thị khi người nhận đăng nhập lại.</div><button id="chat-cleanup-btn" type="button" class="chat-cleanup-btn hidden" onclick="chatCleanupOldMessages(true)">🧹 Dọn dẹp tin nhắn cũ</button></div>
@@ -2772,6 +2784,20 @@
               </div>
 
               <div class="settings-grid">
+                <!-- Thông báo ở màn hình đăng nhập -->
+                <div class="setting-card" style="grid-column:1/-1;">
+                  <h3>📢 Thông báo tại màn hình đăng nhập</h3>
+                  <p>Quản trị viên có thể bật/tắt thông báo hiển thị cho tất cả người dùng tại trang đăng nhập và chỉnh sửa nội dung hướng dẫn, nhắc nhở.</p>
+                  <div class="switch-row">
+                    <div><div style="font-weight:700;color:var(--blue-deep);font-size:.92rem;">Hiển thị thông báo ở màn hình đăng nhập</div><div style="font-size:.8rem;color:var(--ink-muted);">Tắt công tắc để ẩn thông báo; hướng dẫn học sinh đăng nhập vẫn được giữ lại.</div></div>
+                    <label class="switch-toggle"><input type="checkbox" id="login-notice-enabled"><span class="switch-slider"></span></label>
+                  </div>
+                  <div class="form-group" style="margin-top:12px;">
+                    <label class="form-label" for="login-notice-message">Nội dung thông báo</label>
+                    <textarea class="form-input" id="login-notice-message" rows="4" maxlength="1200" style="resize:vertical;" placeholder="Nhập thông báo dành cho học sinh...">Các em hãy sử dụng đúng ID tài khoản và mật khẩu đã được cấp. Nếu mới đăng ký, vui lòng chờ thầy cô phê duyệt trước khi đăng nhập.</textarea>
+                  </div>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" onclick="loginNoticeSave()">Lưu thông báo đăng nhập</button><span id="login-notice-status" style="font-size:.82rem;color:var(--ink-muted);"></span></div>
+                </div>
                 <!-- Tin nhắn tự động khi nhóm quản lý ngoại tuyến -->
                 <div class="setting-card" style="grid-column:1/-1;">
                   <h3>💬 Tin nhắn tự động khi nhóm quản lý ngoại tuyến</h3>
@@ -5534,6 +5560,36 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Lớp / Vai trò</th><th>Hoạt động</th><th>Chi tiết</th></tr></thead><tbody>
         ${filtered.length ? filtered.slice(0,100).map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ',export_accounts:'Xuất danh sách tài khoản'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
         </tbody></table></div>${filtered.length > 100 ? `<p style="font-size:.82rem;color:var(--ink-muted);margin-top:8px;">Đang hiển thị 100 / ${filtered.length} bản ghi phù hợp. Hãy tìm kiếm hoặc lọc để xem cụ thể hơn.</p>` : ''}`;
+    }
+
+    const LOGIN_NOTICE_KEY = 'login-screen-notice-config';
+    let loginNoticeConfig = { enabled: true, message: 'Các em hãy sử dụng đúng ID tài khoản và mật khẩu đã được cấp. Nếu mới đăng ký, vui lòng chờ thầy cô phê duyệt trước khi đăng nhập.' };
+    function loginNoticeRender() {
+      const box = document.getElementById('login-admin-notice');
+      if (!box) return;
+      box.textContent = loginNoticeConfig.message || '';
+      box.classList.toggle('hidden', !loginNoticeConfig.enabled || !String(loginNoticeConfig.message || '').trim());
+    }
+    async function loginNoticeLoad() {
+      try {
+        const cfg = await asCloudGet(LOGIN_NOTICE_KEY);
+        if (cfg && typeof cfg === 'object') loginNoticeConfig = { enabled: cfg.enabled !== false, message: String(cfg.message || '') };
+      } catch (e) { console.warn('Không tải được thông báo đăng nhập:', e); }
+      const cb = document.getElementById('login-notice-enabled'), ta = document.getElementById('login-notice-message');
+      if (cb) cb.checked = !!loginNoticeConfig.enabled;
+      if (ta) ta.value = loginNoticeConfig.message;
+      loginNoticeRender();
+    }
+    async function loginNoticeSave() {
+      const status = document.getElementById('login-notice-status');
+      if (!currentUser || currentUser.role !== 'admin') { if (status) status.textContent = 'Chỉ Quản trị viên mới được thay đổi.'; return; }
+      const message = String(document.getElementById('login-notice-message')?.value || '').trim();
+      loginNoticeConfig = { enabled: !!document.getElementById('login-notice-enabled')?.checked, message: message.slice(0, 1200) };
+      try {
+        await asCloudPut(LOGIN_NOTICE_KEY, loginNoticeConfig);
+        loginNoticeRender();
+        if (status) status.textContent = loginNoticeConfig.enabled ? 'Đã lưu và bật thông báo đăng nhập.' : 'Đã lưu; thông báo đăng nhập đang tắt.';
+      } catch (e) { if (status) status.textContent = 'Lưu thất bại: ' + (e.message || e); }
     }
 
     async function handleLogin(event) {
@@ -15470,6 +15526,21 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     const CHAT_MANAGERS_GROUP_ID = '__chat_managers_group__';
     let chatPeople = [], chatPresence = new Map(), chatAllMessages = [], chatSelectedId = null;
     let chatPollTimer = null, chatUnreadTimer = null, chatIsLoading = false;
+    let chatListMode = 'recent';
+    function chatSetListMode(mode) {
+      chatListMode = ['recent','online','groups'].includes(mode) ? mode : 'recent';
+      document.querySelectorAll('.chat-sort-tools button').forEach(b => b.classList.toggle('active', b.dataset.mode === chatListMode));
+      chatRenderUsers();
+    }
+    function chatLastMessageFor(userId) {
+      const me = String(currentUser && currentUser.id), id = String(userId);
+      let latest = 0;
+      chatAllMessages.forEach(m => {
+        if ((String(m.fromId) === me && String(m.toId) === id) || (String(m.fromId) === id && String(m.toId) === me))
+          latest = Math.max(latest, Number(m.createdAt) || 0);
+      });
+      return latest;
+    }
     const chatReadBusy = new Set(), chatSeenIncoming = new Set(), chatAutoReplyBusy = new Set();
     let chatAutoReplyCfg = { enabled:false, message:'' }, chatAutoReplyLoadedFor = null;
     function chatName(u) { return String(u && (u.fullName || u.name || u.username) || 'Thành viên'); }
@@ -15717,27 +15788,39 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       const q=(document.getElementById('chat-search')?.value||'').trim().toLocaleLowerCase('vi');
       const year=document.getElementById('chat-year')?.value||'all', cls=document.getElementById('chat-class')?.value||'all';
       const matches=u=>(chatName(u)+' '+(u.username||'')+' '+(u.grade||'')).toLocaleLowerCase('vi').includes(q);
-      const managers=chatPeople.filter(u=>chatIsManager(u)&&matches(u));
-      const members=chatPeople.filter(u=>!chatIsManager(u)&&matches(u)).filter(u=>{
+      const users=chatPeople.filter(u=>matches(u)).filter(u=>{
         const info=chatClassInfo(u);
-        return !chatIsManager(currentUser)||(year==='all'||info.year===year)&&(cls==='all'||info.cls===cls);
+        return chatIsManager(u) || !chatIsManager(currentUser) || ((year==='all'||info.year===year)&&(cls==='all'||info.cls===cls));
       });
+      const unreadCount=u=>chatAllMessages.filter(m=>String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id)&&!m.readAt).length;
       const renderPerson=u=>{
-        const online=chatIsOnline(u.id), unread=chatAllMessages.filter(m=>String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id)&&!m.readAt).length;
+        const online=chatIsOnline(u.id), unread=unreadCount(u), latest=chatLastMessageFor(u.id);
         const info=chatClassInfo(u);
         const sub=chatIsManager(u)?(ROLE_LABEL[normRole(u.role)]||'Nhóm quản lý'):(info.cls+' · '+info.year);
-        return `<button type="button" class="chat-user ${String(chatSelectedId)===String(u.id)?'active':''}" onclick="chatSelect(decodeURIComponent('${encodeURIComponent(String(u.id))}'))"><span class="chat-avatar">${escapeHtml(chatInitial(u))}<i class="chat-dot ${online?'online':''}"></i></span><span class="chat-user-meta"><span class="chat-user-name">${escapeHtml(chatName(u))}</span><span class="chat-user-sub">${escapeHtml(sub)}</span><span class="chat-status ${online?'':'offline'}">${online?'● Đang online':'○ Ngoại tuyến'}${unread?' · '+unread+' tin mới':''}</span></span></button>`;
+        const last=chatAllMessages.filter(m=>(String(m.fromId)===String(currentUser.id)&&String(m.toId)===String(u.id))||(String(m.fromId)===String(u.id)&&String(m.toId)===String(currentUser.id))).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0))[0];
+        const preview=last ? ((String(last.fromId)===String(currentUser.id)?'Bạn: ':'')+String(last.text||'').replace(/\s+/g,' ').slice(0,48)) : 'Chưa có tin nhắn';
+        return `<button type="button" class="chat-user ${String(chatSelectedId)===String(u.id)?'active':''}" onclick="chatSelect(decodeURIComponent('${encodeURIComponent(String(u.id))}'))"><span class="chat-avatar">${escapeHtml(chatInitial(u))}<i class="chat-dot ${online?'online':''}"></i></span><span class="chat-user-meta"><span class="chat-user-name">${escapeHtml(chatName(u))}</span><span class="chat-user-sub">${escapeHtml(sub)}</span><span class="chat-status ${online?'':'offline'}">${online?'● Đang online':'○ Ngoại tuyến'}${unread?' · '+unread+' tin mới':''}</span><span class="chat-user-sub" title="${escapeHtml(preview)}">${escapeHtml(preview)}</span></span></button>`;
       };
+      const sortUsers=arr=>arr.sort((a,b)=>{
+        if(chatListMode==='online') return Number(chatIsOnline(b.id))-Number(chatIsOnline(a.id)) || chatLastMessageFor(b.id)-chatLastMessageFor(a.id) || chatName(a).localeCompare(chatName(b),'vi');
+        return chatLastMessageFor(b.id)-chatLastMessageFor(a.id) || Number(chatIsOnline(b.id))-Number(chatIsOnline(a.id)) || chatName(a).localeCompare(chatName(b),'vi');
+      });
       let html='';
-      if(managers.length) html+='<div class="chat-group-title">NHÓM QUẢN LÝ</div>'+managers.map(renderPerson).join('');
-      if(members.length){
+      if(chatListMode==='groups'){
+        const managers=sortUsers(users.filter(chatIsManager));
+        const members=users.filter(u=>!chatIsManager(u));
         const groups=new Map();
         members.forEach(u=>{const info=chatClassInfo(u);const key=chatIsManager(currentUser)?info.year+'||'+info.cls:'Thành viên';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(u);});
-        html+=[...groups.entries()].map(([key,users])=>{
-          const [yr,cl]=key.split('||');
-          const title=chatIsManager(currentUser)?`Năm học ${yr} · Lớp ${cl}`:'THÀNH VIÊN';
-          return `<div class="chat-group-title">${escapeHtml(title)}</div>`+users.map(renderPerson).join('');
-        }).join('');
+        if(managers.length)html+='<div class="chat-group-title">NHÓM QUẢN LÝ</div>'+managers.map(renderPerson).join('');
+        html+=[...groups.entries()].map(([key,arr])=>{const [yr,cl]=key.split('||');const title=chatIsManager(currentUser)?`Năm học ${yr} · Lớp ${cl}`:'THÀNH VIÊN';return '<div class="chat-group-title">'+escapeHtml(title)+'</div>'+sortUsers(arr).map(renderPerson).join('');}).join('');
+      } else if(chatListMode==='online') {
+        const ordered=sortUsers(users);
+        const online=ordered.filter(u=>chatIsOnline(u.id)), offline=ordered.filter(u=>!chatIsOnline(u.id));
+        if(online.length)html+='<div class="chat-group-title">ĐANG TRỰC TUYẾN · '+online.length+'</div>'+online.map(renderPerson).join('');
+        if(offline.length)html+='<div class="chat-group-title">NGOẠI TUYẾN</div>'+offline.map(renderPerson).join('');
+      } else {
+        const ordered=sortUsers(users);
+        html+='<div class="chat-group-title">SẮP XẾP THEO TIN NHẮN MỚI NHẤT</div>'+ordered.map(renderPerson).join('');
       }
       root.innerHTML=html||'<div class="chat-empty">Không có tài khoản phù hợp với từ khóa hoặc bộ lọc.</div>';
     }
@@ -15834,6 +15917,8 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
     }
+    // Nạp cấu hình thông báo dùng chung cho mọi thiết bị trước khi người dùng đăng nhập.
+    loginNoticeLoad();
   </script>
 </body>
 </html>
