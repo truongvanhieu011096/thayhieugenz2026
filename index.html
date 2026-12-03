@@ -2787,7 +2787,7 @@
                 <!-- Thông báo ở màn hình đăng nhập -->
                 <div class="setting-card" style="grid-column:1/-1;">
                   <h3>📢 Thông báo tại màn hình đăng nhập</h3>
-                  <p>Quản trị viên có thể bật/tắt thông báo hiển thị cho tất cả người dùng tại trang đăng nhập và chỉnh sửa nội dung hướng dẫn, nhắc nhở.</p>
+                  <p>Thay đổi nội dung hoặc bật/tắt công tắc sẽ tự động lưu sau khi thầy ngừng thao tác. Cần có kết nối Supabase để đồng bộ cho tất cả người dùng.</p>
                   <div class="switch-row">
                     <div><div style="font-weight:700;color:var(--blue-deep);font-size:.92rem;">Hiển thị thông báo ở màn hình đăng nhập</div><div style="font-size:.8rem;color:var(--ink-muted);">Tắt công tắc để ẩn thông báo; hướng dẫn học sinh đăng nhập vẫn được giữ lại.</div></div>
                     <label class="switch-toggle"><input type="checkbox" id="login-notice-enabled"><span class="switch-slider"></span></label>
@@ -2796,7 +2796,7 @@
                     <label class="form-label" for="login-notice-message">Nội dung thông báo</label>
                     <textarea class="form-input" id="login-notice-message" rows="4" maxlength="1200" style="resize:vertical;" placeholder="Nhập thông báo dành cho học sinh...">Các em hãy sử dụng đúng ID tài khoản và mật khẩu đã được cấp. Nếu mới đăng ký, vui lòng chờ thầy cô phê duyệt trước khi đăng nhập.</textarea>
                   </div>
-                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" onclick="loginNoticeSave()">Lưu thông báo đăng nhập</button><span id="login-notice-status" style="font-size:.82rem;color:var(--ink-muted);"></span></div>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" onclick="loginNoticeSave()">Lưu ngay</button><span id="login-notice-status" style="font-size:.82rem;color:var(--ink-muted);">Tự động lưu khi có thay đổi.</span></div>
                 </div>
                 <!-- Tin nhắn tự động khi nhóm quản lý ngoại tuyến -->
                 <div class="setting-card" style="grid-column:1/-1;">
@@ -5580,16 +5580,41 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       if (ta) ta.value = loginNoticeConfig.message;
       loginNoticeRender();
     }
-    async function loginNoticeSave() {
+    let loginNoticeSaveTimer = null;
+    let loginNoticeSaving = false;
+    function loginNoticeQueueSave(immediate = false) {
       const status = document.getElementById('login-notice-status');
       if (!currentUser || currentUser.role !== 'admin') { if (status) status.textContent = 'Chỉ Quản trị viên mới được thay đổi.'; return; }
-      const message = String(document.getElementById('login-notice-message')?.value || '').trim();
+      if (status) status.textContent = 'Có thay đổi chưa lưu...';
+      clearTimeout(loginNoticeSaveTimer);
+      if (immediate) loginNoticeSave();
+      else loginNoticeSaveTimer = setTimeout(loginNoticeSave, 800);
+    }
+    async function loginNoticeSave() {
+      clearTimeout(loginNoticeSaveTimer);
+      const status = document.getElementById('login-notice-status');
+      if (!currentUser || currentUser.role !== 'admin') { if (status) status.textContent = 'Chỉ Quản trị viên mới được thay đổi.'; return; }
+      if (!cloudCfg()) { if (status) status.textContent = 'Chưa kết nối Supabase — chưa thể đồng bộ thông báo.'; return; }
+      const message = String(document.getElementById('login-notice-message')?.value || '');
       loginNoticeConfig = { enabled: !!document.getElementById('login-notice-enabled')?.checked, message: message.slice(0, 1200) };
+      loginNoticeSaving = true;
+      if (status) status.textContent = 'Đang lưu...';
       try {
         await asCloudPut(LOGIN_NOTICE_KEY, loginNoticeConfig);
         loginNoticeRender();
-        if (status) status.textContent = loginNoticeConfig.enabled ? 'Đã lưu và bật thông báo đăng nhập.' : 'Đã lưu; thông báo đăng nhập đang tắt.';
+        if (status) status.textContent = 'Đã tự động lưu và đồng bộ.';
       } catch (e) { if (status) status.textContent = 'Lưu thất bại: ' + (e.message || e); }
+      finally { loginNoticeSaving = false; }
+    }
+    function loginNoticeBindAutoSave() {
+      const cb = document.getElementById('login-notice-enabled');
+      const ta = document.getElementById('login-notice-message');
+      if (cb && !cb.dataset.autoSaveBound) { cb.dataset.autoSaveBound = '1'; cb.addEventListener('change', () => loginNoticeQueueSave(true)); }
+      if (ta && !ta.dataset.autoSaveBound) {
+        ta.dataset.autoSaveBound = '1';
+        ta.addEventListener('input', () => loginNoticeQueueSave(false));
+        ta.addEventListener('blur', () => loginNoticeQueueSave(true));
+      }
     }
 
     async function handleLogin(event) {
@@ -15918,7 +15943,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
         .replace(/"/g, '&quot;');
     }
     // Nạp cấu hình thông báo dùng chung cho mọi thiết bị trước khi người dùng đăng nhập.
-    loginNoticeLoad();
+    loginNoticeLoad().then(loginNoticeBindAutoSave);
   </script>
 </body>
 </html>
