@@ -1944,16 +1944,6 @@
           <button type="button" id="login-refresh-btn" class="btn btn-outline" style="width:100%; margin-top:8px;" onclick="manualRefreshFromCloud()">Cập nhật dữ liệu mới nhất</button>
           <div id="login-sync-status" style="font-size:0.8rem; color:var(--ink-muted); margin-top:6px; text-align:center; min-height:1.1em;"></div>
           <div id="login-admin-notice" class="alert-box alert-info hidden" style="margin-top:14px;white-space:pre-line;"></div>
-          <div id="practice-login-entry" style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border-vintage);">
-            <button type="button" class="btn btn-outline" style="width:100%;" onclick="practiceToggleJoin(true)">🎯 Vào nhóm luyện đề bằng mã tham gia</button>
-            <div id="practice-join-panel" class="as-card hidden" style="margin-top:10px;">
-              <div style="font-weight:700;color:var(--blue-deep);margin-bottom:8px;">Tham gia nhóm luyện đề</div>
-              <div class="form-group"><label class="form-label" for="practice-join-code">Mã tham gia</label><input class="form-input" id="practice-join-code" type="text" maxlength="20" autocomplete="off" placeholder="Nhập mã thầy cô cung cấp"></div>
-              <div class="form-group"><label class="form-label" for="practice-join-name">Họ và tên</label><input class="form-input" id="practice-join-name" type="text" maxlength="80" autocomplete="name" placeholder="Tên hiển thị trên bài làm (thêm lớp/số báo danh nếu trùng tên)"></div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="btn btn-primary" onclick="practiceJoinByCode()">Vào nhóm</button><button type="button" class="btn btn-outline" onclick="practiceToggleJoin(false)">Đóng</button></div>
-              <p style="font-size:.78rem;color:var(--ink-muted);margin:8px 0 0;">Tài khoản nhóm chỉ được dùng để luyện đề và thi thử trong nhóm được cấp.</p>
-            </div>
-          </div>
           <details class="login-help" style="margin-top:14px;border:1px solid var(--border-vintage);border-radius:10px;background:#F4F9FE;padding:12px 14px;">
             <summary style="cursor:pointer;font-weight:700;color:var(--blue-deep);">📘 Hướng dẫn học sinh đăng nhập</summary>
             <ol style="margin:10px 0 0 20px;padding:0;color:var(--ink-muted);font-size:.88rem;line-height:1.7;">
@@ -5230,7 +5220,6 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
 
     const FEATURE_DEFINITIONS = [
       { key: 'welcomePopup', label: 'Pop-up chào mừng khi đăng nhập', desc: 'Hiển thị thông báo chào mừng bằng bảng chữ LED chạy hoặc hình ảnh' },
-      { key: 'practiceGroups', label: 'Nhóm luyện đề bằng mã & nhập đề Word', desc: 'Cho phép giáo viên tạo nhóm, nhập đề Word riêng và hiển thị nút tham gia nhóm ở màn hình đăng nhập' },
       { key: 'moreMenuDropdown', label: 'Menu thả xuống Chuyên mục lớp', desc: 'Hiển thị nút & menu điều hướng nhanh các chuyên mục trên thanh trên' },
       { key: 'liveGreeting', label: 'Thời gian thực & lời chúc ở thanh trên', desc: 'Hiển thị đồng hồ, ngày tháng và lời chúc nhân ngày lễ / sinh nhật của thành viên' },
       { key: 'literaryQuote', label: 'Trích dẫn văn học', desc: 'Hiển thị câu trích dẫn văn học đổi theo ngày ở phần giới thiệu Trang chủ' },
@@ -5295,7 +5284,6 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         posts: [],
         featureFlags: {
           welcomePopup: true,
-          practiceGroups: true,
           moreMenuDropdown: true,
           literaryQuote: true,
           liveGreeting: true,
@@ -5943,9 +5931,6 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const bulletinPanel = document.getElementById('home-posts-panel');
       const profilePanel = document.getElementById('home-profile-panel');
       const editBtn = document.getElementById('btn-edit-profile');
-      const practiceLoginEntry = document.getElementById('practice-login-entry');
-      if (practiceLoginEntry) { const enabled = isFeatureEnabled('practiceGroups'); practiceLoginEntry.classList.toggle('hidden', !enabled); if (!enabled) document.getElementById('practice-join-panel')?.classList.add('hidden'); }
-
       if (moreWrap) moreWrap.classList.toggle('hidden', !isFeatureEnabled('moreMenuDropdown'));
       const blogNav = document.getElementById('nav-blog');
       if (blogNav) blogNav.classList.toggle('hidden', !currentUser || !isFeatureEnabled('lit-blog') || !canSeeModule('lit-blog'));
@@ -10754,7 +10739,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       const d = asDraft; if (!d) return;
       const err = m => { alert(m); };
       if (!d.title.trim()) return err('Hãy nhập tiêu đề.');
-      if (!d.classIds.length && d.kind !== 'test') return err('Hãy chọn ít nhất một lớp nhận đề (bài kiểm tra có thể để trống lớp nếu chỉ cấp cho nhóm luyện đề).');
+      if (!d.classIds.length) return err('Hãy chọn ít nhất một lớp nhận đề.');
       const due = asFromInput(d.due);
       if (!due && d.kind !== 'test') return err('Hãy chọn hạn nộp bài.');
       const opens = asFromInput(d.opens);
@@ -16146,344 +16131,6 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     loginNoticeLoad().then(loginNoticeBindAutoSave);
 
 
-    /* ================= NHÓM LUYỆN ĐỀ / THI THỬ (bổ sung) =================
-       Nhóm dùng mã tham gia; giáo viên chủ động khóa/mở. Dữ liệu nhóm đồng bộ cùng appState.
-       Lưu ý: đây là phân quyền ở giao diện HTML; muốn bảo mật dữ liệu/API tuyệt đối cần RLS/Edge Function phía Supabase. */
-    const PRACTICE_ID_KEY = 'thayhieugenz_practice_ids_v1';
-    let asPracticeRosterCache = {};
-    function asPracticeGroups() {
-      if (!Array.isArray(appState.settings.practiceGroups)) appState.settings.practiceGroups = [];
-      return appState.settings.practiceGroups;
-    }
-    function asPracticeGroup(id) { return asPracticeGroups().find(g => g.id === id) || null; }
-    function asPracticeForItem(itemId) { return asPracticeGroups().find(g => g.active !== false && (g.assignmentIds || []).includes(itemId)) || null; }
-    function asMyPracticeGroup() { return currentUser && currentUser.practiceOnly ? asPracticeGroup(currentUser.practiceGroupId) : null; }
-    function practiceToggleJoin(on) {
-      if (on && !isFeatureEnabled('practiceGroups')) return;
-      const p = document.getElementById('practice-join-panel');
-      if (p) p.classList.toggle('hidden', !on);
-      if (on) document.getElementById('practice-join-code')?.focus();
-    }
-    function practiceCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let out = '';
-      for (let i = 0; i < 7; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-    function practiceIdentity(code, name) {
-      // Mã định danh ổn định giữa các thiết bị: cùng mã nhóm + cùng họ tên sẽ dùng chung lượt làm bài.
-      const source = String(code).toUpperCase() + '|' + asNorm(name);
-      let h = 2166136261;
-      for (let i = 0; i < source.length; i++) h = Math.imul(h ^ source.charCodeAt(i), 16777619) >>> 0;
-      return 'pg-' + h.toString(36);
-    }
-    async function practiceJoinByCode() {
-      if (!isFeatureEnabled('practiceGroups')) return showAuthAlert('Chức năng nhóm luyện đề hiện đang được tắt.', 'error');
-      const code = String(document.getElementById('practice-join-code')?.value || '').trim().toUpperCase();
-      const name = String(document.getElementById('practice-join-name')?.value || '').trim();
-      if (!code || !name) return showAuthAlert('Em nhập mã tham gia và họ tên trước nhé.', 'error');
-      const btn = document.querySelector('#practice-join-panel button.btn-primary');
-      if (btn) { btn.disabled = true; btn.textContent = 'Đang kiểm tra mã...'; }
-      try {
-        await configReady;
-        await refreshFromCloudSilent(true);
-        const group = asPracticeGroups().find(g => String(g.code || '').toUpperCase() === code);
-        if (!group || group.active === false) return showAuthAlert('Mã nhóm không hợp lệ hoặc nhóm đã được giáo viên khóa.', 'error');
-        const id = practiceIdentity(code, name);
-        const user = { id, username: id, email: '', password: '', fullName: name, grade: 'Nhóm luyện đề', role: 'student', status: 'approved', provider: 'practice-code', practiceOnly: true, practiceGroupId: group.id };
-        if (cloudCfg()) {
-          try { await asCloudPut('prgm-' + group.id + '-' + id, { userId: id, fullName: name, groupId: group.id, joinedAt: Date.now() }); }
-          catch (e) { console.warn('Không lưu được thông tin thành viên nhóm:', e); }
-        }
-        practiceToggleJoin(false);
-        enterApp(user);
-      } catch (e) {
-        showAuthAlert('Chưa tải được dữ liệu nhóm. Em kiểm tra kết nối rồi thử lại nhé.', 'error');
-      } finally { if (btn) { btn.disabled = false; btn.textContent = 'Vào nhóm'; } }
-    }
-    // Nhập đề Word (.docx) riêng cho nhóm luyện đề. Đáp án trắc nghiệm được nhận diện
-    // bằng chữ in đậm; dòng tự luận "Đáp án: ..." phải được in đậm toàn dòng.
-    function asPracticeWordRows(html) {
-      const doc = new DOMParser().parseFromString(html, 'text/html');
-      const nodes = [...doc.body.querySelectorAll('p, li, h1, h2, h3, tr')];
-      const rows = [];
-      nodes.forEach(el => {
-        if (el.tagName === 'TR') {
-          [...el.querySelectorAll('th,td')].forEach(cell => {
-            const text = (cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim();
-            if (text) rows.push({ text, bold: !!cell.querySelector('strong,b') });
-          });
-          return;
-        }
-        const text = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (!text) return;
-        const allText = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        const boldText = [...el.querySelectorAll('strong,b')].map(x => (x.textContent || '').replace(/\s+/g, ' ').trim()).join(' ');
-        rows.push({ text, bold: !!boldText && boldText.length >= allText.length * 0.85 });
-      });
-      return rows;
-    }
-    function asPracticeParseWord(rows) {
-      const questions = []; let cur = null;
-      const startRe = /^(?:Câu|Cau|Question)\s*\d+\s*[.:)\-]?\s*/i;
-      const optRe = /^([A-F])\s*[.)、:：]\s*(.+)$/i;
-      const flush = () => {
-        if (!cur) return;
-        if (cur.options.length) {
-          if (cur.options.length < 2) throw new Error('Một câu trắc nghiệm phải có ít nhất 2 lựa chọn.');
-          if (cur.correct < 0) throw new Error('Câu trắc nghiệm "' + cur.text.slice(0, 45) + '..." chưa có đáp án in đậm.');
-          questions.push({ id: 'q-' + Math.random().toString(36).slice(2, 9), type: 'mcq', text: cur.text, points: 1, options: cur.options });
-          cur._key = { correct: cur.correct };
-        } else {
-          if (!cur.text.trim()) return;
-          questions.push({ id: 'q-' + Math.random().toString(36).slice(2, 9), type: 'essay', text: cur.text, points: 1, options: [] });
-          cur._key = { keywords: cur.keywords || [], note: '' };
-        }
-        questions[questions.length - 1]._key = cur._key;
-      };
-      rows.forEach(row => {
-        let t = row.text.trim(); if (!t) return;
-        const start = t.match(startRe);
-        if (start) {
-          flush(); cur = { text: t.slice(start[0].length).trim(), options: [], correct: -1, keywords: [] }; return;
-        }
-        if (!cur) return; // Bỏ qua tiêu đề/chỉ dẫn ở đầu tài liệu.
-        const opt = t.match(optRe);
-        if (opt) { cur.options.push(opt[2].trim()); if (row.bold) cur.correct = cur.options.length - 1; return; }
-        const ans = t.match(/^Đáp\s*án\s*:\s*(.*)$/i);
-        if (ans) {
-          if (!row.bold) throw new Error('Dòng "Đáp án: ..." ở câu tự luận phải được bôi đậm trong Word.');
-          cur.keywords = ans[1].split(/[;,\n]/).map(x => x.trim()).filter(Boolean); return;
-        }
-        cur.text += (cur.text ? '\n' : '') + t;
-      });
-      flush();
-      if (!questions.length) throw new Error('Không tìm thấy câu hỏi. Hãy đặt đầu mỗi câu theo dạng "Câu 1.".');
-      const keys = {}; questions.forEach(q => { keys[q.id] = q._key; delete q._key; });
-      return { questions, keys };
-    }
-    async function asPracticeImportWord() {
-      if (myRank() < 2) return;
-      const groupId = document.getElementById('as-pg-word-group')?.value;
-      const title = String(document.getElementById('as-pg-word-title')?.value || '').trim();
-      const duration = Math.max(1, parseInt(document.getElementById('as-pg-word-duration')?.value || '45', 10));
-      const file = document.getElementById('as-pg-word-file')?.files?.[0];
-      const group = asPracticeGroup(groupId);
-      if (!group || group.active === false) return alert('Hãy chọn một nhóm đang mở.');
-      if (!title) return alert('Hãy nhập tên đề.');
-      if (!file || !/\.docx$/i.test(file.name)) return alert('Vui lòng chọn file Word .docx.');
-      const btn = document.getElementById('as-pg-word-import');
-      if (btn) { btn.disabled = true; btn.textContent = 'Đang đọc file Word...'; }
-      try {
-        await rfLoadScript(RF_LIBS.mammoth);
-        const converted = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
-        const parsed = asPracticeParseWord(asPracticeWordRows(converted.value));
-        const id = 'as-pg-' + Date.now().toString(36);
-        const item = { id, kind: 'test', title, desc: 'Đề nhập từ Word dành riêng cho nhóm luyện đề.', passage: '', classIds: [], opens: null, due: null, duration, questions: parsed.questions, practiceGroupOnly: true, practiceGroupId: group.id, updatedAt: Date.now() };
-        asAll().push(item); asKeys()[id] = parsed.keys;
-        if (!Array.isArray(group.assignmentIds)) group.assignmentIds = [];
-        group.assignmentIds.push(id);
-        persistState(true);
-        let cloudMsg = '';
-        if (cloudCfg()) { try { await asCloudPut('key-' + id, { keys: parsed.keys }); } catch (e) { cloudMsg = '\nChưa đồng bộ được đáp án lên máy chủ: ' + (e.message || e); } }
-        alert('Đã nhập đề Word và cấp riêng cho nhóm "' + group.title + '" (' + parsed.questions.length + ' câu).' + cloudMsg);
-        renderAssess();
-      } catch (e) { alert('Không thể nhập đề Word: ' + (e.message || e)); }
-      finally { if (btn) { btn.disabled = false; btn.textContent = 'Nhập Word và cấp đề cho nhóm'; } }
-    }
-
-    function asPracticeAdminHTML(kind) {
-      if (myRank() < 2 || kind !== 'test' || !isFeatureEnabled('practiceGroups')) return '';
-      const groups = asPracticeGroups();
-      return `<div class="as-card" style="border:1px solid var(--blue-primary);">
-        <div style="font-weight:800;color:var(--blue-deep);font-size:1.05rem;">🎯 Quản lý nhóm luyện đề</div>
-        <p style="font-size:.83rem;color:var(--ink-muted);margin:5px 0 12px;">Tạo nhóm trước, sau đó nhập đề mới từ file Word để cấp riêng cho nhóm. Không cần tạo hoặc chọn bài kiểm tra có sẵn. Giáo viên chủ động khóa/mở nhóm.</p><div class="alert-box alert-info" style="font-size:.8rem;margin-bottom:12px;">Lưu ý bảo mật: phân vùng này giới hạn điều hướng trên giao diện HTML. Muốn chặn truy cập trực tiếp vào dữ liệu/API, cần cấu hình chính sách RLS hoặc Edge Function trên Supabase.</div>
-        <div style="border:1px dashed var(--blue-primary);border-radius:10px;padding:12px;margin:12px 0;background:var(--surface-2,rgba(80,120,180,.04));">
-          <div style="font-weight:800;margin-bottom:6px;">📄 Nhập đề riêng cho nhóm bằng file Word (.docx)</div>
-          <p style="font-size:.8rem;color:var(--ink-muted);margin:0 0 8px;">Đầu mỗi câu ghi <b>Câu 1.</b>; trắc nghiệm ghi từng lựa chọn dạng <b>A. ...</b>, bôi đậm toàn bộ lựa chọn đúng. Với tự luận, ghi dòng <b>Đáp án: từ khóa...</b> và bôi đậm dòng này. Đề nhập ở đây chỉ được gắn vào nhóm đã chọn.</p>
-          <div class="form-group"><label class="form-label">Cấp đề cho nhóm</label><select class="form-input" id="as-pg-word-group">${groups.filter(g => g.active !== false).map(g => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)} (${escapeHtml(g.code)})</option>`).join('')}</select></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;"><div class="form-group" style="flex:2;min-width:180px;"><label class="form-label">Tên đề</label><input class="form-input" id="as-pg-word-title" placeholder="Ví dụ: Đề luyện tập số 1"></div><div class="form-group" style="width:120px;"><label class="form-label">Thời gian (phút)</label><input class="form-input" id="as-pg-word-duration" type="number" min="1" max="600" value="45"></div></div>
-          <div class="form-group"><label class="form-label">Chọn file Word</label><input class="form-input" id="as-pg-word-file" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>
-          <button type="button" class="btn btn-primary btn-sm" id="as-pg-word-import" onclick="asPracticeImportWord()" ${groups.filter(g => g.active !== false).length ? '' : 'disabled'}>Nhập Word và cấp đề cho nhóm</button>
-          ${groups.filter(g => g.active !== false).length ? '' : '<div style="font-size:.8rem;color:var(--ink-muted);margin-top:6px;">Hãy tạo nhóm và mở nhóm trước khi nhập đề.</div>'}
-        </div>
-        <div class="form-group"><label class="form-label" for="as-pg-title">Tên nhóm</label><input class="form-input" id="as-pg-title" maxlength="80" placeholder="Ví dụ: Nhóm ôn tập Ngữ văn 9"></div>
-        <p style="font-size:.8rem;color:var(--ink-muted);margin:0 0 8px;">Không cần có đề trước. Hãy tạo nhóm trước, sau đó tải file Word lên ở khung phía trên để hệ thống tự tạo đề mới và cấp riêng cho nhóm.</p>
-        <label style="display:flex;gap:8px;align-items:center;font-size:.88rem;margin:8px 0 12px;"><input type="checkbox" id="as-pg-shuffle-q" checked> Xáo thứ tự câu hỏi (bao gồm tự luận)</label>
-        <label style="display:flex;gap:8px;align-items:center;font-size:.88rem;margin:8px 0 12px;"><input type="checkbox" id="as-pg-shuffle-a" checked> Xáo thứ tự đáp án trắc nghiệm</label>
-        <button type="button" class="btn btn-primary btn-sm" onclick="asPracticeCreateGroup()">+ Tạo nhóm và sinh mã</button>
-        ${groups.length ? `<div style="margin-top:14px;"><div style="font-weight:700;margin-bottom:6px;">Các nhóm đã tạo</div>${groups.map(g => `<div style="border-top:1px solid var(--border-vintage);padding:10px 0;display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;"><div><b>${escapeHtml(g.title)}</b> <span class="as-chip ${g.active === false ? 'bad' : 'ok'}">${g.active === false ? 'Đã khóa' : 'Đang mở'}</span><div style="font-size:.84rem;color:var(--ink-muted);margin-top:3px;">Mã: <b style="letter-spacing:1px;">${escapeHtml(g.code)}</b> • ${(g.assignmentIds || []).length} đề • ${(g.shuffleQuestions !== false ? 'Xáo câu' : 'Giữ thứ tự')} • ${(g.shuffleOptions !== false ? 'Xáo đáp án' : 'Giữ đáp án')}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" onclick="practiceCopyCode('${escapeHtml(g.code)}')">Sao chép mã</button><button type="button" class="btn btn-outline btn-sm" onclick="asPracticeToggleGroup('${escapeHtml(g.id)}')">${g.active === false ? 'Mở nhóm' : 'Khóa nhóm'}</button><button type="button" class="btn btn-outline btn-sm" onclick="asPracticeDeleteGroup('${escapeHtml(g.id)}')">Xóa nhóm</button></div></div>`).join('')}</div>` : '<p style="font-size:.84rem;color:var(--ink-muted);margin-top:10px;">Chưa có nhóm luyện đề.</p>'}
-      </div>`;
-    }
-    function practiceCopyCode(code) {
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => alert('Đã sao chép mã nhóm: ' + code)).catch(() => prompt('Sao chép mã nhóm:', code));
-      else prompt('Sao chép mã nhóm:', code);
-    }
-    function asPracticeCreateGroup() {
-      if (myRank() < 2) return;
-      const title = String(document.getElementById('as-pg-title')?.value || '').trim();
-      if (!title) return alert('Hãy nhập tên nhóm.');
-      let code; do { code = practiceCode(); } while (asPracticeGroups().some(g => g.code === code));
-      asPracticeGroups().push({ id: 'pg-' + Date.now().toString(36), title, code, active: true, assignmentIds: [], shuffleQuestions: !!document.getElementById('as-pg-shuffle-q')?.checked, shuffleOptions: !!document.getElementById('as-pg-shuffle-a')?.checked, createdAt: Date.now() });
-      persistState(true); renderAssess();
-    }
-    function asPracticeToggleGroup(id) {
-      const g = asPracticeGroup(id); if (!g || myRank() < 2) return;
-      g.active = g.active === false; g.updatedAt = Date.now(); persistState(true); renderAssess();
-    }
-    function asPracticeDeleteGroup(id) {
-      const g = asPracticeGroup(id); if (!g || myRank() < 2) return;
-      if (!confirm('Xóa nhóm "' + g.title + '"? Mã tham gia sẽ mất hiệu lực; các bài kiểm tra gốc không bị xóa.')) return;
-      appState.settings.practiceGroups = asPracticeGroups().filter(x => x.id !== id);
-      persistState(true); renderAssess();
-    }
-    const __asStaffListBase = asStaffListHTML;
-    asStaffListHTML = function(kind, readOnly) { return asPracticeAdminHTML(kind) + __asStaffListBase(kind, readOnly); };
-
-    const __asMyItemsBase = asMyItems;
-    asMyItems = function(kind) {
-      if (currentUser && currentUser.practiceOnly) {
-        const g = asMyPracticeGroup();
-        if (!g || g.active === false) return [];
-        return asAll().filter(i => i.kind === 'test' && (g.assignmentIds || []).includes(i.id)).sort((a,b) => (a.due || Infinity) - (b.due || Infinity));
-      }
-      return __asMyItemsBase(kind);
-    };
-    const __asLoadMineBase = asLoadMine;
-    asLoadMine = async function() {
-      if (!currentUser || !currentUser.practiceOnly) return __asLoadMineBase();
-      const g = asMyPracticeGroup();
-      if (!g || g.active === false) { asSubs = {}; asLoaded = true; if (asMode === 'list') renderAssess(); return; }
-      const items = asMyItems('test'), local = asLocal();
-      await Promise.all(items.map(async it => {
-        const l = local[it.id]; let row = null;
-        try { const d = await asCloudGet(asRid(it.id, currentUser.id)); row = d === undefined ? null : d; } catch (e) {}
-        if (!row && l && l.startedAt) row = { itemId: it.id, userId: currentUser.id, fullName: currentUser.fullName, startedAt: l.startedAt, answers: l.answers || {}, submittedAt: l.submittedAt, auto: l.auto };
-        asSubs[it.id] = row;
-      }));
-      asLoaded = true; if (asMode === 'list') renderAssess();
-    };
-    const __asStartBase = asStart;
-    asStart = async function(id) {
-      if (currentUser && currentUser.practiceOnly) {
-        const g = asMyPracticeGroup();
-        if (!g || g.active === false || !(g.assignmentIds || []).includes(id)) return alert('Nhóm luyện đề đã bị khóa hoặc bài này không thuộc nhóm.');
-      }
-      return __asStartBase(id);
-    };
-
-    function asPracticeShuffle(item) {
-      const g = asMyPracticeGroup();
-      const key = AS_LS + ':shuffle:' + currentUser.id + ':' + item.id;
-      let map = null;
-      try { map = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
-      if (map && Array.isArray(map.questionIds)) return map;
-      const shuffle = a => { const x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
-      const qs = item.questions || [];
-      map = { questionIds: g && g.shuffleQuestions !== false ? shuffle(qs.map(q => q.id)) : qs.map(q => q.id), options: {} };
-      qs.forEach(q => { map.options[q.id] = g && g.shuffleOptions !== false && q.type === 'mcq' ? shuffle((q.options || []).map((_,i) => i)) : (q.options || []).map((_,i) => i); });
-      try { localStorage.setItem(key, JSON.stringify(map)); } catch (e) {}
-      return map;
-    }
-    const __asTakeHTMLBase = asTakeHTML;
-    asTakeHTML = function() {
-      const it = asFind(asItemId);
-      if (!it || !currentUser || !currentUser.practiceOnly) return __asTakeHTMLBase();
-      const row = asSubs[asItemId] || {}, isTest = it.kind === 'test', l = asLocal()[it.id] || {};
-      const ans = Object.assign({}, row.answers || {}, l.answers || {}), map = asPracticeShuffle(it);
-      const qs = (it.questions || []).slice().sort((a,b) => map.questionIds.indexOf(a.id) - map.questionIds.indexOf(b.id)).map((q, i) => {
-        let inp = '';
-        if (q.type === 'mcq') inp = (map.options[q.id] || q.options.map((_,j)=>j)).map(oi => `<div class="as-opt"><label><input type="radio" name="aq-${q.id}" value="${oi}" ${String(ans[q.id]) === String(oi) ? 'checked' : ''} onchange="asSaveDraft()"> <b>${String.fromCharCode(65 + (map.options[q.id] || []).indexOf(oi))}.</b> ${escapeHtml(q.options[oi])}</label></div>`).join('');
-        else if (q.type === 'short') inp = `<input class="form-input" type="text" id="aq-${q.id}" value="${escapeHtml(ans[q.id] || '')}" oninput="asSaveDraft()" placeholder="Câu trả lời ngắn" autocomplete="off">`;
-        else inp = `<textarea class="form-input" id="aq-${q.id}" rows="8" oninput="asSaveDraft()" placeholder="Bài làm của em...">${escapeHtml(ans[q.id] || '')}</textarea>`;
-        return `<div class="as-q"><div style="font-weight:700;margin-bottom:8px;white-space:pre-wrap;">Câu ${i+1} <span style="font-weight:500;color:var(--ink-muted);font-size:.84rem;">(${q.points} điểm)</span>. ${escapeHtml(q.text)}</div>${inp}</div>`;
-      }).join('');
-      return `<div class="as-timer" id="as-timer"><span class="as-timer-title">${escapeHtml(it.title)}</span><span><span style="font-size:.78rem;font-weight:600;opacity:.85;">Thời gian còn lại&nbsp;</span><span class="as-clock" id="as-timer-text">--:--</span></span></div>
-        ${it.desc ? `<div class="alert-box alert-info" style="font-size:.88rem;white-space:pre-wrap;">${escapeHtml(it.desc)}</div>` : ''}
-        ${it.passage ? `<div class="as-passage"><div class="as-passage-head">Ngữ liệu</div><div class="as-passage-body">${escapeHtml(it.passage)}</div></div>` : ''}
-        ${qs}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><button type="button" class="btn btn-primary" onclick="asSubmitClick()">Nộp bài</button></div>`;
-    };
-
-    const __asAutoScoreBase = asAutoScore;
-    asAutoScore = function(q, key, ans) {
-      if (q.type === 'essay' && key && Array.isArray(key.keywords) && key.keywords.length) {
-        const text = asNorm(ans);
-        if (!text) return 0;
-        const words = key.keywords.map(asNorm).filter(Boolean);
-        if (!words.length) return null;
-        const hit = words.filter(w => text.includes(w)).length;
-        return Math.round(q.points * hit / words.length * 100) / 100;
-      }
-      return __asAutoScoreBase(q, key, ans);
-    };
-    const __asRosterBase = asRoster;
-    asRoster = function(item) {
-      const group = asPracticeGroups().find(g => (g.assignmentIds || []).includes(item.id));
-      if (!group) return __asRosterBase(item);
-      const out = (asPracticeRosterCache[group.id] || []).slice(), seen = new Set(out.map(x => x.userId));
-      if (asGrade && asGrade.id === item.id) Object.values(asGrade.rows || {}).forEach(r => {
-        if (r && r.userId && !seen.has(r.userId)) { seen.add(r.userId); out.push({ userId:r.userId, fullName:r.fullName || r.userId, cls:'Nhóm luyện đề' }); }
-      });
-      return out.sort((a,b) => a.fullName.localeCompare(b.fullName,'vi'));
-    };
-    const __asOpenGradeBase = asOpenGrade;
-    asOpenGrade = async function(id) {
-      await __asOpenGradeBase(id);
-      const group = asPracticeGroups().find(g => (g.assignmentIds || []).includes(id));
-      if (!group || !cloudCfg()) return;
-      try {
-        const sb = cloudCfg();
-        const res = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent('prgm-' + group.id + '-')}*&select=data&limit=2000`, { headers: cloudHeaders(sb) }, 15000);
-        if (res.ok) asPracticeRosterCache[group.id] = (await res.json()).map(x => x.data).filter(x => x && x.userId).map(x => ({ userId:x.userId, fullName:x.fullName || x.userId, cls:'Nhóm luyện đề' }));
-        renderAssess();
-      } catch (e) { console.warn('Không tải được danh sách thành viên nhóm:', e); }
-    };
-
-    /* Học sinh nhóm chỉ nhìn thấy khu thi thử; mọi đường điều hướng khác đều bị chặn ở giao diện. */
-    const __openModuleViewBase = openModuleView;
-    openModuleView = function(moduleId) {
-      if (currentUser && currentUser.practiceOnly && moduleId !== 'tests') { alert('Tài khoản nhóm chỉ được truy cập khu vực luyện đề / thi thử.'); return; }
-      if (currentUser && currentUser.practiceOnly && moduleId === 'tests') {
-        const active = asMyPracticeGroup(); if (!active || active.active === false) { alert('Nhóm luyện đề hiện đã bị khóa.'); return; }
-        const area = document.getElementById('mod-interactive-area');
-        __openModuleViewBase(moduleId);
-        document.getElementById('nav-home')?.classList.add('hidden');
-        document.getElementById('nav-more-wrap')?.classList.add('hidden');
-        document.getElementById('nav-blog')?.classList.add('hidden');
-        document.getElementById('nav-admin')?.classList.add('hidden');
-        document.getElementById('view-home')?.classList.add('hidden');
-        document.getElementById('view-admin')?.classList.add('hidden');
-        document.getElementById('view-module')?.classList.remove('hidden');
-        if (area) area.querySelectorAll('[id$="-root"]').forEach(x => { if (x.id !== 'as-root') x.remove(); });
-        return;
-      }
-      return __openModuleViewBase(moduleId);
-    };
-    const __switchMainViewBase = switchMainView;
-    switchMainView = function(view) {
-      if (currentUser && currentUser.practiceOnly) {
-        if (view === 'admin') { alert('Tài khoản nhóm không có quyền quản lý website.'); return; }
-        if (activeModuleId === 'tests' && document.getElementById('as-root')) return;
-        openModuleView('tests'); return;
-      }
-      return __switchMainViewBase(view);
-    };
-    const __toggleMoreMenuBase = toggleMoreMenu;
-    toggleMoreMenu = function(event) { if (currentUser && currentUser.practiceOnly) return; return __toggleMoreMenuBase(event); };
-    const __enterAppBase = enterApp;
-    enterApp = function(user) {
-      __enterAppBase(user);
-      if (user && user.practiceOnly && currentUser && currentUser.id === user.id) {
-        document.getElementById('nav-home')?.classList.add('hidden');
-        document.getElementById('nav-more-wrap')?.classList.add('hidden');
-        document.getElementById('nav-blog')?.classList.add('hidden');
-        document.getElementById('nav-admin')?.classList.add('hidden');
-        document.getElementById('view-home')?.classList.add('hidden');
-        document.getElementById('view-admin')?.classList.add('hidden');
-        openModuleView('tests');
-      }
-    };
-    const __handleLogoutBase = handleLogout;
-    handleLogout = function() { asStopTick(); return __handleLogoutBase(); };
   </script>
 
   <!-- ==================== GIÁNG SINH: CÂY THÔNG NOEL (mô-đun độc lập, tự bật 1/12 – 6/1) ==================== -->
