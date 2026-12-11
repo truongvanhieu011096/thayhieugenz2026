@@ -2841,6 +2841,22 @@
               </div>
 
               <div class="settings-grid">
+                <!-- Tùy chỉnh dòng bản quyền ở chân trang -->
+                <div class="setting-card" style="grid-column:1/-1;">
+                  <h3>©️ Tùy chỉnh dòng bản quyền cuối trang</h3>
+                  <p>Nội dung sẽ hiển thị ở thanh cố định phía dưới màn hình. Cài đặt được lưu cùng dữ liệu hệ thống và đồng bộ theo cơ chế hiện có.</p>
+                  <div class="form-group">
+                    <label class="form-label" for="copyright-text-input">Nội dung dòng bản quyền</label>
+                    <input class="form-input" type="text" id="copyright-text-input" maxlength="300"
+                      value="Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.2.0"
+                      placeholder="Nhập nội dung bản quyền muốn hiển thị...">
+                  </div>
+                  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveCopyrightSettings()">Lưu dòng bản quyền</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="resetCopyrightSettings()">Khôi phục mặc định</button>
+                    <span id="copyright-settings-status" style="font-size:.82rem;color:var(--ink-muted);"></span>
+                  </div>
+                </div>
                 <!-- Hoạt động và giao diện ngày lễ -->
                 <div class="setting-card" style="grid-column:1/-1;">
                   <h3>🎉 Hoạt động &amp; giao diện ngày lễ</h3>
@@ -3131,7 +3147,7 @@ grant select, insert, update, delete on public.app_backups to anon;
   <footer class="fixed-copyright-bar" role="contentinfo" aria-label="Bản quyền ứng dụng">
     <div class="fixed-copyright-inner">
       <span class="copyright-gold-dot"></span>
-      <span>Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.2.0</span>
+      <span id="copyright-footer-text">Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.2.0</span>
       <span class="copyright-gold-dot"></span>
     </div>
   </footer>
@@ -5358,6 +5374,9 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     const FAKE_POST_IDS = ['p-001', 'p-002'];   // 2 bài viết mẫu ảo trước đây, đã bỏ
     let appState = loadInitialState();
     let currentUser = null;
+    // Áp dụng nội dung bản quyền đã lưu ngay khi tải ứng dụng.
+    document.addEventListener('DOMContentLoaded', renderCopyrightText);
+    if (document.readyState !== 'loading') renderCopyrightText();
     let currentUserFilter = 'all';
     let activeModuleId = null;
     let skipPopupInSession = false;
@@ -5413,6 +5432,44 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       updateAutoSaveUI();
       scheduleAutoCloudSync();
       scheduleProfileSync();
+    }
+
+    const DEFAULT_COPYRIGHT_TEXT = 'Ứng dụng dạy học số Thầy Hiếu GenZ | 2025 | Phiên bản: 3.2.0';
+
+    function renderCopyrightText() {
+      const text = String(appState.settings.copyrightText ?? DEFAULT_COPYRIGHT_TEXT);
+      const footerText = document.getElementById('copyright-footer-text');
+      if (footerText) footerText.textContent = text;
+      const input = document.getElementById('copyright-text-input');
+      if (input && document.activeElement !== input) input.value = text;
+    }
+
+    function saveCopyrightSettings() {
+      const status = document.getElementById('copyright-settings-status');
+      if (!currentUser || normRole(currentUser.role) !== 'admin') {
+        if (status) status.textContent = 'Chỉ quản trị viên mới được thay đổi nội dung này.';
+        return;
+      }
+      const input = document.getElementById('copyright-text-input');
+      const value = String(input?.value || '').trim();
+      if (!value) {
+        if (status) status.textContent = 'Vui lòng nhập nội dung dòng bản quyền.';
+        input?.focus();
+        return;
+      }
+      appState.settings.copyrightText = value.slice(0, 300);
+      persistState(true);
+      renderCopyrightText();
+      if (status) status.textContent = 'Đã lưu dòng bản quyền.';
+    }
+
+    function resetCopyrightSettings() {
+      if (!currentUser || normRole(currentUser.role) !== 'admin') return;
+      appState.settings.copyrightText = DEFAULT_COPYRIGHT_TEXT;
+      persistState(true);
+      renderCopyrightText();
+      const status = document.getElementById('copyright-settings-status');
+      if (status) status.textContent = 'Đã khôi phục nội dung mặc định.';
     }
 
     function updateAutoSaveUI() {
