@@ -2517,6 +2517,9 @@
             <button type="button" id="subtab-features-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('features')">
               <span>Bật / tắt chức năng</span>
             </button>
+            <button type="button" id="subtab-permissions-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('permissions')">
+              <span>🔐 Phân quyền hoạt động</span>
+            </button>
             <button type="button" id="subtab-kingdom-btn" class="admin-menu-btn hidden" onclick="switchAdminSubtab('kingdom')">
               <span>Chức vụ &amp; Huy chương</span>
             </button>
@@ -2620,6 +2623,11 @@
                   <tbody id="users-table-body"></tbody>
                 </table>
               </div>
+            </div>
+
+            <div id="admin-subtab-permissions" class="vintage-card section-panel hidden">
+              <div class="panel-header"><div><h2>🔐 Phân quyền theo hoạt động</h2><p style="font-size:.86rem;color:var(--ink-muted);">Thiết lập chuyên mục mà từng vai trò được phép truy cập.</p></div></div>
+              <div id="role-permissions-root"></div>
             </div>
 
             <!-- SUBTAB 1B: BẬT / TẮT CHỨC NĂNG & CẤU HÌNH POP-UP CHÀO MỪNG -->
@@ -5539,6 +5547,9 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     const ACTIVITY_PREFIX = 'activity-';
     let activitySessionId = '';
     const activityRecentKeys = new Map();
+    const ACTIVITY_MAX_ROWS = 1000;
+    let activityWriteQueue = Promise.resolve();
+    let activityRefreshTimer = null;
     function activitySafe(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     function activityLog(type, detail, extra) {
       if (!currentUser || !cloudCfg()) return;
@@ -5557,7 +5568,30 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         page: activeModuleId || (document.getElementById('view-admin') && !document.getElementById('view-admin').classList.contains('hidden') ? 'admin' : 'home'),
         detail: detail || '', sessionId: activitySessionId
       }, extra || {});
-      asCloudPut(row.id, row).catch(e => console.warn('Không lưu được nhật ký hoạt động:', e));
+      // Ghi nối tiếp và duy trì tối đa 1.000 bản ghi mới nhất trên Supabase.
+      activityWriteQueue = activityWriteQueue.then(() => activityPersistRolling(row)).catch(e => {
+        console.warn('Không lưu/luân phiên được nhật ký hoạt động:', e);
+      });
+    }
+    async function activityPersistRolling(row) {
+      await asCloudPut(row.id, row);
+      const sb = cloudCfg(); if (!sb) return;
+      // Lấy bản ghi cũ nhất và tổng số dòng; chỉ xóa khi vượt ngưỡng.
+      const url = `${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent(ACTIVITY_PREFIX)}*&select=id&order=id.asc&limit=1`;
+      const res = await fetchT(url, { headers: cloudHeaders(sb, { Prefer: 'count=exact', Range: '0-0' }) });
+      if (!res.ok) throw new Error('Không kiểm tra được số lượng nhật ký: ' + res.status);
+      const range = res.headers.get('Content-Range') || '';
+      const match = range.match(/\/(\d+|\*)$/);
+      const total = match && match[1] !== '*' ? Number(match[1]) : NaN;
+      if (Number.isFinite(total) && total > ACTIVITY_MAX_ROWS) {
+        const oldest = await res.json();
+        if (oldest && oldest[0] && oldest[0].id) {
+          const del = await fetchT(`${sb.url}/rest/v1/${CLOUD_TABLE}?id=eq.${encodeURIComponent(oldest[0].id)}`, {
+            method: 'DELETE', headers: cloudHeaders(sb)
+          });
+          if (!del.ok) throw new Error('Không thể loại bỏ nhật ký cũ: ' + del.status);
+        }
+      }
     }
     function downloadCSV(filename, rows) {
       const csvCell = value => { let v = String(value == null ? '' : value); if (/^[=+@\-\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
@@ -5583,20 +5617,34 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       downloadCSV('nhat-ky-hoat-dong-' + new Date().toISOString().slice(0,10) + '.csv', rows);
     }
 
-    async function activityLoad() {
+    async function activityLoad(silent) {
       const root = document.getElementById('activity-log-root');
       if (!root) return;
       if (!currentUser || currentUser.role !== 'admin') { root.innerHTML = '<div class="alert-box alert-error">Bạn không có quyền xem mục này.</div>'; return; }
-      root.innerHTML = '<p style="color:var(--ink-muted);">Đang tải nhật ký hoạt động...</p>';
+      if (!silent) root.innerHTML = '<p style="color:var(--ink-muted);">Đang tải nhật ký hoạt động...</p>';
       try {
-        const rows = await blList(ACTIVITY_PREFIX, 5000);
-        const items = (rows || []).filter(x => x && x.timestamp).sort((a,b) => b.timestamp-a.timestamp);
+        const sb = cloudCfg();
+        if (!sb) throw new Error('Chưa kết nối Supabase.');
+        const url = `${sb.url}/rest/v1/${CLOUD_TABLE}?id=like.${encodeURIComponent(ACTIVITY_PREFIX)}*&select=data&order=id.desc&limit=${ACTIVITY_MAX_ROWS}`;
+        const res = await fetchT(url, { headers: cloudHeaders(sb) });
+        if (!res.ok) throw new Error(String(res.status));
+        const rows = await res.json();
+        const items = (rows || []).map(r => r && r.data).filter(x => x && x.timestamp).sort((a,b) => b.timestamp-a.timestamp);
         window.__activityRows = items;
         activityRender(items);
       } catch (e) {
-        root.innerHTML = '<div class="alert-box alert-error">Không tải được nhật ký: ' + activitySafe(e.message || e) + '</div>';
+        if (!silent || !window.__activityRows) root.innerHTML = '<div class="alert-box alert-error">Không tải được nhật ký: ' + activitySafe(e.message || e) + '</div>';
       }
     }
+    function activityAutoRefreshStart() {
+      if (activityRefreshTimer) clearInterval(activityRefreshTimer);
+      activityRefreshTimer = setInterval(() => {
+        const root = document.getElementById('activity-log-root');
+        const panel = root && root.closest('.section-panel');
+        if (root && panel && !panel.classList.contains('hidden') && currentUser && currentUser.role === 'admin') activityLoad(true);
+      }, 30000);
+    }
+    activityAutoRefreshStart();
     function activityRender(items) {
       const root = document.getElementById('activity-log-root'); if (!root) return;
       const q = (document.getElementById('activity-search')?.value || '').trim().toLowerCase();
@@ -5612,7 +5660,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
           <div class="stat-box"><div class="stat-label">Đăng nhập</div><div class="stat-val">${count('login')}</div></div>
           <div class="stat-box"><div class="stat-label">24 giờ qua</div><div class="stat-val">${items.filter(x => Date.now() - Number(x.timestamp) <= 86400000).length}</div></div>
         </div>
-        <p style="font-size:.82rem;color:var(--ink-muted);margin:0 0 10px;">Mặc định chỉ hiện hoạt động chính. Các lượt xem và tương tác lặp lại được ẩn để danh sách gọn hơn; dữ liệu vẫn được giữ để xuất CSV.</p>
+        <p style="font-size:.82rem;color:var(--ink-muted);margin:0 0 10px;">Danh sách cuốn chiếu tối đa 1.000 bản ghi mới nhất; khi có bản ghi mới vượt giới hạn, bản ghi cũ nhất tự được loại bỏ. Danh sách tự làm mới mỗi 30 giây khi đang mở.</p>
         <div class="toolbar-row">
           <input id="activity-search" class="form-input" style="max-width:340px;" placeholder="Tìm theo tên, tài khoản, nội dung..." value="${activitySafe(q)}" oninput="activityRender(window.__activityRows||[])">
           <select id="activity-type" class="form-input" style="max-width:230px;" onchange="activityRender(window.__activityRows||[])">
@@ -5621,8 +5669,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
           <button class="btn btn-secondary btn-sm" onclick="activityLoad()">↻ Tải lại</button>
         </div>
         <div class="table-wrap"><table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>Lớp / Vai trò</th><th>Hoạt động</th><th>Chi tiết</th></tr></thead><tbody>
-        ${filtered.length ? filtered.slice(0,100).map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ',export_accounts:'Xuất danh sách tài khoản'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
-        </tbody></table></div>${filtered.length > 100 ? `<p style="font-size:.82rem;color:var(--ink-muted);margin-top:8px;">Đang hiển thị 100 / ${filtered.length} bản ghi phù hợp. Hãy tìm kiếm hoặc lọc để xem cụ thể hơn.</p>` : ''}`;
+        ${filtered.length ? filtered.slice(0,ACTIVITY_MAX_ROWS).map(x=>`<tr><td style="white-space:nowrap;">${activitySafe(fmt(x.timestamp))}</td><td><strong>${activitySafe(x.name)}</strong><br><small>${activitySafe(x.username)}</small></td><td>${activitySafe(x.className)}<br><small>${activitySafe(x.role)}</small></td><td>${activitySafe(({login:'Đăng nhập',logout:'Đăng xuất',page_view:'Xem chuyên mục',post_view:'Xem bài viết',heart_on:'Thả tim',heart_off:'Bỏ tim',cheer_on:'Cổ vũ',cheer_off:'Bỏ cổ vũ',export_accounts:'Xuất danh sách tài khoản'})[x.type]||x.type)}</td><td>${activitySafe(x.detail || x.page || '')}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--ink-muted);">Không có hoạt động phù hợp.</td></tr>'}
+        </tbody></table></div>${filtered.length ? `<p style="font-size:.82rem;color:var(--ink-muted);margin-top:8px;">Đang hiển thị ${filtered.length} / tối đa ${ACTIVITY_MAX_ROWS} bản ghi phù hợp.</p>` : ''}`;
     }
 
     const LOGIN_NOTICE_KEY = 'login-screen-notice-config';
@@ -5916,9 +5964,44 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       return flags[key] !== false;
     }
 
-    // Học sinh chỉ được vào các chuyên mục này; từ Kiểm duyệt viên trở lên xem được tất cả
+    // Phân quyền truy cập từng hoạt động theo vai trò. Quản trị viên hệ thống luôn có toàn quyền.
     const STUDENT_MODULES = ['assignments', 'tests', 'surveys', 'grades', 'lit-kingdom', 'references', 'lit-blog', 'reading'];
-    function canSeeModule(id) { return myRank() >= 1 || STUDENT_MODULES.includes(id); }
+    const PERMISSION_MODULES = [
+      ['assignments','Bài tập'],['tests','Bài kiểm tra'],['surveys','Khảo sát'],['grades','Bảng điểm'],
+      ['lit-kingdom','Vương quốc Văn học'],['references','Tài liệu tham khảo'],['lit-blog','Blog Văn học'],
+      ['reading','Tủ sách'],['exam-bank','Ngân hàng đề'],['teaching-tools','Công cụ dạy học'],['class-management','Quản lý lớp học'],['games','Trò chơi']
+    ];
+    const PERMISSION_ROLES = [['student','Học sinh'],['moderator','Kiểm duyệt viên'],['assistant','Trợ lý quản trị viên']];
+    function permissionDefaults(role, moduleId) {
+      if (role === 'admin') return true;
+      if (role === 'student') return STUDENT_MODULES.includes(moduleId);
+      return true; // Giữ nguyên quyền mặc định hiện hành của các vai trò quản lý.
+    }
+    function getRolePermissions() {
+      const saved = appState.settings && appState.settings.rolePermissions;
+      return saved && typeof saved === 'object' ? saved : {};
+    }
+    function roleCanAccess(role, moduleId) {
+      if (role === 'admin') return true;
+      const saved = getRolePermissions();
+      return saved[role] && typeof saved[role][moduleId] === 'boolean' ? saved[role][moduleId] : permissionDefaults(role, moduleId);
+    }
+    function canSeeModule(id) { return !!currentUser && roleCanAccess(normRole(currentUser.role), id); }
+    function renderRolePermissions() {
+      const root = document.getElementById('role-permissions-root'); if (!root) return;
+      const saved = getRolePermissions();
+      root.innerHTML = '<p style="font-size:.86rem;color:var(--ink-muted);">Bật/tắt quyền truy cập từng hoạt động theo vai trò. Quản trị viên hệ thống luôn giữ toàn quyền; thay đổi được lưu cùng cài đặt và đồng bộ theo cơ chế hiện có.</p>' +
+        '<div class="table-wrap"><table><thead><tr><th>Hoạt động</th>' + PERMISSION_ROLES.map(r => '<th>'+escapeHtml(r[1])+'</th>').join('') + '<th>Quản trị viên</th></tr></thead><tbody>' +
+        PERMISSION_MODULES.map(m => '<tr><td><strong>'+escapeHtml(m[1])+'</strong></td>' + PERMISSION_ROLES.map(r => { const v = saved[r[0]] && typeof saved[r[0]][m[0]] === 'boolean' ? saved[r[0]][m[0]] : permissionDefaults(r[0],m[0]); return '<td style="text-align:center"><input type="checkbox" data-role-permission="'+r[0]+'" data-module-permission="'+m[0]+'" '+(v?'checked':'')+' aria-label="'+escapeHtml(r[1]+' - '+m[1])+'"></td>'; }).join('') + '<td style="text-align:center">✓</td></tr>').join('') + '</tbody></table></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="btn btn-primary btn-sm" id="role-permissions-save">Lưu phân quyền</button><button type="button" class="btn btn-outline btn-sm" id="role-permissions-reset">Khôi phục mặc định</button><span id="role-permissions-status" style="font-size:.82rem;color:var(--ink-muted);align-self:center"></span></div>';
+      root.querySelector('#role-permissions-save').addEventListener('click', function(){
+        const next = {};
+        PERMISSION_ROLES.forEach(r => { next[r[0]] = {}; root.querySelectorAll('[data-role-permission="'+r[0]+'"]').forEach(cb => { next[r[0]][cb.dataset.modulePermission] = cb.checked; }); });
+        appState.settings.rolePermissions = next; persistState(true); applyFeatureVisibility(); renderClassModulesUI();
+        root.querySelector('#role-permissions-status').textContent = 'Đã lưu phân quyền.';
+      });
+      root.querySelector('#role-permissions-reset').addEventListener('click', function(){ delete appState.settings.rolePermissions; persistState(true); renderRolePermissions(); applyFeatureVisibility(); renderClassModulesUI(); });
+    }
 
     function applyFeatureVisibility() {
       const moreWrap = document.getElementById('nav-more-wrap');
@@ -7703,14 +7786,14 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
     function switchAdminSubtab(subtab) {
       { const bs = document.getElementById('subtab-stats-btn'); if (bs) bs.classList.toggle('hidden', !canViewStats()); }
       if (subtab === 'stats' && !canViewStats()) subtab = 'users';
-      if ((subtab === 'settings' || subtab === 'features' || subtab === 'activity') && (!currentUser || currentUser.role !== 'admin')) {
+      if ((subtab === 'settings' || subtab === 'features' || subtab === 'activity' || subtab === 'permissions') && (!currentUser || currentUser.role !== 'admin')) {
         subtab = 'accounts';
       }
       if (subtab === 'command' && myRank() < 2) subtab = 'users';
       if (subtab === 'kingdom' && myRank() < 2) subtab = 'users';
       if (subtab === 'quotes' && myRank() < 1) subtab = 'users';
       if ((subtab === 'accounts' || subtab === 'users') && myRank() < 1) subtab = 'users';
-      const ids = ['command', 'accounts', 'users', 'features', 'kingdom', 'stats', 'quotes', 'activity', 'settings'];
+      const ids = ['command', 'accounts', 'users', 'features', 'permissions', 'kingdom', 'stats', 'quotes', 'activity', 'settings'];
       ids.forEach(k => {
         const tab = document.getElementById('admin-subtab-' + k);
         const btn = document.getElementById('subtab-' + k + '-btn');
@@ -7719,6 +7802,7 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
       });
       if (subtab === 'settings') { updateAutoSaveUI(); loadSupabaseConfigUI(); renderOverviewEditor(); renderAnnouncementEditor(); renderAnnAudience(); if (typeof chatOfflineNoticeLoad === 'function') chatOfflineNoticeLoad(); }
       else if (subtab === 'features') { renderFeaturesTabUI(); }
+      else if (subtab === 'permissions') { renderRolePermissions(); }
       else if (subtab === 'kingdom') { renderKgConfigEditor(); }
       else if (subtab === 'stats') { renderStatsTab(); }
       else if (subtab === 'quotes') { renderQuoteEditor(); }
@@ -7742,6 +7826,8 @@ $('words').addEventListener('input',()=>{pool=[];nextWord.k=''});
         if (currentUser && currentUser.role === 'admin') btnFeaturesSub.classList.remove('hidden');
         else btnFeaturesSub.classList.add('hidden');
       }
+      const btnPermissionsSub = document.getElementById('subtab-permissions-btn');
+      if (btnPermissionsSub) btnPermissionsSub.classList.toggle('hidden', !(currentUser && currentUser.role === 'admin'));
 
       const btnKgSub = document.getElementById('subtab-kingdom-btn');
       if (btnKgSub) btnKgSub.classList.toggle('hidden', myRank() < 2);
@@ -16232,6 +16318,15 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
     @keyframes xmStar { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
     @media (prefers-reduced-motion: reduce) { .xm-sw, .xm-bulb, .xm-star, #xmas-fab .xm-fab-ico { animation: none !important; } }
   
+    /* Nâng cấp cây thông: khung trưng bày rộng và cao hơn, tăng không gian trang trí */
+    #xmas-modal .xm-card{width:min(1380px,100%);max-height:min(97vh,1120px)}
+    #xmas-modal .xm-body{grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:24px;padding:24px 30px 32px}
+    #xmas-modal .xm-stage{min-height:600px}
+    #xmas-modal #xm-svg{max-width:min(100%,calc(91vh * 400 / 540));width:100%;}
+    #xmas-modal .xm-3d-wrap{min-height:600px;display:flex;flex-direction:column;justify-content:center}
+    #xmas-modal .xm-3d-wrap #xm-svg{max-height:82vh}
+    @media(max-width:760px){#xmas-modal .xm-body{grid-template-columns:1fr;padding:14px}#xmas-modal .xm-stage{min-height:0}#xmas-modal .xm-3d-wrap{min-height:0}#xmas-modal #xm-svg{max-width:min(100%,calc(78vh * 400 / 540))}}
+
     /* ===== RANH GIỚI THIẾT KẾ MỚI: KHU VƯỜN GIÁNG SINH ===== */
     #xmas-modal {
       padding: clamp(10px, 2vw, 26px);
@@ -16567,7 +16662,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
   (function () {
     'use strict';
     var NS = 'http://www.w3.org/2000/svg';
-    var MAX_ORN = 80, MAX_WISH = 3, DAILY_Q = 3, START_XU = 3, COST = 1;
+    var MAX_ORN = 120, MAX_WISH = 3, DAILY_Q = 3, START_XU = 3, COST = 1;
     var TIERS = [ { a: 62, b: 205, h: 92 }, { a: 120, b: 305, h: 128 }, { a: 190, b: 415, h: 168 } ];
     var BALLS = [ ['#e63946', '#ff8a92', '#8f1520'], ['#f4b942', '#ffe08a', '#9a6a05'], ['#3a86ff', '#9cc3ff', '#1a4aa5'],
                   ['#ff6fb5', '#ffc1df', '#a8316f'], ['#cfd8dc', '#ffffff', '#6f7f88'], ['#9b5de5', '#d2b0ff', '#5a2a99'] ];
@@ -17291,15 +17386,68 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
         xmPending=d && Array.isArray(d.pending)?d.pending:[];
       } catch(e) { xmApproved=[]; xmPending=[]; }
       fillWall();
+      xmEnsureAdminWishInbox();
     }
     async function loadWall(){ await xmLoadClassWishes(); }
+    // Hộp thư điều ước dành riêng cho Quản trị viên; không truy cập bảng/luồng chat.
+    function xmIsSystemAdmin(){ try { return !!(currentUser && normRole(currentUser.role)==='admin'); } catch(e){ return false; } }
+    async function xmAdminLoadWishInbox(){
+      if(!xmIsSystemAdmin()) return;
+      var root=$('xm-admin-wish-inbox'); if(!root) return;
+      root.textContent='Đang tải thư điều ước của các lớp…';
+      var classes=xmClasses(); if(xmViewClass && classes.indexOf(xmViewClass)<0) classes.push(xmViewClass);
+      var records=[];
+      for(var i=0;i<classes.length;i++){
+        try{
+          var cls=classes[i], d=await cGet(xmWishId(cls)); if(!d) continue;
+          (Array.isArray(d.pending)?d.pending:[]).forEach(function(w){if(w&&w.t)records.push({cls:cls,w:w,status:'pending',data:d});});
+          (Array.isArray(d.approved)?d.approved:[]).forEach(function(w){if(w&&w.t)records.push({cls:cls,w:w,status:'approved',data:d});});
+        }catch(e){}
+      }
+      records.sort(function(a,b){return (+b.w.ts||0)-(+a.w.ts||0);}); root.textContent='';
+      var title=document.createElement('div'); title.className='xm-hint'; title.style.marginBottom='8px'; title.textContent='Tổng cộng '+records.length+' lá thư · chỉ gồm thư điều ước trên cây thông.'; root.appendChild(title);
+      if(!records.length){var empty=document.createElement('p');empty.className='xm-hint';empty.textContent='Chưa có thư điều ước nào.';root.appendChild(empty);return;}
+      records.forEach(function(rec){
+        var row=document.createElement('article'); row.className='xm-wi'; row.style.cssText='display:block;padding:10px;margin:7px 0;';
+        var meta=document.createElement('div'); meta.className='xm-hint'; meta.textContent=rec.cls+' · '+(rec.w.authorName||'Thành viên chưa lưu tên')+' · '+(rec.status==='pending'?'Chờ duyệt':'Đã duyệt')+(rec.w.ts?' · '+new Date(rec.w.ts).toLocaleString('vi-VN'):''); row.appendChild(meta);
+        var body=document.createElement('div'); body.className='tx'; body.style.cssText='display:block;white-space:pre-wrap;margin:5px 0 8px;'; body.textContent='💌 '+String(rec.w.t).slice(0,120); row.appendChild(body);
+        var actions=document.createElement('div'); actions.style.cssText='display:flex;gap:6px;flex-wrap:wrap;';
+        function action(label,fn){var b=document.createElement('button');b.type='button';b.className='xm-btn';b.textContent=label;b.addEventListener('click',fn);actions.appendChild(b);}
+        action('Mở lớp này',function(){xmVisitClass(rec.cls);});
+        if(rec.status==='pending') action('Duyệt thư',async function(){await xmAdminSetWishStatus(rec.cls,rec.w.id,'approved');xmAdminLoadWishInbox();});
+        action('Xoá thư',async function(){if(!confirm('Xoá lá thư điều ước này?'))return;await xmAdminSetWishStatus(rec.cls,rec.w.id,'deleted');xmAdminLoadWishInbox();});
+        row.appendChild(actions);root.appendChild(row);
+      });
+    }
+    async function xmAdminSetWishStatus(cls,id,status){
+      if(!xmIsSystemAdmin()) return;
+      try{
+        var d=await cGet(xmWishId(cls))||{className:cls,approved:[],pending:[]};
+        var pending=Array.isArray(d.pending)?d.pending:[], approved=Array.isArray(d.approved)?d.approved:[];
+        var item=pending.concat(approved).filter(function(w){return w&&w.id===id})[0]; if(!item)return;
+        pending=pending.filter(function(w){return w&&w.id!==id}); approved=approved.filter(function(w){return w&&w.id!==id});
+        if(status==='approved'){item.status='approved';approved.unshift(item);}
+        await cPut(xmWishId(cls),{className:cls,approved:approved,pending:pending});
+        if(cls===xmViewClass) await xmLoadClassWishes(); toast(status==='approved'?'Đã duyệt thư điều ước.':'Đã xoá thư điều ước.');
+      }catch(e){toast('Chưa cập nhật được thư điều ước.');}
+    }
+    function xmEnsureAdminWishInbox(){
+      if(!xmIsSystemAdmin() || $('xm-admin-wish-inbox')) return;
+      var wall=$('xm-wall'); if(!wall || !wall.parentNode) return;
+      var sec=document.createElement('section');sec.id='xm-admin-wish-section';sec.className='xm-sec';sec.style.marginTop='12px';
+      var h=document.createElement('h3');h.textContent='📬 Hộp thư điều ước – Quản trị viên';sec.appendChild(h);
+      var p=document.createElement('p');p.className='xm-hint';p.textContent='Xem thư điều ước của các lớp, duyệt hoặc xoá thư. Khu vực này không liên quan đến tin nhắn nội bộ.';sec.appendChild(p);
+      var b=document.createElement('button');b.type='button';b.className='xm-btn gold';b.textContent='↻ Tải tất cả thư';b.addEventListener('click',xmAdminLoadWishInbox);sec.appendChild(b);
+      var list=document.createElement('div');list.id='xm-admin-wish-inbox';list.style.marginTop='8px';sec.appendChild(list);wall.parentNode.appendChild(sec);
+      xmAdminLoadWishInbox();
+    }
     function xmRenderModeration() {
       var old=$('xm-moderation'); if(old) old.remove();
       if(!xmCanManage() || !xmCanEdit()) return;
       var sec=document.createElement('div'); sec.id='xm-moderation'; sec.className='xm-sec';
       var h=document.createElement('h3'); h.textContent='🛡️ Duyệt điều ước chờ đăng'; sec.appendChild(h);
       if(!xmPending.length){var p=document.createElement('p');p.className='xm-hint';p.textContent='Không có điều ước chờ duyệt.';sec.appendChild(p);}
-      xmPending.forEach(function(w){var row=document.createElement('div');row.className='xm-wi';var tx=document.createElement('span');tx.className='tx';tx.textContent=w.t;row.appendChild(tx);['Duyệt','Từ chối'].forEach(function(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',function(){xmModerateWish(w.id,label==='Duyệt');});row.appendChild(b);});sec.appendChild(row);});
+      xmPending.forEach(function(w){var row=document.createElement('div');row.className='xm-wi';var tx=document.createElement('span');tx.className='tx';tx.textContent=(w.authorName?w.authorName+': ':'')+w.t;row.appendChild(tx);['Duyệt','Từ chối'].forEach(function(label){var b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',function(){xmModerateWish(w.id,label==='Duyệt');});row.appendChild(b);});sec.appendChild(row);});
       $('xm-wall').parentNode.appendChild(sec);
     }
     async function xmModerateWish(id,approve) {
@@ -17315,7 +17463,7 @@ td.l,th.l{text-align:left}.bx{display:flex;gap:8px;margin:8px 0}
       var txt=$('xm-wish-in').value.trim(); if(!txt){toast('Em hãy viết điều ước trước nhé 💌');return;}
       if(txt.length>120) txt=txt.slice(0,120);
       if(xmPending.length+xmApproved.length>=MAX_WISH){toast('Em đã gửi đủ '+MAX_WISH+' điều ước cho lớp rồi nhé.');return;}
-      var u=me(); var item={id:'w'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36),t:txt,ts:Date.now(),status:'pending'};
+      var u=me(); var item={id:'w'+Date.now().toString(36)+Math.floor(Math.random()*1000).toString(36),t:txt,ts:Date.now(),status:'pending',authorId:String(u&&u.id||''),authorName:String(u&&(u.fullName||u.username)||'Học sinh')};
       var before=xmPending.slice(); xmPending.unshift(item);
       try { await cPut(xmWishId(xmViewClass),{className:xmViewClass,approved:xmApproved,pending:xmPending}); $('xm-wish-in').value=''; updateWishLeft(); fillWall(); toast('Điều ước đã gửi và đang chờ thầy cô duyệt 💌'); }
       catch(e){xmPending=before;toast('Chưa gửi được điều ước.');}
